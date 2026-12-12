@@ -123,10 +123,13 @@ async (page) => {
   await click('#profileForm .primary');
   await results();
   await click('#categories .P');
-  await when('.excluded');
+  // The unfiltered exclusions stay visible while the parking comparison is in flight.
+  await when('#rows:not([aria-busy]) .excluded');
   if (!(await find('.excluded').evaluate((d) => d.open))) await click('.excluded summary');
-  await when('.excluded .result');
-  assert((await text('.excluded')).includes('Supera una altura'), 'height');
+  const excludedGarage = '.excluded [data-id="P-93308083222"]';
+  await when(excludedGarage);
+  const heightWarning = await text(excludedGarage);
+  assert(heightWarning.includes('Supera una altura'), 'height · ' + heightWarning);
   await page.goto(base + '?tramo=8999');
   await when('#panel .quote');
   await click('.detailTime');

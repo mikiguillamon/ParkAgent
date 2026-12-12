@@ -43,7 +43,7 @@ jobs:
           curl -fsS --retry-connrefused --retry 8 http://127.0.0.1:8773/ -o /dev/null
           npm install --prefix "$RUNNER_TEMP/browser" @playwright/cli@0.1.26
           pw="$RUNNER_TEMP/browser/node_modules/.bin/playwright-cli"
-          "$pw" open http://127.0.0.1:8773/ --browser chrome
+          "$pw" open about:blank --browser chrome
           "$pw" run-code --filename=tests/open.playwright.js | tee "$RUNNER_TEMP/abierto"
           grep -q '^"OK · BCN · public data' "$RUNNER_TEMP/abierto"
           "$pw" run-code --filename=tests/web.playwright.js | tee "$RUNNER_TEMP/recorrido"
