@@ -131,11 +131,22 @@ class ProductionTests(unittest.TestCase):
         link.symlink_to(target, target_is_directory=True)
         with (
             patch("services.delivery.server.DEFAULT_DB", link / "test.sqlite3"),
+            patch("services.delivery.server.LOCAL_RATES", self.db.parent / "area.json"),
             patch.dict(os.environ, {"PARKAGENT_MODE": "staging"}, clear=True),
         ):
             first = application()
             self.assertTrue((target / "staging.key").is_file())
             self.assertEqual(application().checksum, first.checksum)
+
+    def test_no_distributed_mode_accepts_a_mac_table(self):
+        for mode in ("production", "staging"):
+            with (
+                patch("services.delivery.server.DEFAULT_DB", self.db),
+                patch("services.delivery.server.LOCAL_RATES", Path(__file__)),
+                patch.dict(os.environ, PARKAGENT_MODE=mode, PARKAGENT_ORIGIN=self.origin),
+                self.assertRaisesRegex(ValueError, "privadas"),
+            ):
+                application()
 
     def test_production_requires_https_and_independent_volume(self):
         for origin in ("", "http://park.example.invalid", "https://example.invalid/path"):

@@ -68,12 +68,13 @@ function evidence(box,h){
  for(const side of [h.issue.left,h.issue.right].filter(Boolean)){
    const panel=add(pair,'article'),meta=h.sources[side.source];
    const title=side.source+' · '+meta.name;
-   if(/^https:\/\/(opendata-ajuntament\.barcelona\.cat|www\.saba\.es|aparcamentsbsm\.cat)\//.test(meta.url)){
+   if(/^https:\/\/(opendata-ajuntament\.barcelona\.cat|ajuntament\.barcelona\.cat|bop\.diba\.cat|areaverda\.cat|www\.saba\.es|aparcamentsbsm\.cat)\//.test(meta.url)){
      const a=link(panel,title,meta.url);a.target='_blank';a.rel='noopener noreferrer';
    }else add(panel,'strong',title);
    add(panel,'small',meta.publisher);
    add(panel,'p',side.value??'Sin valor comparable','value');
    add(panel,'small',meta.reference_kind+' · '+date(meta.reference));
+   if(meta.effective_at)add(panel,'small','Efecto publicado · '+date(meta.effective_at));
    if(meta.first_identical_period)add(panel,'small','CSV idéntico en '+meta.first_identical_period.replace('_',' '));
    if(side.record_id!=null)add(panel,'small','Registro '+side.record_id);
  }
@@ -94,7 +95,9 @@ function render(r){
    if(r.segment.startsWith('P-')){
      link(actions,'Comunidad · Avisar de un cambio','/comunidad?aviso=1&tramo='+r.segment);
      if(!['parking_access','parking_location'].includes(r.category))link(actions,'Consultar parking','/?tramo='+r.segment);
-   }else{
+   }else if(r.category==='season_area'){
+     link(actions,'Consultar tramo','/?tramo='+r.segment);
+   }else if(!r.segment.startsWith('AREA-')){
    link(actions,'Ver en el comparador','/discrepancias.html#'+r.segment);
    if(["la Dreta de l'Eixample","Sant Gervasi - Galvany"].includes(r.area))link(actions,'Ver en el mapa','/mapa.html#'+r.segment);
    }

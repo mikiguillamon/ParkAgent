@@ -55,6 +55,8 @@ Comunidad permite avisos espontáneos y retirada para recintos. Se omite la acer
 
 ## Cómo preguntar sin inducir la respuesta
 
+La [quinta entrega](../entrega-web-05.md) incorpora en cada nueva importación del inventario de calle los casos de posible cambio estacional por tramo y dos comprobaciones generales sobre ECO en episodio. El registro conserva las versiones anteriores y nunca asigna una regla por nombre de calle. Un expediente general carece de acera y no genera una pregunta para la comunidad.
+
 En Pau Claris se pregunta «¿Qué indica la señal de carga y descarga para el sábado?». La persona ve el tramo, la dirección y el día. No ve las respuestas de otros participantes ni las hipótesis de las dos fuentes. Puede indicar una o dos franjas, que el día no aparece, que falta la señal, que hay una restricción temporal o que no se entiende. Se solicita la acera por numeración, con una opción explícita para la duda. La respuesta se limita a ese día.
 
 La aplicación acepta también avisos espontáneos sobre horario, tarifa, lado, falta de señal, plaza inexistente y restricciones temporales en cualquier tramo del inventario con dirección. En el piloto estos avisos identifican el problema para investigarlo. No determinan el nuevo precio ni el texto de una regulación.

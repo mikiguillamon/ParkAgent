@@ -85,8 +85,9 @@ def load_city(server, ledger):
             or (parking and server.city.parking_version != parking["version"])
         ):
             candidate = City(ROOT / "Data/derived/BCN" / version[:12], active_directory(ledger))
-            if getattr(server, "public_site", False) and (
-                LOCAL_RATES.exists() or any(p["operator"] for p in candidate.parks.values())
+            if getattr(server, "distributed", False) and (
+                LOCAL_RATES.exists()
+                or any(p["operator"] or p["entrances"] for p in candidate.parks.values())
             ):
                 raise RuntimeError("El corte público contiene observaciones privadas")
             if candidate.version != version or (

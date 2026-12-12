@@ -52,6 +52,13 @@ async (page) => {
   await lookup('Ali Bei, 42');
   await results();
   assert((await text('.comparePair')).includes('€'), 'no prices');
+  await click('.comparePair .VM, .comparePair .AZL');
+  await when('#panel .providers');
+  assert((await text('.quote')).includes('3,30'), 'synthetic ordinary price');
+  await click('#panel details summary');
+  assert((await text('#panel')).includes('Ejemplo ficticio'), 'missing simulation warning');
+  await click('#explore');
+  await results();
   await click('.comparePair .P');
   await when('#panel .providers');
   assert((await text('#panel h1')).includes('Nord'), 'wrong first garage');

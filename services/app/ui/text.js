@@ -19,11 +19,11 @@ export const tr = (es, cat) => (ca ? cat : es);
 const words = {
   invalidPrice:
     'Indica un importe positivo y minutos enteros de 1 a 1440. El mínimo puede ser cero.|Indica un import positiu i minuts enters d’1 a 1440. El mínim pot ser zero.',
-  manual: 'Calcular con otra tarifa|Calcula amb una altra tarifa',
+  manual: 'Calcular con el precio del cartel|Calcula amb el preu del cartell',
   verifySign: 'Permiso sin confirmar|Permís sense confirmar',
   verifyHours: 'Confirma el horario|Confirma l’horari',
   deliveryCar:
-    'Voy en turismo. Usar sus tarifas de rotación.|Vaig en turisme. Fes servir les tarifes de rotació.',
+    'Voy en turismo. Usar su tarifa general en calle y parking.|Vaig en turisme. Fes servir la tarifa general al carrer i al pàrquing.',
   P: 'Parking|Pàrquing',
   street: 'Calle|Carrer',
   near: 'Cercanía|Proximitat',
@@ -46,7 +46,14 @@ const words = {
   overLimit: 'Supera el límite orientativo|Supera el límit orientatiu',
   publishedHour: 'Hora publicada|Hora publicada',
   perMinute: 'Estimación por minuto|Estimació per minut',
-  proportional: 'Estimación sin recargos|Estimació sense recàrrecs',
+  ordinary: 'Total sin episodio de contaminación|Total sense episodi de contaminació',
+  streetWarning:
+    'Sin episodio de contaminación. Comprueba señal y parquímetro.|Sense episodi de contaminació. Comprova el senyal i el parquímetre.',
+  season: 'Cambio de temporada por verificar|Canvi de temporada per verificar',
+  shortStay: 'Estancia demasiado breve para estimar|Estada massa curta per estimar',
+  beforeRate: 'Fecha anterior a la ordenanza|Data anterior a l’ordenança',
+  holiday: 'Festivo sin tarifa confirmada|Festiu sense tarifa confirmada',
+  unassignedRate: 'Tarifa sin vehículo identificado|Tarifa sense vehicle identificat',
   excluded: 'Descartadas para esta estancia|Descartades per a aquesta estada',
   unconfirmed: 'Por comprobar|Per comprovar',
   priceGroup: 'Con precio orientativo|Amb preu orientatiu',
@@ -172,7 +179,7 @@ const words = {
     'Comprueba la señal, las marcas y las restricciones temporales de esta acera antes de estacionar.|Comprova el senyal, les marques i les restriccions temporals d’aquesta vorera abans d’estacionar.',
   cost: 'Coste estimado|Cost estimat',
   unknownCost: 'Sin calcular|Sense calcular',
-  limit: 'Tiempo máximo|Temps màxim',
+  limit: 'Límite del cálculo|Límit del càlcul',
   unknownLimit: 'Sin verificar|Sense verificar',
   occupancy: 'Ocupación|Ocupació',
   unknownOccupancy: 'Desconocida|Desconeguda',
@@ -195,7 +202,7 @@ const words = {
     'Sin coincidencia horaria. No implica gratuidad ni permiso.|Sense coincidència horària. No implica gratuïtat ni permís.',
   overlap: 'Franjas que coinciden con la estancia|Franges que coincideixen amb l’estada',
   notValid:
-    'Vigencia sin acreditar. No se han aplicado festivos ni excepciones.|Vigència sense acreditar. No s’han aplicat festius ni excepcions.',
+    'Estas franjas semanales no confirman vigencia ni excepciones. El cálculo comprueba el calendario aparte.|Aquestes franges setmanals no confirmen vigència ni excepcions. El càlcul comprova el calendari a part.',
   pause: 'Barrio suspendido para revisión|Barri suspès per revisió',
   fiction: 'Ejemplo ficticio, sin validez en la calle.|Exemple fictici, sense validesa al carrer.',
   pay: 'Pago con pausa|Pagament amb pausa',

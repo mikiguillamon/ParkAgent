@@ -2,7 +2,11 @@
 
 Asistente de aparcamiento en Barcelona para visitantes y profesionales de reparto. Compara calle y parkings de acceso público por distancia y coste de la estancia. Funciona en castellano y catalán, sin cuenta.
 
-**Datos de la copia pública.** El inventario municipal se distribuye con atribución. Los ficheros opcionales de tarifas y accesos de operadores permanecen en el Mac, excluidos de Git y de Docker. En una instalación sin esos ficheros hay 70 centros con indicios de rotación y se puede introducir la tarifa del cartel en la calculadora. Los ejemplos y cifras de la segunda entrega corresponden al equipo local.
+## Quinta entrega · Barcelona
+
+La [guía de tarifas y cobertura](docs/entrega-web-05.md) describe la versión para staging privado. Prueba **Ali Bei, 42**, el 14/12/2026 de 10:00 a 11:00, Visitante C y 500 m. La copia distribuible calcula 141 totales de calle para una hora y 89 para dos. Abre «Cómo se ha calculado» para ver el distintivo, el redondeo y las fuentes. Se presupone una estancia ordinaria sin episodio de contaminación. Comprueba señal y parquímetro. El precio no acredita permiso ni disponibilidad.
+
+**Datos de la copia pública.** El inventario municipal se distribuye con atribución. La calle usa la ordenanza fiscal 3.12 y el calendario municipal. Los ficheros opcionales de tarifas y accesos de operadores permanecen en el Mac, excluidos de Git y de Docker. En una instalación sin esos ficheros hay 70 centros con indicios de rotación y se puede introducir la tarifa del cartel en la calculadora. Los ejemplos y cifras de la segunda entrega corresponden al equipo local.
 
 ## Producción y pruebas
 

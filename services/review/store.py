@@ -7,6 +7,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from services.ingestion.area import review_prices
 from services.ingestion.fetch import ROOT, digest
 
 from .schedules import compare
@@ -70,6 +71,7 @@ def snapshot(base):
         or Counter(flag for flags in actual.values() for flag in flags) != summary["issues_by_id"]
     ):
         raise ValueError("El corte de incidencias está incompleto")
+    review_prices(trace, layer["features"])
     return (
         trace,
         locations,

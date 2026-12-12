@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 
 import shapely as geo
 
+from services.ingestion.area import SOURCES, season_mismatch, validate_tables
 from services.ingestion.fetch import PIN, read_checked
 from services.ingestion.parking import CUT, catalog
 from services.review.community import Community
@@ -137,6 +138,7 @@ class City:
         if layer["version"] != self.version:
             raise ValueError("stale")
         self.sources = trace["sources"]
+        validate_tables(self.sources)
         self.cases = trace["cases"]
         self.addresses = {}
         self.evidence = {}
@@ -169,7 +171,7 @@ class City:
                     "address": p["ADREÇA"],
                     "zone": p["TIPUS_TRAM"],
                     "lines": lines,
-                    "conflict": bool(p["incidencias"]),
+                    "conflict": bool(p["incidencias"] or season_mismatch(p)),
                     "work": "work_intersection" in evidence.get("flags", []),
                 }
             )
@@ -307,6 +309,8 @@ class City:
                 zone = props["TIPUS_TRAM"]
                 work = "work_intersection" in self.evidence.get(uid, {}).get("flags", [])
                 entry = street_price(props, pricing_profile, start, end, uid in alerts or work)
+                if detail and season_mismatch(props):
+                    entry["season"] = SOURCES["BCN41187"]
                 reserved = zone in ("BUS", "VR") or (zone == "DUM" and not profile.authorized)
                 if reserved and state in ("overlaps", "conflict"):
                     entry["group"] = "excluded"

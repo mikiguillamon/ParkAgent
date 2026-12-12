@@ -1,0 +1,116 @@
+"""Reviewed sources for ordinary quotes. These are never parking permission rules."""
+
+import json
+from datetime import date
+
+from .fetch import PIN, digest
+from .provenance import record, side
+
+EVIDENCE = PIN.with_name("of-312.json")
+CHECKSUM = "2624a5a971fe99b04948b86079a8ace5e746b359b89746e1d776eb42d2c71acf"
+# Only combinations documented in this B03. The last number is an estimate ceiling,
+# not a signed maximum. For 46, keep 60 even though B03 lists two hours.
+GATES = {
+    ("AZL", "46", "A"): ("A", 60),
+    ("AZL", "47", "B"): ("B", 120),
+    ("VM", "53", "MA1"): ("A", 60),
+    ("VM", "54", "MA2"): ("A", 120),
+    ("VM", "56", "MB2"): ("B", 120),
+}
+# Complete B02 descriptions, including the holiday marker. No football exceptions.
+WINDOWS = {
+    "12": "de Dl a Ds de 08:00 a 20:00",
+    "13": "de Dl a Dv de 08:00 a 20:00",
+    "81": "de Dl a Ds  de 09:00 a 20:00",
+    "82": "de Dl a Dv  de 09:00 a 20:00",
+    "83": "de Dl a Dv de 09:00 a 20:00, Ds de 09:00 a 14:00",
+    "85": "de Dl a Dg de 09:00 a 20:00 - inclòs festius",
+    "99999888": "de Dl a Dv  de 14:00 a 20:00",
+}
+BEACH = {
+    "ICARIA": ("Joan Miró – Llacuna", "AZL", "B", "82"),
+    "SALVADOR ESPRIU": ("Frederic Mompou – Llacuna", "VM", "MB2", "13"),
+}
+
+
+def read_evidence(path=EVIDENCE):
+    raw = path.read_bytes()
+    if digest(raw) != CHECKSUM:
+        raise ValueError("Revisar el extracto de la ordenanza y el calendario")
+    data = json.loads(raw)
+    for year, days in data["holidays"].items():
+        if len({date.fromisoformat(year + "-" + d) for d in days}) != 14:
+            raise ValueError("Calendario incompleto")
+    return data
+
+
+PUBLIC = read_evidence()
+SOURCES = PUBLIC["sources"]
+
+
+def validate_tables(tables):
+    pinned = json.loads(PIN.with_name("metricas.json").read_bytes())["history"][-1]["tables"]
+    for key in ("B03", "B02"):
+        if tables[key].get("csv_sha256") != pinned[key]["csv_sha256"]:
+            raise ValueError(f"Cambio en {key}. Revisar tarifas, horarios y distintivos")
+
+
+def season_mismatch(p):
+    """Street names only select candidates to withhold, never assign a new zone."""
+    street = (p.get("ADREÇA") or "").split(",")[0]
+    if street not in BEACH or p.get("TIPUS_TRAM") not in {"VM", "AZL"}:
+        return None
+    _, zone, code, hours = BEACH[street]
+    if (p["TIPUS_TRAM"], p["tarifa"], p["ID_HORARIO"]) == (zone, code, hours):
+        return None
+    return street
+
+
+def season_question(p, registry):
+    street = season_mismatch(p)
+    if not street:
+        return None
+    stretch, zone, _, hours = BEACH[street]
+    return record(
+        "season_area",
+        "Posible cambio de temporada · comprobar ámbito y acera",
+        side(
+            "B01",
+            p["ID_TRAM"],
+            f"{p['ADREÇA']} · {p['TIPUS_TRAM']} · {p['tarifa']} · B02/{p['ID_HORARIO']} · {p['horario']}",
+        ),
+        side(
+            "BCN41187",
+            f"41187/{street}",
+            f"{stretch} · {zone} · B · {WINDOWS[hours]} · sin correspondencia de acera",
+        ),
+        registry,
+    )
+
+
+def review_prices(trace, features):
+    """Attach the detector to new ledger snapshots, keeping historical files intact."""
+    registry = trace["sources"]
+    if not {"B01", "B02", "B03"} <= registry.keys():
+        return
+    registry.update(SOURCES)
+    for f in features:
+        p = f["properties"]
+        issue = season_question(p, registry)
+        if issue:
+            trace["cases"].setdefault(p["ID_TRAM"], []).append(issue)
+    # A citywide ambiguity about ECO in an episode, not thousands of curb conflicts.
+    for key in ("AREA-AZL", "AREA-VM"):
+        trace["cases"][key] = [
+            record(
+                "episode_eco",
+                "ECO durante un episodio · recargo por hora",
+                side("OF312", "202610021075/A.2.1", "ECO exento del incremento (0 €/h)"),
+                side(
+                    key,
+                    registry[key]["id"],
+                    "La explicación de +2 €/h solo exceptúa 0. No aclara la exención ECO.",
+                ),
+                registry,
+            )
+        ]

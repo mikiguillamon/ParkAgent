@@ -1,0 +1,106 @@
+async (page) => {
+  // A second temporary DB, without the simulated operator catalog or the Mac overlays.
+  const base = 'http://127.0.0.1:8773/';
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  page.on('request', (req) => {
+    if (!req.url().startsWith(base)) errors.push(req.url());
+  });
+  const find = (s) => page.locator(s).first();
+  const click = (s) => find(s).click({ timeout: 5000 });
+  const visible = (s) => find(s).waitFor({ state: 'visible', timeout: 7500 });
+  const ready = () => visible('#rows:not([aria-busy]) .result');
+  const assert = (ok, msg) => {
+    if (!ok) throw Error(msg);
+  };
+  const has = async (s, value) => {
+    const text = await find(s).innerText();
+    assert(text.includes(value), s + ' missing ' + value + ' in ' + text.slice(0, 400));
+  };
+  const detail = async (id, end = '11:00') => {
+    await page.goto(base + '?vista=publica&tramo=' + id);
+    await visible('.quote');
+    await click('.detailTime');
+    await find('#editArrival').fill('2026-12-14T10:00');
+    await find('#editDeparture').fill('2026-12-14T' + end);
+    await click('#changeForm .primary');
+    await find('#changeTime').waitFor({ state: 'hidden' });
+    await visible('#panel .providers');
+    assert((await page.locator('#panel .providers a').count()) === 3, 'missing directions');
+    assert(
+      (await page.locator('a[href^="/revision"],a[href^="/comunidad"]').count()) === 0,
+      'private links',
+    );
+  };
+  await page.setViewportSize({ width: 1360, height: 860 });
+  await page.goto(base + '?vista=publica');
+  await ready();
+  if ((await find('html').getAttribute('lang')) === 'ca') await click('#language');
+  await find('#arrival').fill('2026-12-14T10:00');
+  await click('[data-duration="60"]');
+  await find('#query').fill('Ali Bei, 42');
+  await find('#query').press('Enter');
+  await ready();
+  await has('.groupTitle', '141');
+  await has('#scope', 'parquímetro');
+  await has('.comparePair .P', 'Sin total');
+  await page.screenshot({ path: 'open-list.png' });
+  await click('[data-duration="120"]');
+  await ready();
+  await has('.groupTitle', '89');
+  await click('#vehicle');
+  await click('label:has([value="delivery"]) span');
+  await click('#profileForm .primary');
+  await ready();
+  assert((await page.locator('#rows .metrics strong:not(.muted)').count()) === 0, 'van with price');
+  await click('#vehicle');
+  await find('#deliveryCar').check();
+  await click('#profileForm .primary');
+  await ready();
+  await has('.groupTitle', '89');
+  await detail('19');
+  await has('.quote', '3,75');
+  await has('#panel', 'Permiso sin confirmar');
+  await click('#panel details summary');
+  await has('#panel', 'OF 3.12');
+  await has('#panel', '0,75');
+  await has('#panel', '02/02/2026');
+  await page.screenshot({ path: 'open-detail.png' });
+  await detail('7', '11:01');
+  await has('.quote', 'Sin total');
+  await has('#panel', '60 min');
+  await detail('P-93308083222');
+  await has('.quote', 'Sin total');
+  await click('details:has(.calculator) summary');
+  await find('input[name=amount]').fill('1,50');
+  await find('input[name=fraction]').fill('15');
+  await click('.calculator button');
+  await visible('.calculator strong');
+  await has('.calculator strong', '6,00');
+  await has('.quote', 'Sin total');
+  await click('#explore');
+  await ready();
+  await click('#language');
+  await ready();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await detail('7', '10:30');
+  await has('.quote', '1,60');
+  await has('#panel', 'parquímetre');
+  await click('#panel details summary');
+  await has('#panel', 'a la baixa');
+  assert(
+    await page.evaluate(() =>
+      ['#rail', '#panel', 'body'].every((s) => {
+        const e = document.querySelector(s);
+        return e.scrollWidth <= e.clientWidth + 1;
+      }),
+    ),
+    'overflow',
+  );
+  await page.screenshot({ path: 'open-ca.png' });
+  await detail('19050');
+  await has('.quote', 'Sense total');
+  await has('#panel', 'Sant Martí');
+  assert(!errors.length, 'errors ' + errors.join(', '));
+  return 'OK · BCN · public data · ES + CA · street, garage, delivery, limits, seasonal review';
+}

@@ -1,0 +1,129 @@
+{
+  "sources": {
+    "OF312": {
+      "name": "OF 3.12 · annex A, E, G",
+      "publisher": "Ajuntament de Barcelona",
+      "url": "https://bop.diba.cat/anuncio/ver-pdf/3893255#page=20",
+      "id": "CVE 202610021075",
+      "reference": "2026-02-02",
+      "reference_kind": "Publicación en el BOPB",
+      "effective_at": "2026-02-02",
+      "retrieved_at": "2026-12-12T17:04:30.349582+00:00",
+      "sha256": "289044207085cade20e652d616e76493a4b3eda35e628ecea3168c60445f03ab",
+      "terms": "https://www.boe.es/buscar/act.php?id=BOE-A-1996-8930#a13",
+      "approved": "2026-01-30",
+      "effective_scope": "Inicio general salvo adaptaciones pendientes, hasta modificación o derogación. El máximo depende de la señal."
+    },
+    "FEST": {
+      "name": "Calendari de festius",
+      "publisher": "Ajuntament de Barcelona",
+      "url": "https://ajuntament.barcelona.cat/calendarifestius/ca/index.html",
+      "id": "2026/2027",
+      "reference": null,
+      "reference_kind": "Años del calendario, sin fecha de publicación",
+      "effective_at": null,
+      "retrieved_at": "2026-12-12T17:04:29.442870+00:00",
+      "sha256": "b7b648d613d3b280dbffb5ce4e39b5fee51ff61b608bc15b90786d4f28b93641",
+      "terms": "https://www.barcelona.cat/ca/avis-legal"
+    },
+    "BCN41187": {
+      "name": "Sant Martí · platges",
+      "publisher": "Ajuntament de Barcelona",
+      "url": "https://ajuntament.barcelona.cat/santmarti/ca/noticies/finalitza-la-regulacio-especial-d-estacionament-de-la-zona-de-platges-41187",
+      "id": "41187",
+      "reference": "2026-09-16",
+      "reference_kind": "Publicación municipal",
+      "effective_at": "2026-10-01",
+      "retrieved_at": "2026-12-12T17:09:21.591625+00:00",
+      "sha256": "53922d611ecc856cbd4c6388f719162acf062239011ea8ab51bd4a3c3aad16e1",
+      "terms": "https://www.barcelona.cat/ca/avis-legal"
+    },
+    "AREA-AZL": {
+      "name": "AREA · azul",
+      "publisher": "BSM",
+      "url": "https://areaverda.cat/es/informacion/tipos-de-plazas/area-azul",
+      "id": "area-azul#tarifas",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta de la explicación de episodios, sin fecha de publicación",
+      "effective_at": null,
+      "retrieved_at": "2026-12-12T17:09:21.285444+00:00",
+      "sha256": "c320e9195115367e02af194208a182865558906350dbd6d2ee8758ebe3c2c241",
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "scope": "Solo enlace y observación propia para revisión. Sin reproducir la tabla ni utilizarla para calcular."
+    },
+    "AREA-VM": {
+      "name": "AREA · verde",
+      "publisher": "BSM",
+      "url": "https://areaverda.cat/es/informacion/tipos-de-plazas/area-verde",
+      "id": "area-verde#tarifas",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta de la explicación de episodios, sin fecha de publicación",
+      "effective_at": null,
+      "retrieved_at": "2026-12-12T17:09:21.101461+00:00",
+      "sha256": "165aaa587e3a206455595844198884743569fa573a5faf05f062ed3bd972ac75",
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "scope": "Solo enlace y observación propia para revisión. Sin reproducir la tabla ni utilizarla para calcular."
+    }
+  },
+  "reviewed": "2026-12-12",
+  "holidays": {
+    "2026": [
+      "01-01",
+      "01-06",
+      "04-03",
+      "04-06",
+      "05-01",
+      "05-25",
+      "06-24",
+      "08-15",
+      "09-11",
+      "09-24",
+      "10-12",
+      "12-08",
+      "12-25",
+      "12-26"
+    ],
+    "2027": [
+      "01-01",
+      "01-06",
+      "03-26",
+      "03-29",
+      "05-01",
+      "05-17",
+      "06-24",
+      "09-11",
+      "09-24",
+      "10-12",
+      "11-01",
+      "12-06",
+      "12-08",
+      "12-25"
+    ]
+  },
+  "base_cents": {
+    "AZL": {
+      "A": 250,
+      "B": 225
+    },
+    "VM": {
+      "A": 300,
+      "B": 275
+    }
+  },
+  "extra_cents": {
+    "ECO": 0,
+    "C": 75,
+    "B": 100,
+    "none": 125
+  },
+  "zero_cents": {
+    "AZL": {
+      "A": 125,
+      "B": 115
+    },
+    "VM": {
+      "A": 150,
+      "B": 140
+    }
+  }
+}

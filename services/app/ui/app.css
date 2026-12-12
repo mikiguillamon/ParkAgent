@@ -1307,3 +1307,20 @@ fieldset {
 .calculator [role='status'] small {
   margin-top: 5px;
 }
+
+.streetWarning {
+  display: block;
+  margin-top: 5px;
+  color: #774307;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+#panel .streetWarning + details {
+  margin-top: 0;
+  padding-block: 10px;
+}
+#panel .streetWarning + details summary {
+  font-size: 14px;
+  color: var(--accent);
+}

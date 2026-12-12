@@ -1,11 +1,13 @@
 """Invented examples. Used solely in tests and the temporary browser database."""
 
+import argparse
 import json
 from contextlib import closing, contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from services.ingestion.area import PUBLIC
 from services.ingestion.fetch import ROOT, version
 from services.ingestion.parking import CUT, catalog
 from services.review.store import Ledger
@@ -39,12 +41,12 @@ def examples():
 
 @contextmanager
 def fixtures():
-    rates = {"0": 110, "ECO": 220, "C": 330, "B": 440, "none": 550}
-    tariff = {"url": "https://example.invalid/", "A": rates, "B": rates}
+    example = {"A": 220, "B": 220}
     fake = {
-        "AZL": tariff,
-        "VM": tariff,
-        "observed": "2026-12-12",
+        **PUBLIC,
+        "base_cents": {"AZL": example, "VM": example},
+        "extra_cents": {"ECO": 0, "C": 110, "B": 220, "none": 330},
+        "zero_cents": {zone: {"A": 110, "B": 110} for zone in ("AZL", "VM")},
         "holidays": {"2026": ["12-25"], "2027": ["01-01"]},
     }
     with (
@@ -55,11 +57,23 @@ def fixtures():
 
 
 if __name__ == "__main__":
-    with TemporaryDirectory() as work, fixtures():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--open-data", action="store_true")
+    public = parser.parse_args().open_data
+    port = 8773 if public else 8772
+    source = (
+        patch(
+            "services.ingestion.parking.operator_bytes",
+            return_value=b'{"vehicle":"car","product":"rotation","entries":{}}',
+        )
+        if public
+        else fixtures()
+    )
+    with TemporaryDirectory() as work, source:
         path = Path(work) / "simulation.sqlite3"
         with closing(Ledger(path)) as db:
             db.sync(ROOT / "Data/derived/BCN" / version()[:12])
             db.sync_parking(catalog()[1])
-        with make_server(path, 8772, simulation=True) as server:
-            print("Simulación · http://127.0.0.1:8772/", flush=True)
+        with make_server(path, port, simulation=True) as server:
+            print(f"Simulación · http://127.0.0.1:{port}/", flush=True)
             server.serve_forever()

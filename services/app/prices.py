@@ -1,26 +1,19 @@
 """Indicative comparisons, kept outside the decision engine and its approved-rule contract."""
 
-import json
 import re
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
 
+from services.ingestion.area import GATES, PUBLIC, SOURCES, WINDOWS, season_mismatch
 from services.ingestion.parking import CUT
 from services.review.schedules import parse
 from services.rules.model import instant
 
 LOCAL_RATES = CUT / "area.json"
-AREA = json.loads(LOCAL_RATES.read_bytes()) if LOCAL_RATES.exists() else {"holidays": {}}
-# Exact B03 ids and codes in the reference extract. A alone doesn't tell us 1 vs 2 h.
-GATES = {
-    ("AZL", "46", "A"): ("A", 60),
-    ("AZL", "47", "B"): ("B", 120),
-    ("VM", "53", "MA1"): ("A", 60),
-    ("VM", "54", "MA2"): ("A", 120),
-    ("VM", "56", "MB2"): ("B", 120),
-}
+# The legacy Mac table is intentionally not an input, even on the workstation.
+AREA = PUBLIC
 
 
 def holiday(day):
@@ -102,40 +95,67 @@ def street_price(props, profile, start, end, blocked=False):
     result = {"cents": None, "reason": "reserved", "minutes": minutes(start, end)}
     if zone not in ("AZL", "VM"):
         return result
-    key = (zone, props["ID_TARIFA"], props["tarifa"])
-    if zone not in AREA or key not in GATES or props["tarifa1"] not in (None, "RES"):
-        return result | {"reason": "noRate"}
-    letter, limit = GATES[key]
-    rate = AREA[zone][letter][profile.badge]
-    result.update(
-        limit=limit,
-        letter=letter,
-        hour_cents=rate,
-        url=AREA[zone]["url"],
-        observed=AREA["observed"],
-    )
     if blocked or props["incidencias"]:
         return result | {"reason": "dispute"}
     if profile.vehicle != "car":
         return result | {"reason": "vehicleRate"}
-    text = props["horario"] or ""
-    suffix = " - inclòs festius"
-    if holiday(start.date()) is None or (holiday(start.date()) and not text.endswith(suffix)):
+    if season_mismatch(props):
+        return result | {"reason": "season"}
+    key = (zone, props["ID_TARIFA"], props["tarifa"])
+    secondary = ("52", "RES") if zone == "VM" else ("", None)
+    if key not in GATES or (props.get("ID_TARIFA1"), props["tarifa1"]) != secondary:
+        return result | {"reason": "noRate"}
+    letter, limit = GATES[key]
+    result.update(limit=limit, letter=letter, tariff_id=key[1], code=key[2])
+    if start.date().isoformat() < SOURCES["OF312"]["effective_at"]:
+        return result | {"reason": "beforeRate"}
+    festive = holiday(start.date())
+    if festive is None:
         return result | {"reason": "calendar"}
-    try:
-        windows = parse(text.removesuffix(suffix))[start.weekday()]
-    except ValueError:
+    if start.date() != end.date():
+        return result | {"reason": "partial"}
+    text = props["horario"] or ""
+    hours = props.get("ID_HORARIO")
+    if (
+        WINDOWS.get(hours) != text
+        or hours != props.get("ID_HORARIO1")
+        or props.get("horario1") != text
+        or (hours in {"12", "13"}) != (zone == "VM")
+    ):
         return result | {"reason": "unreadable"}
-    if start.date() != end.date() or not any(
+    if festive and hours != "85":
+        return result | {"reason": "holiday"}
+    windows = parse(text.removesuffix(" - inclòs festius"))[start.weekday()]
+    if not any(
         a <= start.strftime("%H:%M") and end.strftime("%H:%M") <= b
         for a, b in (span.split("–") for span in windows)
     ):
-        return result | {"reason": "partial"}
+        return result | {"reason": "partial", "windows": windows}
     if result["minutes"] > limit:
         return result | {"reason": "overLimit"}
+    if result["minutes"] <= 2:
+        return result | {"reason": "shortStay"}
+    # OF 3.12 annex A or E. One ordinary stay, no pollution episode or special plan.
+    if profile.badge == "0":
+        rate = AREA["zero_cents"][zone][letter]
+        result.update(special_zero=True)
+    else:
+        base = AREA["base_cents"][zone][letter]
+        extra = AREA["extra_cents"][profile.badge]
+        rate = base + extra
+        result.update(base_cents=base, extra_cents=extra)
+    # Annex G: floor to the lower multiple of five cents once, without float rounding.
+    amount = rate * result["minutes"] // (60 * 5) * 5
     return result | {
-        "cents": cents(Decimal(rate) * result["minutes"] / 6000),
-        "reason": "proportional",
+        "cents": amount if amount else None,
+        "hour_cents": rate,
+        "reason": "ordinary" if amount else "shortStay",
+        "source": "OF312" if AREA is PUBLIC else "synthetic",
+        "url": SOURCES["OF312"]["url"] if AREA is PUBLIC else None,
+        "observed": AREA["reviewed"],
+        "published": SOURCES["OF312"]["reference"],
+        "calendar_url": SOURCES["FEST"]["url"],
+        "festive": festive,
     }
 
 
@@ -206,8 +226,9 @@ def garage_price(park, profile, start, end, height=None, blocked=False):
         return result | {"reason": "overnight"}
     op = park["operator"]
     if not op or not op["minute_eur"]:
-        return result | {"reason": "noRate"}
+        return result | {"reason": "unassignedRate" if park.get("rates") else "noRate"}
     result.update(
+        source="operator",
         minute_eur=op["minute_eur"],
         hour_cents=op["hour_cents"],
         observed=op["observed"],

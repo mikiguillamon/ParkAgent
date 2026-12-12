@@ -7,6 +7,10 @@ import json
 import os
 from pathlib import Path
 
+from services.delivery.coverage import scopes
+from services.ingestion.area import SOURCES
+from services.ingestion.fetch import version
+
 
 def check(host, port, origin, password=None):
     production = password is None
@@ -71,7 +75,13 @@ def check(host, port, origin, password=None):
     city = json.loads(request("/api/city"))
     if city["parking_counts"]["prices"] or city["parking_counts"]["entries"]:
         raise RuntimeError("Observaciones locales inesperadas")
-    ids = [city["segments"][0]["id"], city["parks"][0]["id"]]
+    local, all_ids, segments = scopes(city)
+    pinned = city["version"] == version()
+    expected = {11: {"AZL": (300, 325), "VM": (350, 375)}, 12: {"AZL": (600,), "VM": (700, 750)}}
+    ids = [
+        "19" if "19" in segments else next(iter(segments)),
+        "P-93308083222" if "P-93308083222" in all_ids else city["parks"][0]["id"],
+    ]
     params = {
         "ids": ",".join(ids),
         "version": city["version"],
@@ -82,12 +92,75 @@ def check(host, port, origin, password=None):
         "start": "2026-12-14T10:00",
         "end": "2026-12-14T11:00",
     }
-    result = json.loads(request("/api/compare", body=params))
-    if set(result) != set(ids) or any(row["cents"] is not None for row in result.values()):
-        raise RuntimeError("Comparación sin tarifas fallida")
+    scenarios = [
+        ("500m", local, profile, car, hour)
+        for profile, car, hour in (
+            ("visitor", "no", 11),
+            ("visitor", "no", 12),
+            ("delivery", "no", 11),
+            ("delivery", "yes", 11),
+        )
+    ]
+    if not production:
+        scenarios.extend(("BCN", all_ids, "visitor", "no", h) for h in (11, 12))
+    for scope, selection, profile, car, hour in scenarios:
+        stay = params | {
+            "profile": profile,
+            "deliveryCar": car,
+            "authorized": profile == "delivery",
+            "end": f"2026-12-14T{hour}:00",
+        }
+        quotes = {}
+        for i in range(0, len(selection), 180):
+            batch = stay | {"ids": ",".join(selection[i : i + 180])}
+            quotes.update(json.loads(request("/api/compare", body=batch)))
+        counts = {}
+        for uid, q in quotes.items():
+            zone = segments[uid]["zone"] if uid in segments else "P"
+            totals = counts.setdefault(zone, [0, 0])
+            totals[1] += 1
+            if q["cents"] is None:
+                continue
+            if (
+                zone not in ("AZL", "VM")
+                or q.get("source") != "OF312"
+                or q.get("url") != SOURCES["OF312"]["url"]
+                or q["cents"] not in expected[hour][zone]
+                or (profile == "delivery" and car == "no")
+            ):
+                raise RuntimeError("Origen o total inesperado")
+            totals[0] += 1
+        if (
+            profile == "visitor"
+            and (pinned or scope == "BCN")
+            and not any(n for n, _ in counts.values())
+        ):
+            raise RuntimeError("Sin estimaciones de referencia")
+        print(scope, profile, car, hour, counts)
+    saturday = params | {"ids": "8999", "start": "2026-12-12T10:00", "end": "2026-12-12T11:00"}
+    dum = json.loads(request("/api/compare", body=saturday)).get("8999")
+    if pinned and (not dum or dum["cents"] is not None or dum["state"] != "conflict"):
+        raise RuntimeError("Contraste de sábado inesperado")
+    manual = {
+        "start": params["start"],
+        "end": params["end"],
+        "amount": "1,50",
+        "fraction": "15",
+        "minimum": "0",
+        "cap": "",
+    }
+    if json.loads(request("/api/calculator", body=manual))["cents"] != 600:
+        raise RuntimeError("Calculadora del cartel")
     street = json.loads(request("/api/stay", body=params | {"segment": ids[0]}))
     garage = json.loads(request("/api/option", body=params | {"ids": ids[1]}))[ids[1]]
-    if garage["park"]["operator"] or (production and (street["tasks"] or street["alerts"])):
+    if (
+        garage["park"]["operator"]
+        or garage["park"]["entrances"]
+        or garage["cents"] is not None
+        or street["estimated_cost_cents"] is not None
+        or street["status"] != "unknown"
+        or (production and (street["tasks"] or street["alerts"]))
+    ):
         raise RuntimeError("Datos inesperados en el detalle")
     print(
         "OK",

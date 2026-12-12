@@ -373,6 +373,10 @@ function renderList() {
   );
   const usable = matches.filter((s) => group(s) !== 2);
   el('count').textContent = usable.length + ' ' + t('results').toLowerCase();
+  const priced = usable.filter((s) => s.quote?.cents != null);
+  const scope = el('scope');
+  scope.textContent = t('scope');
+  if (priced.some((s) => s.zone !== 'P')) add(scope, 'span', t('streetWarning'), 'streetWarning');
   if (!matches.length) add(box, 'p', t('noResults'), 'empty');
   let previous, section;
   const best = [
@@ -415,7 +419,8 @@ function renderList() {
     if (q?.alerts) reason = t('reported');
     if (s.work) reason = t('work') + ' · ' + reason;
     if (q?.review) reason += ' · ' + t('dispute');
-    if (s.conflict || q?.state === 'conflict') reason = t('dispute') + ' · ' + reason;
+    if ((s.conflict || q?.state === 'conflict') && q?.reason !== 'dispute')
+      reason = t('dispute') + ' · ' + reason;
     add(
       desc,
       'small',
@@ -439,7 +444,13 @@ function renderList() {
   for (const [i, s] of shown.entries()) {
     if (previous !== group(s)) {
       section = add(box, 'section');
-      if (price) add(section, 'h3', t(group(s) === 1 ? 'unconfirmed' : 'priceGroup'), 'groupTitle');
+      if (price)
+        add(
+          section,
+          'h3',
+          group(s) === 1 ? t('unconfirmed') : t('priceGroup') + ' · ' + priced.length,
+          'groupTitle',
+        );
       previous = group(s);
     }
     card(section, s, i);
@@ -458,7 +469,8 @@ function renderList() {
     const d = fold(box, t('excluded') + ' · ' + discarded.length);
     d.className = 'excluded';
     d.ontoggle = () => {
-      if (d.open && d.children.length === 1) discarded.forEach((s, i) => card(d, s, usable.length + i));
+      if (d.open && d.children.length === 1)
+        discarded.forEach((s, i) => card(d, s, usable.length + i));
     };
   }
   atlas.paint();
@@ -470,6 +482,7 @@ async function preview() {
   const box = el('rows');
   const top = el('results').scrollTop,
     rail = el('rail').scrollTop;
+  el('scope').textContent = t('scope');
   for (const s of matches) delete s.quote;
   if (!params.start || params.start >= params.end) {
     box.removeAttribute('aria-busy');
@@ -744,7 +757,85 @@ function priceBlock(box, s, q) {
       ' · ' +
       t('straight'),
   );
-  if (q.cents == null) return;
+  if (q.cents == null) {
+    if (q.reason === 'overLimit')
+      add(
+        box,
+        'p',
+        t('limit') +
+          ' · ' +
+          q.limit +
+          ' min. ' +
+          tr(
+            'Prueba una salida anterior y confirma el máximo de la señal.',
+            'Prova una sortida anterior i confirma el màxim del senyal.',
+          ),
+        'difference',
+      );
+    if (q.reason === 'partial')
+      add(
+        box,
+        'p',
+        (q.windows?.length ? q.windows.join(' · ') + '. ' : '') +
+          tr(
+            'No hay una franja que cubra toda la estancia. El resto del tiempo podría tener otro coste.',
+            'No hi ha una franja que cobreixi tota l’estada. La resta del temps podria tenir un altre cost.',
+          ),
+        'difference',
+      );
+    if (q.season) {
+      external(
+        box,
+        'Ajuntament de Barcelona · Sant Martí · ' + date(q.season.reference),
+        q.season.url,
+      );
+      add(
+        box,
+        'small',
+        tr('Hay cambios desde el ', 'Hi ha canvis des del ') +
+          date(q.season.effective_at) +
+          tr('. Falta confirmar esta acera.', '. Cal confirmar aquesta vorera.'),
+      );
+      internalLink(
+        box,
+        t('review'),
+        '/revision#' + encodeURIComponent('BCN:' + s.id + ':season_area'),
+      );
+    }
+    if (q.reason === 'vehicleRate')
+      add(
+        box,
+        'p',
+        tr(
+          'Si repartes en turismo, indícalo en el perfil. Para otros vehículos verifica el cartel.',
+          'Si reparteixes en turisme, indica-ho al perfil. Per a altres vehicles comprova el cartell.',
+        ),
+        'hint',
+      );
+    if (q.reason === 'unassignedRate' || q.reason === 'noRate')
+      add(
+        box,
+        'p',
+        tr(
+          'Comprueba el precio de tu vehículo y los minutos por fracción en el cartel. Introdúcelos en la calculadora.',
+          'Comprova el preu del vehicle i els minuts per fracció al cartell. Introdueix-los a la calculadora.',
+        ),
+        'hint',
+      );
+    return;
+  }
+  if (!q.park)
+    add(
+      box,
+      'p',
+      tr(
+        'Comprueba la señal y el parquímetro. Calculamos hasta ',
+        'Comprova el senyal i el parquímetre. Calculem fins a ',
+      ) +
+        q.limit +
+        ' min.',
+      'streetWarning',
+    );
   const d = fold(box, t('priceDetails'));
   if (q.park) {
     add(d, 'p', tr('Turismo · Rotación sin reserva', 'Turisme · Rotació sense reserva'));
@@ -775,24 +866,52 @@ function priceBlock(box, s, q) {
         ' · ' +
         (profile.badge === 'none' ? t('none') : profile.badge),
     );
-    add(d, 'p', q.minutes + ' min × ' + euro(q.hour_cents) + '/h ÷ 60 ≈ ' + euro(q.cents));
+    const rate = euro(q.hour_cents) + '/h';
     add(
       d,
       'p',
+      q.special_zero
+        ? tr('Tarifa especial 0', 'Tarifa especial 0') + ' · ' + rate
+        : tr('Base y distintivo', 'Base i distintiu') +
+            ' · ' +
+            euro(q.base_cents) +
+            ' + ' +
+            euro(q.extra_cents) +
+            ' = ' +
+            rate,
+    );
+    add(d, 'p', q.minutes + ' min × ' + rate + ' ÷ 60 ≈ ' + euro(q.cents));
+    add(
+      d,
+      'small',
       tr(
-        'Se supone el código de AREA del tramo y la tarifa general sin episodios de contaminación. Comprueba el máximo y el tique en la señal y el parquímetro.',
-        'Se suposa el codi d’AREA del tram i la tarifa general sense episodis de contaminació. Comprova el màxim i el tiquet al senyal i al parquímetre.',
+        'Se redondea una vez hacia abajo a múltiplos de 0,05 €. Sin abonos ni tarifas profesionales.',
+        'S’arrodoneix un cop a la baixa a múltiples de 0,05 €. Sense abonaments ni tarifes professionals.',
       ),
     );
-    add(d, 'p', t('limit') + ' ≈ ' + q.limit + ' min');
+    add(
+      d,
+      'small',
+      'B01/' +
+        s.id +
+        ' · B03/' +
+        q.tariff_id +
+        ' · ' +
+        q.code +
+        (q.festive ? tr(' · Incluye festivos', ' · Inclou festius') : ''),
+    );
+    if (q.source === 'synthetic') {
+      add(d, 'p', t('fiction'));
+      return;
+    }
+    external(d, 'Ajuntament de Barcelona · OF 3.12 · BOPB ' + date(q.published), q.url);
+    external(d, tr('Calendario municipal', 'Calendari municipal') + ' · 2026–2027', q.calendar_url);
+    add(d, 'small', tr('Fuentes consultadas el ', 'Fonts consultades el ') + date(q.observed));
+    return;
   }
   external(
     d,
-    (q.park?.operator.publisher || 'AREA') +
-      ' · ' +
-      tr('Consulta', 'Consulta') +
-      ' ' +
-      date(q.observed),
+    q.park.operator.publisher + ' · ' + tr('Consulta', 'Consulta') + ' ' + date(q.observed),
     q.url,
   );
 }
@@ -1171,7 +1290,7 @@ el('sources').onclick = () => {
     [t('P'), counts.public],
     [t('rotation'), counts.rotation],
     [t('entrance'), counts.entries],
-    [t('cost'), counts.prices],
+    [tr('Parkings con tarifa', 'Pàrquings amb tarifa'), counts.prices],
   ]);
   external(
     box,

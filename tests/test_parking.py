@@ -107,8 +107,12 @@ class PriceTests(SimulationCase):
             "ID_TARIFA": "46",
             "tarifa": "A",
             "tarifa1": None,
+            "ID_TARIFA1": "",
+            "ID_HORARIO": "82",
+            "ID_HORARIO1": "82",
+            "horario1": "de Dl a Dv  de 09:00 a 20:00",
             "incidencias": "",
-            "horario": "de Dl a Dv de 09:00 a 20:00",
+            "horario": "de Dl a Dv  de 09:00 a 20:00",
         }
         self.assertEqual(street_price(props, VISITOR, ENTRY, EXIT)["cents"], 330)
         self.assertEqual(street_price(props, Profile("car", "0"), ENTRY, EXIT)["cents"], 110)

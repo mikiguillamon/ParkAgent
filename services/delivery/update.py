@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 from services.app.planner import City
 from services.ingestion import audit, dum, fetch, parking, street, street_sources
+from services.ingestion.area import CHECKSUM, validate_tables
 from services.ingestion.fetch import CHECK, HOST, PIN, ROOT, archive, digest
 from services.ingestion.tables import load_series
 from services.review.store import DEFAULT_DB, Ledger, encode
@@ -102,8 +103,7 @@ def gather(previous, weekly, work):
     tables, history = load_series(source["files"])
     last = history[-1]
     pinned = read(PIN.with_name("metricas.json"))["history"][-1]
-    if last["tables"]["B03"]["csv_sha256"] != pinned["tables"]["B03"]["csv_sha256"]:
-        raise ValueError("Cambio en la tabla de tarifas. Revisar la correspondencia de distintivos")
+    validate_tables(last["tables"])
     if last["period"] < read(previous / "metricas.json")["history"][-1]["period"]:
         raise ValueError("Retroceso del trimestre AREA")
     verify_size(last["ids"], pinned["ids"], "tramos")
@@ -184,6 +184,7 @@ def fingerprint(files, day, park_dir):
     # B11 generates calendar metadata even for unmodified establishments.
     items.extend(
         [
+            CHECKSUM,
             day.isoformat(),
             digest((park_dir / "inventario.json").read_bytes()),
             digest(parking.operator_bytes(park_dir)),

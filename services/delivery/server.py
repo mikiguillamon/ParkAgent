@@ -70,6 +70,7 @@ class Request(Routes):
 
 
 class Application:
+    distributed = True
     community_only = False
     public_site = False
     simulation = False
@@ -179,12 +180,12 @@ def application():
     if mode not in ("staging", "production"):
         raise ValueError("Entorno desconocido")
     database = DEFAULT_DB.with_name(mode + ".sqlite3")
+    if LOCAL_RATES.exists():
+        raise ValueError("El despliegue no admite tarifas privadas")
     if mode == "production":
-        if (
-            LOCAL_RATES.exists()
-            or (database.parent / "staging.sqlite3").exists()
-            or (database.parent / "staging.key").exists()
-        ):
+        if (database.parent / "staging.sqlite3").exists() or (
+            database.parent / "staging.key"
+        ).exists():
             raise ValueError("Producción requiere una imagen y un volumen sin datos internos")
         return Production(database, os.environ.get("PARKAGENT_ORIGIN", ""))
     if (database.parent / "production.sqlite3").exists():
@@ -210,7 +211,7 @@ def main():
             len(city.addresses),
             len(city.parks),
             city.map_data["parking_counts"]["prices"],
-            "tarifas",
+            "tarifas de parking",
         )
     serve(
         app,
