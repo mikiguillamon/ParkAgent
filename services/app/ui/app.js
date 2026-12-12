@@ -37,6 +37,7 @@ let atlas,
   request = 0,
   display = 30,
   toastTimer,
+  choicesTimer,
   focusIndex = -1,
   options = [],
   dirty = false;
@@ -251,7 +252,7 @@ el('language').onclick = () => {
   if (atlas) {
     areaFilter();
     describeDestination();
-    if (dirty) showChoices();
+    if (dirty && document.activeElement === el('query')) showChoices();
   }
   if (route === 'detail' && atlas.active) detail(atlas.active);
   else if (route === 'sources') el('sources').click();
@@ -372,6 +373,7 @@ document.addEventListener('keydown', (event) => {
     back();
 });
 function showChoices() {
+  clearTimeout(choicesTimer);
   const list = el('choices');
   list.replaceChildren();
   focusIndex = -1;
@@ -404,6 +406,8 @@ function showChoices() {
   el('query').setAttribute('aria-expanded', 'true');
 }
 function hideChoices() {
+  clearTimeout(choicesTimer);
+  focusIndex = -1;
   el('choices').hidden = true;
   el('query').setAttribute('aria-expanded', 'false');
   el('query').removeAttribute('aria-activedescendant');
@@ -413,12 +417,17 @@ el('query').oninput = () => {
   if (atlas) showChoices();
 };
 el('query').onfocus = () => {
+  clearTimeout(choicesTimer);
   el('query').select();
   if (dirty && atlas) showChoices();
 };
-el('query').onblur = () => setTimeout(hideChoices, 150);
+el('query').onblur = () => {
+  // Keep the list in place through a tap, without closing a later search.
+  if (!el('choices').hidden) choicesTimer = setTimeout(hideChoices, 150);
+};
 el('query').onkeydown = (e) => {
-  if (e.key === 'Escape') {
+  if (e.key === 'Escape' && !el('choices').hidden) {
+    e.preventDefault();
     hideChoices();
     return;
   }
@@ -426,10 +435,13 @@ el('query').onkeydown = (e) => {
   e.preventDefault();
   if (el('choices').hidden) showChoices();
   if (!options.length) return;
-  focusIndex = (focusIndex + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+  const step = e.key === 'ArrowDown' ? 1 : -1;
+  if (focusIndex < 0 && step < 0) focusIndex = 0;
+  focusIndex = (focusIndex + step + options.length) % options.length;
   const id = 'option' + focusIndex;
   el('query').setAttribute('aria-activedescendant', id);
-  for (const b of el('choices').children) b.setAttribute('aria-selected', String(b.id === id));
+  for (const b of el('choices').querySelectorAll('[role=option]'))
+    b.setAttribute('aria-selected', String(b.id === id));
   el(id).scrollIntoView({ block: 'nearest' });
 };
 el('planning').onsubmit = (e) => {
@@ -439,7 +451,7 @@ el('planning').onsubmit = (e) => {
     return;
   }
   if (!valid()) return;
-  if (dirty) {
+  if (dirty || focusIndex >= 0) {
     const hits = atlas.lookup(el('query').value);
     const o = atlas.ambiguous && focusIndex < 0 ? null : hits[Math.max(0, focusIndex)];
     if (!o) {
@@ -1332,7 +1344,7 @@ async function boot() {
       choice = start;
       atlas.place(start.point);
       refresh();
-      showChoices();
+      if (document.activeElement === el('query')) showChoices();
     } else go(start);
     if (previousRoute === 'session' || (incoming.get('sesion') === '1' && parked)) session();
     else if (previousRoute === 'simulate') simulation();

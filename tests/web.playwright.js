@@ -149,6 +149,19 @@ async (page) => {
   await find('#query').press('Enter');
   await when('#choices [role=option]');
   assert((await find('#choices [role=option]').count()) === 2, 'multiple candidates');
+  // Return to the field before the previous blur's 150 ms click grace period expires.
+  await find('#query').evaluate((input) => {
+    input.blur();
+    input.focus();
+  });
+  await page.waitForTimeout(200);
+  assert(await find('#choices').isVisible(), 'previous blur closed a new search');
+  await find('#query').press('ArrowUp');
+  assert((await find('#query').getAttribute('aria-activedescendant')) === 'option1', 'last option');
+  await find('#query').press('Escape');
+  assert(await find('#choices').isHidden(), 'Escape did not dismiss suggestions');
+  await find('#query').press('Enter');
+  assert(await find('#choices').isVisible(), 'accepted hidden choice after Escape');
   await click('#choices [role=option]');
   await results();
   for (const [query, message] of [
