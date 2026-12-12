@@ -190,4 +190,4 @@ async (page) => {
   await has('#panel', 'Sant Martí');
   assert(!errors.length, 'errors ' + errors.join(', '));
   return 'OK · BCN · public data · ES + CA · street, garage, delivery, limits, seasonal review';
-};
+}
