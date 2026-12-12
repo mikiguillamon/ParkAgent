@@ -154,7 +154,9 @@ async (main) => {
     await click('#panel .primary');
     await rows();
     const compare = Date.now();
+    await click('#openFilters');
     await click('[data-mode=verified]');
+    await click('#showResults');
     await ready('.noMatch');
     metrics.freeFilterMs = Date.now() - compare;
     await has('#count', /^0 /);
@@ -256,6 +258,7 @@ async (main) => {
     await get('#query').press('Enter');
     await rows();
     metrics.searchMs = Date.now() - lookup;
+    await click('#compact');
     await get('#tonight').press('Enter');
     await rows();
     await click('[data-shift="15"]');
@@ -265,6 +268,7 @@ async (main) => {
     await click('#tomorrow');
     await rows();
     assert((await get('#departure').inputValue()).endsWith('08:00'), 'next morning');
+    await click('#compact');
     await click('#sort');
     await get('#sort').press('Escape');
     await get('#atlas').press('ArrowRight');
@@ -297,7 +301,9 @@ async (main) => {
     await shot('sim-gratis');
     await click('#explore');
     await rows();
+    await click('#openFilters');
     await click('[data-mode=verified]');
+    await click('#showResults');
     await has('#count', /^1 /);
     await click('[data-id="99999001"]');
     await ready('.decision');
@@ -315,7 +321,9 @@ async (main) => {
     await shot('sim-tique');
     await click('#explore');
     await rows();
+    await click('#openFilters');
     await click('[data-mode=verified]');
+    await click('#showResults');
     await has('#count', /^0 /);
     assert(!errors.length, errors.join(', '));
     return (

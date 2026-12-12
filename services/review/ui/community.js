@@ -9,6 +9,7 @@ import {
   answers,
   reports,
   describe,
+  showAddress,
   sides,
 } from './common.js';
 import { tr, ca, save, t } from '/text.js';
@@ -27,9 +28,18 @@ const prompt = tr(
   'Cerca una comprovació per carrer, barri o tram',
 );
 el('prompt').textContent = prompt;
+if (!document.body.hasAttribute('data-community-only')) {
+  const brand = document.querySelector('.brand');
+  const link = document.createElement('a');
+  link.className = 'brand';
+  link.href = '/';
+  link.append(...brand.childNodes);
+  brand.replaceWith(link);
+}
 if (ca) {
   document.documentElement.lang = 'ca';
   document.title = 'ParkAgent · Comunitat local';
+  document.querySelector('.switch').setAttribute('aria-label', 'Comunitat');
   for (const item of document.querySelectorAll('[data-ca]'))
     item.firstChild.nodeValue = item.dataset.ca;
   el('query').placeholder = 'Ex. Pau Claris, 166 o 8999';
@@ -58,6 +68,7 @@ if (ca) {
 }
 el('lang').textContent = ca ? 'CA' : 'ES';
 el('lang').title = ca ? 'Castellano' : 'Català';
+el('lang').setAttribute('aria-label', tr('ES · Cambiar a catalán', 'CA · Canvia a castellà'));
 el('lang').onclick = () =>
   save('lang', ca ? 'es' : 'ca') ? location.reload() : notice(t('storage'), true);
 function error(e) {
@@ -79,9 +90,11 @@ function error(e) {
 }
 let mode = 'tasks',
   selected,
+  origin,
   sequence = 0;
-function choose(row) {
+function choose(row, button) {
   selected = row;
+  origin = button;
   notice('');
   el('response').hidden = false;
   el('find').hidden = true;
@@ -91,7 +104,7 @@ function choose(row) {
   ]
     .filter(Boolean)
     .join(' · ');
-  el('address').textContent = row.address;
+  showAddress(el('address'), row.address);
   el('observation').reset();
   const parking = row.segment.startsWith('P-');
   el('side').hidden = document.querySelector('label[for="side"]').hidden = parking;
@@ -109,7 +122,8 @@ function choose(row) {
   for (const [key, text] of Object.entries(mode === 'tasks' ? answers : reports))
     if (!parking || key !== 'side') el('kind').add(new Option(text, key));
   times();
-  el('response').scrollIntoView({ block: 'nearest' });
+  el('address').focus({ preventScroll: true });
+  el('response').scrollIntoView({ block: 'start' });
 }
 function times() {
   const needed = el('kind').value === 'hours';
@@ -124,15 +138,24 @@ el('cancel').onclick = () => {
   el('response').hidden = true;
   el('find').hidden = false;
   notice('');
+  origin.focus();
 };
 async function search() {
   const seq = ++sequence,
     query = el('query').value.trim(),
     list = el('results');
-  list.replaceChildren();
+  list.textContent = tr('Buscando…', 'Cercant…');
   notice('');
-  const rows = await api((mode === 'tasks' ? 'tasks' : 'places') + '?q=' + encodeURIComponent(query));
+  let rows;
+  try {
+    rows = await api((mode === 'tasks' ? 'tasks' : 'places') + '?q=' + encodeURIComponent(query));
+  } catch {
+    if (seq === sequence)
+      list.textContent = tr('No se pudo buscar. Vuelve a intentarlo.', 'No s’ha pogut cercar. Torna-ho a provar.');
+    return;
+  }
   if (seq !== sequence) return;
+  list.replaceChildren();
   if (!rows.length)
     add(
       list,
@@ -149,7 +172,7 @@ async function search() {
     );
   for (const row of rows) {
     const b = add(list, 'button', '', 'place');
-    add(b, 'strong', row.address);
+    showAddress(add(b, 'strong'), row.address);
     add(
       b,
       'small',
@@ -161,7 +184,8 @@ async function search() {
         .filter(Boolean)
         .join(' · '),
     );
-    b.onclick = () => choose(row);
+    b.append(el('openResult').content.cloneNode(true));
+    b.onclick = () => choose(row, b);
   }
 }
 el('searchForm').onsubmit = (e) => {
@@ -170,8 +194,21 @@ el('searchForm').onsubmit = (e) => {
 };
 async function receipts() {
   const box = el('receipts');
+  const seq = ++sequence;
+  box.textContent = tr('Cargando avisos…', 'Carregant avisos…');
+  let rows;
+  try {
+    rows = await api('mine');
+  } catch {
+    if (seq === sequence)
+      box.textContent = tr(
+        'No se pudieron cargar los avisos. Pulsa «Mis avisos» para reintentar.',
+        'No s’han pogut carregar els avisos. Prem «Els meus avisos» per tornar-ho a provar.',
+      );
+    return;
+  }
+  if (seq !== sequence) return;
   box.replaceChildren();
-  const rows = await api('mine');
   if (!rows.length)
     add(
       box,
@@ -192,7 +229,7 @@ async function receipts() {
         : tr('Versión anterior', 'Versió anterior'),
       'badge',
     );
-    add(p, 'h2', r.address);
+    showAddress(add(p, 'h2'), r.address);
     add(
       p,
       'p',
@@ -219,11 +256,13 @@ async function receipts() {
         )
       )
         return;
+      b.disabled = true;
       try {
         await api('withdraw', { token: r.token });
-        await receipts();
+        if (mode === 'mine') await receipts();
         notice(tr('Aportación retirada.', 'Aportació retirada.'));
       } catch (e) {
+        b.disabled = false;
         error(e);
       }
     };
@@ -247,6 +286,7 @@ function tab(key) {
 for (const button of document.querySelectorAll('nav button')) button.onclick = () => tab(button.id);
 el('observation').onsubmit = async (e) => {
   e.preventDefault();
+  if (el('send').disabled) return;
   el('send').disabled = true;
   const base = { side: el('side').value, stationary: el('stopped').checked };
   const value = el('kind').value;

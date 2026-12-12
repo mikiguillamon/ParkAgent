@@ -28,6 +28,25 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
+class AuditPageTests(unittest.TestCase):
+    def test_current_template_preserves_embedded_snapshot_and_standalone_file(self):
+        from services.review.web import audit_page
+
+        payload = b'{"value":"\\u003c/bar>","marker":"/*REVIEW_SERVER*/false"}'
+        original = b"old template\nconst data=" + payload + b";\n"
+        with TemporaryDirectory() as work:
+            for name in ("mapa.html", "discrepancias.html"):
+                file = Path(work) / name
+                file.write_bytes(original)
+                rendered = audit_page(file)
+                self.assertIn(b"\nconst data=" + payload + b";\n", rendered)
+                self.assertNotIn(b"old template", rendered)
+                self.assertEqual(rendered.count(b"/*REVIEW_SERVER*/false"), 1)
+                self.assertEqual(file.read_bytes(), original)
+                file.write_bytes(b"legacy export")
+                self.assertEqual(audit_page(file), b"legacy export")
+
+
 class ReviewTests(unittest.TestCase):
     def setUp(self):
         from services.review.store import Ledger

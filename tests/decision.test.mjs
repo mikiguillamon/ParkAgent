@@ -167,6 +167,7 @@ test('La PWA retira la versión anterior sin borrar otras aplicaciones ni cachea
     ['parkagent-shell-v8', ['old.js']],
     ['parkagent-shell-v9', ['old.js']],
     ['parkagent-shell-v10', ['old.js']],
+    ['parkagent-shell-v11', ['old.js']],
     ['external-app', ['other.js']],
   ]);
   const events = {};
@@ -210,7 +211,9 @@ test('La PWA retira la versión anterior sin borrar otras aplicaciones ni cachea
   assert.equal(data.has('parkagent-shell-v9'), false);
   assert.equal(data.has('parkagent-shell-v10'), false);
   assert.equal(data.has('external-app'), true);
-  const files = data.get('parkagent-shell-v11');
+  assert.equal(data.has('parkagent-shell-v11'), false);
+  const files = data.get('parkagent-shell-v12');
+  assert.ok(files.includes('/parking-labels.js'));
   assert.ok(files.includes('/choices.js') && files.includes('/app.js'));
   assert.ok(files.every((url) => !url.startsWith('/api/')));
   for (const [method, path] of [

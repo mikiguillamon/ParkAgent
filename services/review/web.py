@@ -47,6 +47,7 @@ PLANNER = {
         for name in (
             "app.js",
             "choices.js",
+            "parking-labels.js",
             "reminders.js",
             "icon-192.png",
             "icon-512.png",
@@ -86,6 +87,20 @@ def review_dir(version):
         if json.loads(path.read_bytes())["base"] == version:
             return path.parent
     return base
+
+
+def audit_page(file: Path):
+    """Render a saved audit with today's UI, leaving the original export untouched."""
+    template = {"mapa.html": "map.html", "discrepancias.html": "review.html"}[file.name]
+    saved = file.read_bytes()
+    # audit.py embeds a single line of JSON, with '<' escaped for inline scripts.
+    # Keep older standalone exports readable if they use a different format.
+    _, _, tail = saved.partition(b"\nconst data=")
+    data, _, _ = tail.partition(b"\n")
+    if data.startswith(b"{") and data.endswith(b"};") and b"<" not in data:
+        page = (ROOT / "services/ingestion" / template).read_bytes()
+        return page.replace(b"/*REVIEW_SERVER*/false", b"true").replace(b"/*DATA*/", data[:-1])
+    return saved.replace(b"/*REVIEW_SERVER*/false", b"true")
 
 
 def load_city(server, ledger):
@@ -308,8 +323,7 @@ class Routes:
                     file = review_dir(ledger.latest()["version"]) / path[1:]
                     if not file.exists():
                         return self.reply(404, {"error": "Regenera la auditoría de este corte"})
-                    html = file.read_bytes().replace(b"/*REVIEW_SERVER*/false", b"true")
-                    return self.reply(200, html, "text/html")
+                    return self.reply(200, audit_page(file), "text/html")
                 if path == "/api/queue":
                     return self.reply(
                         200, {"snapshot": dict(ledger.latest()), "cases": ledger.queue()}

@@ -58,7 +58,9 @@ async (page) => {
   await has('.saving', '1,50');
   await find('#sort').selectOption('balance');
   await has('#scope', '0,15');
+  await click('#openFilters');
   await click('[data-mode=total]');
+  await click('#showResults');
   await has('#count', '89');
   if (await page.locator('.comparePair .P, #rows .budget').count()) throw Error('Budget as price');
   await page.screenshot({ path: 'balance.png' });
@@ -98,7 +100,7 @@ async (page) => {
   await has('.result .metrics strong', 'AREA 0 €');
   await has('.groupTitle', 'Gratis según horario');
   await has('.comparePair', 'Gratis hasta las');
-  await click('[data-mode=free]');
+  await click('#quickFree');
   await has('#count', '125 ');
   await has('#scope', 'Permiso sin confirmar');
   await has('.freePair .VM', 'Gratis hasta las 08:00');
@@ -131,7 +133,9 @@ async (page) => {
     await has('#count', count + ' ');
     await has('.result .areaFree', 'Gratis hasta las ' + time);
   }
+  await click('#openFilters');
   await click('[data-mode=outside]');
+  await click('#showResults');
   await has('#count', '201 ');
   await click('#language');
   await ready();

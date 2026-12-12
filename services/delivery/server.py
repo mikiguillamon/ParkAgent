@@ -28,6 +28,7 @@ PUBLIC_ROUTES = {
         "/",
         "/app.js",
         "/choices.js",
+        "/parking-labels.js",
         "/reminders.js",
         "/icon-192.png",
         "/icon-512.png",

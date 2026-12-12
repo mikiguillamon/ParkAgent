@@ -11,9 +11,10 @@
     <link rel="stylesheet" href="/app.css" />
   </head>
   <body class="planner">
+    <button class="skip" id="skipSearch" data-t="skipSearch"></button>
     <header>
-      <a class="brand" href="/"><img src="/icon.svg" width="36" height="36" alt="" />ParkAgent</a>
-      <nav>
+      <a class="brand" href="/"><img src="/icon.svg" width="34" height="34" alt="" />ParkAgent</a>
+      <nav data-tip="navigation">
         <button data-icon="map" data-t="explore" id="explore" aria-pressed="true"></button>
         <a id="regional" data-icon="pin" data-t="regional" href="/municipios"></a>
         <button data-icon="car" data-t="session" id="session" aria-pressed="false"></button>
@@ -50,10 +51,10 @@
       </section>
       <aside id="rail">
         <div id="search">
-          <form id="planning">
+          <form id="planning" role="search">
             <div class="row heading">
               <h1 data-t="heading"></h1>
-              <span data-t="destination"></span>
+              <span data-icon="pin">Barcelona</span>
             </div>
             <div class="destination">
               <button id="find" type="submit" data-icon="search" data-tip="find"></button>
@@ -71,16 +72,19 @@
               />
               <button type="button" id="locate" data-icon="locate" data-tip="locate"></button>
               <small id="pasteHelp" data-t="pasteHelp"></small>
-              <div id="choices" role="listbox" hidden></div>
+              <div id="choices" role="listbox" data-tip="destination" hidden></div>
             </div>
             <small id="interpreted"></small>
-            <button
-              class="summary"
-              type="button"
-              id="compact"
-              aria-expanded="false"
-              aria-controls="configuration"
-            ></button>
+            <div class="stayRow">
+              <button
+                class="summary"
+                type="button"
+                id="compact"
+                aria-expanded="false"
+                aria-controls="configuration"
+              ></button>
+              <button type="button" id="vehicle" aria-haspopup="dialog" data-icon="car"></button>
+            </div>
             <div class="configuration" id="configuration">
               <div class="row dates">
                 <div>
@@ -105,7 +109,7 @@
                 <button type="button" id="tonight" data-t="tonight" data-icon="moon"></button>
                 <button type="button" id="tomorrow" data-t="tomorrow"></button>
               </div>
-              <div class="row presets">
+              <div class="row presets durations" role="group" data-tip="stayLength">
                 <button type="button" data-duration="30">30 min</button
                 ><button type="button" data-duration="60">1 h</button
                 ><button type="button" data-duration="120">2 h</button
@@ -113,12 +117,11 @@
                 ><button type="button" data-duration="1440">24 h</button>
               </div>
               <div class="row vehicle">
-                <button type="button" id="vehicle" data-icon="car"></button>
                 <button type="submit" class="primary" data-icon="search" data-t="find"></button>
               </div>
             </div>
           </form>
-          <section id="results">
+          <section id="results" aria-labelledby="count">
             <div class="row resultsHead">
               <h2 id="count" aria-live="polite"></h2>
               <select id="sort" data-tip="order">
@@ -126,27 +129,22 @@
                 <option value="balance" data-t="balance"></option>
                 <option value="near" data-t="near"></option>
               </select>
-              <select id="radius" data-tip="radius">
-                <option value="150">150 m</option>
-                <option value="300">300 m</option>
-                <option value="500" selected>500 m</option>
-                <option value="1000">1 km</option>
-              </select>
+              <button
+                id="openFilters"
+                disabled
+                aria-haspopup="dialog"
+                aria-controls="filters"
+                data-icon="settings"
+                data-t="filters"
+              ></button>
               <button
                 id="expand"
                 data-icon="up"
-                data-tip="list"
                 aria-expanded="false"
-                aria-controls="rows"
+                aria-controls="results"
               ></button>
             </div>
-            <div class="filterBar" id="timingFilter" role="group" data-tip="timingFilter">
-              <button data-mode="all" data-t="all" aria-pressed="true"></button>
-              <button data-mode="free" data-t="areaFree" aria-pressed="false"></button>
-              <button data-mode="total" data-t="withPrice" aria-pressed="false"></button>
-              <button data-mode="outside" data-t="offHours" aria-pressed="false"></button>
-              <button data-mode="verified" data-t="verifiedFree" aria-pressed="false"></button>
-            </div>
+            <button id="clearFilters" class="plain" hidden></button>
             <p class="hint" id="scope" data-t="scope"></p>
             <div id="rows"></div>
           </section>
@@ -155,6 +153,41 @@
       </aside>
     </main>
     <div id="toast" role="status" hidden></div>
+    <dialog id="filters" aria-labelledby="filtersTitle">
+      <div class="row">
+        <h2 id="filtersTitle" data-t="filters"></h2>
+        <button id="closeFilters" class="plain" data-icon="x" data-tip="close"></button>
+      </div>
+      <div class="filterOptions">
+        <label class="row" for="radius">
+          <span data-t="radius"></span>
+          <select id="radius">
+            <option value="150">150 m</option>
+            <option value="300">300 m</option>
+            <option value="500" selected>500 m</option>
+            <option value="1000">1 km</option>
+          </select>
+        </label>
+        <fieldset>
+          <legend data-t="zoneFilter"></legend>
+          <div id="zoneOptions" class="filterBar"></div>
+        </fieldset>
+        <fieldset>
+          <legend data-t="timingFilter"></legend>
+          <div class="filterBar" id="timingFilter">
+            <button data-mode="all" data-t="all" aria-pressed="true"></button>
+            <button data-mode="free" data-t="areaFree" aria-pressed="false"></button>
+            <button data-mode="total" data-t="withPrice" aria-pressed="false"></button>
+            <button data-mode="outside" data-t="offHours" aria-pressed="false"></button>
+            <button data-mode="verified" data-t="verifiedFree" aria-pressed="false"></button>
+          </div>
+        </fieldset>
+      </div>
+      <div class="row">
+        <button id="resetFilters" class="plain" data-t="resetFilters"></button>
+        <button id="showResults" class="primary" data-t="showResults"></button>
+      </div>
+    </dialog>
     <dialog id="settings" aria-labelledby="vehicleTitle">
       <form id="profileForm">
         <div class="row">

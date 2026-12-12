@@ -1,4 +1,4 @@
-import { api, el, notice } from './common.js';
+import { api, el, notice, showAddress } from './common.js';
 
 const query = new URLSearchParams(location.search);
 const ca = query.get('lang') === 'ca';
@@ -12,6 +12,7 @@ if (ca) {
   document.documentElement.lang = 'ca';
   document.title = 'ParkAgent · Senyals';
   el('lang').textContent = 'ES';
+  el('lang').setAttribute('aria-label','Castellano');
   for (const n of document.querySelectorAll('[data-ca]')) n.textContent = n.dataset.ca;
 }
 for (const [i, name] of tr(
@@ -28,11 +29,14 @@ async function load() {
   const info = await api('sign?tramo=' + encodeURIComponent(segment));
   version = info.version;
   el('back').href = '/?tramo=' + info.segment;
-  el('place').textContent = [info.address, info.area, 'ID ' + info.segment].filter(Boolean).join(' · ');
+  const place = el('place');
+  showAddress(place, info.address);
+  place.textContent = [place.textContent, info.area, 'ID ' + info.segment].filter(Boolean).join(' · ');
   el('date').value = el('date').max = info.today;
   el('stationary').checked = simulation;
   if (!info.reader) {
     el('upload').hidden = true;
+    el('photoHint').hidden = true;
     el('status').textContent = readerMissing;
   }
   el('check').hidden = false;

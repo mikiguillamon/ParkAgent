@@ -90,6 +90,7 @@ class ProductionTests(unittest.TestCase):
     def test_public_regional_read_only_and_installable_assets(self):
         for path in (
             "/choices.js",
+            "/parking-labels.js",
             "/reminders.js",
             "/sw.js",
             "/municipios",

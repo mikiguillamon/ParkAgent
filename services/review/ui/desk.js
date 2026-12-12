@@ -1,26 +1,45 @@
-import {el,api,add,date,stamp,notice,error,states,describe} from './common.js';
+import {el,api,add,date,stamp,notice,error,states,describe,setupMenu,showAddress} from './common.js';
+setupMenu();
 const signals={single:'Una observación',agreement:'Respuestas coincidentes',conflict:'Respuestas contradictorias',different_sides:'Acera distinta o desconocida',unclear:'Respuesta inconcluyente'};
 const kinds={different:'Los horarios difieren',tentative:'Posible diferencia con minutos mal formados',format:'Posible error de formato',unknown:'Texto sin interpretar'};
 const reasons={left:'La primera fuente coincide',right:'La segunda fuente coincide',format:'Diferencia de formato',absent:'Ya no aparece en la fuente',uncertain:'Evidencia insuficiente',verified:'Comprobación interna completada',discarded:'Aviso descartado'};
 const events={opened:'Detectado',changed:'Cambió la evidencia',absent:'Ausente en el corte',returned:'Detectado de nuevo',received:'Nueva observación',withdrawn:'Observación retirada',expired:'Observación caducada',review_due:'Revisión periódica',request_expired:'Pregunta caducada',request:'Pregunta disponible',take:'En revisión interna',archive:'Archivado',reopen:'Reabierto'};
 const who={import:'Inventario',community:'Comunidad',clock:'Sistema',desk:'Equipo local',field:'Comprobación de campo'};
 const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-let rows=[],status='',current=decodeURIComponent(location.hash.slice(1)),sequence=0;
+const pageSize=40;
+let rows=[],filtered=[],offset=0,status='',current=decodeURIComponent(location.hash.slice(1)),sequence=0;
 function link(node,text,url){
  const a=add(node,'a',text);a.href=url;return a;
 }
 function badge(node,row){add(node,'span',states[row.state],'badge '+row.state)}
+function caseTitle(node,r){
+ showAddress(node,r.address||(r.segment.startsWith('NORM-')?'Barcelona · normativa':'Zona '+r.segment));
+}
 function stats(){
  const box=el('counts');box.replaceChildren();
  for(const [key,text] of Object.entries({'':'Todos',...states})){
    const b=add(box,'button');
    add(b,'span',text);add(b,'strong',String(key?rows.filter(r=>r.state===key).length:rows.length));
    b.setAttribute('aria-pressed',String(status===key));
-   b.onclick=()=>{status=key;notice('');stats();draw()};
+   b.onclick=()=>{
+     status=key;
+     for(const button of box.children)button.setAttribute('aria-pressed',String(button===b));
+     notice('');
+     draw();
+   };
  }
 }
 async function load(id=current){
- const data=await api('queue');rows=data.cases;
+ el('refresh').disabled=true;
+ let data;
+ try{
+   data=await api('queue');
+ }catch{
+   if(!rows.length)el('number').textContent='Sin conexión con la bandeja';
+   throw Error('No se pudo cargar la bandeja. Pulsa Actualizar para reintentar.');
+ }finally{el('refresh').disabled=false}
+ rows=data.cases;
+ for(const r of rows)r.searchText=clean([r.segment,r.area,r.address,r.id].join(' '));
  el('stamp').textContent='Barcelona · DUM del '+date(data.snapshot.observed)+' · Uso local';
  const filter=el('filter'),known=new Set([...filter.options].map(o=>o.value));
  for(const r of rows)if(!known.has(r.category)){
@@ -32,53 +51,96 @@ async function load(id=current){
 }
 function draw(id=''){
  const query=clean(el('search').value.trim()),type=el('filter').value;
- const filtered=rows.filter(r=>(!status||status===r.state)&&(!type||r.category===type||
+ filtered=rows.filter(r=>(!status||status===r.state)&&(!type||r.category===type||
     type===r.question?.kind||(type==='eligible'&&r.can_ask)||(type==='community'&&r.signal!=='none')||
     (type==='signs'&&r.category.startsWith('sign:'))||
-    (type==='conflict'&&r.signal==='conflict'))&&clean([r.segment,r.area,r.address,r.id].join(' ')).includes(query));
- filtered.sort((a,b)=>Number(clean(b.segment)===query)-Number(clean(a.segment)===query));
- el('number').textContent=filtered.length+' '+(filtered.length===1?'expediente':'expedientes');
+    (type==='conflict'&&r.signal==='conflict'))&&r.searchText.includes(query));
+ if(query)filtered.sort((a,b)=>Number(clean(b.segment)===query)-Number(clean(a.segment)===query));
+ const index=Math.max(0,filtered.findIndex(r=>r.id===id));
+ page(Math.floor(index/pageSize)*pageSize,filtered[index]?.id);
+}
+function page(start,id){
+ offset=start;
+ const end=Math.min(start+pageSize,filtered.length);
+ const paged=filtered.length>pageSize;
+ el('number').textContent=(paged?(start+1)+'–'+end+' de ':'')+filtered.length+' '+(filtered.length===1?'expediente':'expedientes');
+ el('pages').hidden=!paged;
+ el('previous').disabled=start===0;
+ el('next').disabled=end===filtered.length;
+ el('jump').hidden=!end;
  const list=el('list');list.replaceChildren();
- for(const r of filtered){
+ list.scrollTop=0;
+ for(const r of filtered.slice(start,end)){
    const b=add(list,'button','','place');b.dataset.key=r.id;
    const line=add(b,'div','','line');
    add(line,'small',r.label+' · '+r.segment);badge(line,r);
-   add(b,'strong',r.address||(r.segment.startsWith('NORM-')?'Barcelona · normativa':'Zona '+r.segment));
+   caseTitle(add(b,'strong'),r);
    const mins=r.question?.minutes_per_week;
    add(b,'small',signals[r.signal]||(mins?mins+' min distintos por semana':r.area||'Sin barrio asignado'));
-   b.onclick=()=>{notice('');select(r.id,true).catch(error)};
+   b.onclick=()=>{notice('');select(r.id,true)};
  }
- const first=filtered.find(r=>r.id===id)||filtered[0];
- if(first)select(first.id).catch(error);
- else{++sequence;el('detail').textContent='No hay casos con estos filtros.'}
+ if(end)select(id||filtered[start].id);
+ else{
+   ++sequence;
+   const detail=el('detail');
+   detail.removeAttribute('aria-busy');
+   detail.inert=false;
+   detail.textContent='No hay casos con estos filtros. Prueba otra búsqueda o pulsa Restablecer.';
+ }
 }
+el('previous').onclick=()=>page(offset-pageSize);
+el('next').onclick=()=>page(offset+pageSize);
+function focusDetail(){
+ el('detail').focus({preventScroll:true});
+ el('detail').scrollIntoView({block:'nearest'});
+}
+el('jump').onclick=focusDetail;
+function showSelection(){
+ const list=el('list'),active=list.querySelector('[aria-current=true]');
+ if(!active)return;
+ const y=active.getBoundingClientRect().top-list.getBoundingClientRect().top;
+ if(y<0||y+active.offsetHeight>list.clientHeight)list.scrollTop+=y;
+}
+new ResizeObserver(showSelection).observe(el('list'));
 async function select(id,scroll=false){
  const seq=++sequence;
  current=id;history.replaceState(null,'','#'+encodeURIComponent(id));
  const list=el('list');
- for(const b of list.children){
-   const active=b.dataset.key===id;
-   b.setAttribute('aria-current',String(active));
-   if(active){
-     const y=b.getBoundingClientRect().top-list.getBoundingClientRect().top;
-     if(y<0||y+b.offsetHeight>list.clientHeight)list.scrollTop+=y;
+ for(const b of list.children)b.setAttribute('aria-current',String(b.dataset.key===id));
+ showSelection();
+ const detail=el('detail');
+ detail.inert=true;
+ detail.setAttribute('aria-busy','true');
+ let r;
+ try{
+   r=await api('detail?id='+encodeURIComponent(id));
+ }catch{
+   if(seq!==sequence)return;
+   detail.textContent='No se pudo cargar el expediente. ';
+   add(detail,'button','Reintentar').onclick=()=>select(id,true);
+   return;
+ }finally{
+   if(seq===sequence){
+     detail.inert=false;
+     detail.removeAttribute('aria-busy');
    }
  }
- const r=await api('detail?id='+encodeURIComponent(id));
  if(seq!==sequence)return;
  render(r);
- if(scroll&&innerWidth<=820)el('detail').scrollIntoView();
+ if(scroll)focusDetail();
 }
 function evidence(box,h){
- const pair=add(box,'div','','pair');
+ const pair=add(box,'div','','pair evidence');
  for(const side of [h.issue.left,h.issue.right,...(h.issue.context||[])].filter(Boolean)){
-   const panel=add(pair,'article'),meta=h.sources[side.source];
+   const article=add(pair,'article'),meta=h.sources[side.source];
+   const citation=add(article,'div');
    const title=side.source+' · '+meta.name;
    if(/^https:\/\/(opendata-ajuntament\.barcelona\.cat|ajuntament\.barcelona\.cat|bcnroc\.ajuntament\.barcelona\.cat|w123\.bcn\.cat|www\.boe\.es|bop\.diba\.cat|areaverda\.cat|www\.saba\.es|aparcamentsbsm\.cat)\//.test(meta.url)){
-     const a=link(panel,title,meta.url);a.target='_blank';a.rel='noopener noreferrer';
-   }else add(panel,'strong',title);
-   add(panel,'small',meta.publisher);
-   add(panel,'p',side.value??'Sin valor comparable','value');
+     const a=link(citation,title,meta.url);a.target='_blank';a.rel='noopener noreferrer';
+   }else add(citation,'strong',title);
+   add(citation,'small',meta.publisher);
+   add(article,'p',side.value??'Sin valor comparable','value');
+   const panel=add(article,'div');
    add(panel,'small',meta.reference_kind+' · '+date(meta.reference));
    if(meta.retrieved_at)add(panel,'small','Descarga · '+(meta.retrieved_at.length===10?date(meta.retrieved_at):stamp(meta.retrieved_at)));
    if(meta.effective_at)add(panel,'small','Efecto publicado · '+date(meta.effective_at));
@@ -113,9 +175,12 @@ function evidence(box,h){
 }
 function render(r){
  const box=el('detail');box.replaceChildren();
+ const back=add(box,'button','Volver a la lista','subtle back');
+ back.onclick=()=>el('list').querySelector('[aria-current=true]').focus();
  const line=add(box,'div','','line');
- add(line,'span',[r.area,'ID '+r.segment,r.label].filter(Boolean).join(' · '),'label');badge(line,r);
- add(box,'h2',r.address||(r.segment.startsWith('NORM-')?'Barcelona · normativa':'Zona '+r.segment));
+ caseTitle(add(line,'h2'),r);
+ badge(line,r);
+ add(box,'p',[r.area,'ID '+r.segment,r.label].filter(Boolean).join(' · '),'meta');
  if(!r.present)add(box,'p','La discrepancia no aparece en el último corte. Comprueba el motivo.','note');
  const q=r.question,h=r.history[0];
  if(q)add(box,'p',kinds[q.kind]+(q.day?' · Revisar '+q.days.join(', '):''),'note');
@@ -147,18 +212,23 @@ function render(r){
  if(r.due)add(section,'p',(r.state==='field'?'Pregunta disponible hasta el ':'Próxima revisión el ')+stamp(r.due));
  if(r.can_ask&&r.state!=='archived'){
    add(section,'p','¿Qué indica la señal de carga y descarga para el '+q.day+'?');
-   if(r.state==='field')link(section,'Ver pregunta en Comunidad →','/comunidad?tramo='+r.segment);
+   if(r.state==='field')link(section,'Ver pregunta en Comunidad','/comunidad?tramo='+r.segment);
  }
  const controls=add(section,'div','','controls');
  function action(name,text,primary=false,reason=null){
    const b=add(controls,'button',text,primary?'primary':'');
-   b.onclick=async()=>{
+   if(reason){
      b.disabled=true;
+     reason.onchange=()=>{b.disabled=!reason.value};
+   }
+   b.onclick=async()=>{
+     controls.inert=true;
      try{
        const res=await api('decision',{id:r.id,revision:r.revision,action:name,reason:reason?.value||''});
        await load(res.id);
        notice(name==='request'?'Pregunta disponible en Comunidad durante 7 días. No se envió ningún mensaje.':'Revisión actualizada. Las reglas no han cambiado.');
-     }catch(e){b.disabled=false;error(e)}
+     }catch(e){error(e)}
+     finally{controls.inert=false}
    };
  }
  if(r.state==='archived')action('reopen','Reabrir',true);
@@ -189,7 +259,7 @@ function render(r){
    for(const [key,source] of Object.entries(item.sources))add(part,'small',key+(source.retrieved_at?' · Descarga '+stamp(source.retrieved_at):' · Apunte local')+' · SHA-256 '+source.sha256);
  }
 }
-el('refresh').onclick=()=>load().catch(error);
+el('refresh').onclick=()=>{notice('');load().catch(error)};
 el('filter').onchange=el('search').oninput=()=>{notice('');draw()};
 el('clear').onclick=()=>{el('filter').value=el('search').value=status='';stats();notice('');draw()};
 window.addEventListener('pageshow',e=>{if(e.persisted)load().catch(error)});

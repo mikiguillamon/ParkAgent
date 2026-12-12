@@ -36,6 +36,7 @@ async (page) => {
   await page.goto(base + '?vista=publica');
   await ready();
   if ((await find('html').getAttribute('lang')) === 'ca') await click('#language');
+  await click('#compact');
   await find('#arrival').fill('2026-12-14T10:00');
   await click('[data-duration="60"]');
   await find('#query').fill('Ali Bei, 42');
@@ -44,12 +45,27 @@ async (page) => {
   await has('.groupTitle', '141');
   await has('#safetyNotice', 'Revisa siempre las señales y las tarifas');
   await has('#scope', 'parquímetro');
-  await has('.comparePair .P', 'ficha de 2024');
+  await has('.comparePair .P', 'Estimación · Ficha 2024');
   await has('.comparePair .P .budgetLabel', '3,06');
   await has('#rows > .city', '3,50');
   await has('#rows > .city', '4,10');
   assert((await page.locator('#rows > .city').count()) === 1, 'duplicated city budget');
   await page.screenshot({ path: 'open-list.png' });
+  assert(await find('#configuration').isHidden(), 'editor stayed open after search');
+  await click('#categories .P');
+  await ready();
+  assert(!(await find('#rows .number').count()), 'unexpected list numbering');
+  await has('#rows', 'Rango BCN · 2024');
+  await has('#rows', '≈ 3,06');
+  await has('#rows', 'Máx. estimado');
+  await has('[data-id="P-93245161339"] .costCaption', 'Estimación · Ficha 2024');
+  assert(
+    !(await find('.result .metrics').allInnerTexts()).some((t) => t.includes('3,50–4,10')),
+    'city range as garage price',
+  );
+  await click('#categories .all');
+  await ready();
+  await click('#compact');
   await click('[data-duration="120"]');
   await ready();
   await has('.groupTitle', '89');
@@ -103,6 +119,11 @@ async (page) => {
   await has('.quote', 'Tarifa por confirmar');
   await has('#panel .ceiling', '4,01');
   await has('#panel .ceiling', 'BSM');
+  await click('button.extension');
+  await visible('div.extension');
+  await has('.scenarioAnswer', '≈ 6,01');
+  await has('.scenarioAnswer', 'Máx. estimado');
+  await has('.quote', '≈ 4,01');
   await click('.ceiling summary');
   await has('#panel .ceiling', '0,066776');
   await has('#panel .ceiling', '01/09/2026');
@@ -123,6 +144,8 @@ async (page) => {
   await has('.decision .accessLine', 'Rotación sin verificar');
   await has('#panel .city', '4,10');
   await has('#panel .city', '2024');
+  await has('.quote', 'Tarifa por confirmar');
+  assert(!(await find('.quote').innerText()).includes('€'), 'city range in individual quote');
   await click('#panel .city summary');
   await has('#panel .city', 'Proyección lineal');
   await page.screenshot({ path: 'budget-city.png' });
@@ -167,4 +190,4 @@ async (page) => {
   await has('#panel', 'Sant Martí');
   assert(!errors.length, 'errors ' + errors.join(', '));
   return 'OK · BCN · public data · ES + CA · street, garage, delivery, limits, seasonal review';
-}
+};

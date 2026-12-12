@@ -38,6 +38,15 @@ async (page) => {
   await page.goto(base);
   await results();
   if ((await find('html').getAttribute('lang')) === 'ca') await click('#language');
+  assert(await find('#configuration').isHidden(), 'stay editor should start collapsed');
+  await click('#openFilters');
+  await click('#zoneOptions .P');
+  await find('#radius').selectOption('1000');
+  await click('#resetFilters');
+  assert((await find('#radius').inputValue()) === '500', 'radius reset');
+  assert((await find('#zoneOptions .all').getAttribute('aria-pressed')) === 'true', 'zone reset');
+  await click('#showResults');
+  await click('#compact');
   await click('#now');
   await results();
   await checkWidth();
@@ -179,6 +188,7 @@ async (page) => {
   await lookup('https://waze.com/ul?ll=41.3858%2C2.1771&navigate=yes');
   await results();
   assert((await find('#query').inputValue()).includes('41.385800'), 'Waze pin');
+  await click('#compact');
   await click('[data-duration="60"]');
   await results();
   await click('.comparePair .P');
@@ -242,6 +252,12 @@ async (page) => {
     review.includes('205') && review.includes('187') && review.includes('Ejemplo'),
     'parking evidence',
   );
+  await click('#clear');
+  assert((await find('#list .place').count()) === 40, 'inbox page size');
+  await click('#next');
+  assert((await text('#number')).startsWith('41–'), 'next inbox page');
+  await click('#previous');
+  assert((await text('#number')).startsWith('1–40'), 'first inbox page');
   await page.goto(base + 'comunidad?aviso=1&tramo=P-93308083222');
   await click('#results button');
   assert(await find('#side').isHidden(), 'parking should not require pavement side');

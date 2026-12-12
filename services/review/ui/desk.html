@@ -1,32 +1,86 @@
 <!doctype html>
 <html lang="es">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ParkAgent · Revisión continua</title>
-<link rel="stylesheet" href="/style.css">
-<body class="desk">
-<header><div class="wrap line"><strong class="brand"><i>P</i>ParkAgent</strong>
-<nav><a href="/">Explorar</a><strong>Revisión</strong><a href="/operaciones">Cobertura</a><a href="/mapa.html">Auditoría</a><a href="/discrepancias.html">Fuentes</a><a href="/comunidad">Comunidad ↗</a></nav></div></header>
-<main class="wrap">
-<p class="demo-only note">Simulación local · Los cambios quedan en una copia independiente. <a href="/comunidad?tramo=8999">Probar el formulario de Pau Claris →</a></p>
-<div class="line"><div><p class="label" id="stamp">Barcelona</p><h1>Revisión de incidencias</h1></div><button id="refresh">Actualizar</button></div>
-<div class="stats" id="counts"></div>
-<div class="filters">
-<input id="search" type="search" placeholder="Buscar calle, barrio o ID" aria-label="Buscar calle, barrio o ID">
-<select id="filter" aria-label="Tipo de revisión">
-<option value="">Todos los tipos</option><option value="eligible">Con pregunta de calle</option>
-<option value="community">Aportaciones de usuarios</option>
-<option value="conflict">Respuestas contradictorias</option>
-<option value="dum_text">Horarios DUM</option><option value="format">Posible error de formato</option><option value="tentative">Diferencia con hora mal formada</option>
-</select>
-<button id="clear">Restablecer</button>
-</div>
-<div id="feedback" role="status"></div>
-<div class="work">
-<aside><div id="number"></div><div id="list"></div></aside>
-<section id="detail" aria-live="polite"></section>
-</div>
-<footer>Prueba interna · Sin envíos externos · Open Data BCN, B:SM y Ajuntament de Barcelona · CC BY 4.0 · Contraste de ParkAgent</footer>
-</main>
-<script type="module" src="/desk.js"></script>
-</body></html>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#123d38" />
+  <title>ParkAgent · Revisión continua</title>
+  <link rel="icon" href="/icon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+  <body class="desk">
+    <header>
+      <div class="wrap line">
+        <a class="brand" href="/"><img src="/icon.svg" width="34" height="34" alt="" />ParkAgent</a>
+        <button id="menu" aria-expanded="false" aria-controls="sections">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+          Menú
+        </button>
+        <nav id="sections" aria-label="Secciones">
+          <a href="/">Explorar</a>
+          <a href="/revision" aria-current="page">Revisión</a>
+          <a href="/operaciones">Cobertura</a>
+          <a href="/mapa.html">Auditoría</a>
+          <a href="/discrepancias.html">Fuentes</a>
+          <a href="/comunidad">Comunidad</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <p class="demo-only note">
+        Simulación local · Los cambios quedan en una copia independiente.
+        <a href="/comunidad?tramo=8999">Probar el formulario de Pau Claris</a>
+      </p>
+      <div class="line page-title">
+        <div>
+          <h1>Revisión de incidencias</h1>
+          <p class="meta" id="stamp">Barcelona</p>
+        </div>
+        <button id="refresh" aria-label="Actualizar" title="Actualizar">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 5v6h-6M20 11a8 8 0 1 0-1.6 6" />
+          </svg>
+          <span>Actualizar</span>
+        </button>
+      </div>
+      <div class="stats" id="counts" role="group" aria-label="Estado de la revisión"></div>
+      <div class="filters">
+        <div class="search">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="7" /><path d="m16 16 5 5" />
+          </svg>
+          <input id="search" type="search" placeholder="Buscar calle, barrio o ID" aria-label="Buscar calle, barrio o ID" />
+        </div>
+        <select id="filter" aria-label="Tipo de revisión">
+          <option value="">Todos los tipos</option>
+          <option value="eligible">Con pregunta de calle</option>
+          <option value="community">Aportaciones de usuarios</option>
+          <option value="conflict">Respuestas contradictorias</option>
+          <option value="dum_text">Horarios DUM</option>
+          <option value="format">Posible error de formato</option>
+          <option value="tentative">Diferencia con hora mal formada</option>
+        </select>
+        <button id="clear">Restablecer</button>
+      </div>
+      <div id="feedback" role="status"></div>
+      <div class="work">
+        <aside aria-label="Expedientes">
+          <div class="line pager">
+            <span id="number" role="status">Cargando expedientes…</span>
+            <div class="line" id="pages" hidden>
+              <button id="previous" aria-label="Página anterior" title="Página anterior">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+              </button>
+              <button id="next" aria-label="Página siguiente" title="Página siguiente">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+              </button>
+            </div>
+          </div>
+          <button class="skip" id="jump" hidden>Ir al expediente seleccionado</button>
+          <div id="list"></div>
+        </aside>
+        <section id="detail" aria-label="Expediente seleccionado" tabindex="-1"></section>
+      </div>
+      <footer>Prueba interna · Sin envíos externos · Open Data BCN, B:SM y Ajuntament de Barcelona · CC BY 4.0 · Contraste de ParkAgent</footer>
+    </main>
+    <script type="module" src="/desk.js"></script>
+  </body>
+</html>

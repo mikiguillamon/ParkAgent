@@ -17,6 +17,15 @@ export function save(key, value) {
 export let ca = get('lang') === 'ca';
 export const tr = (es, cat) => (ca ? cat : es);
 const words = {
+  navigation: 'Navegación principal|Navegació principal',
+  skipSearch: 'Ir al buscador|Ves al cercador',
+  filters: 'Filtros|Filtres',
+  resetFilters: 'Restablecer|Restableix',
+  showResults: 'Ver resultados|Veure resultats',
+  clearFilters: 'Quitar filtros|Treu els filtres',
+  stayLength: 'Duración de la estancia|Durada de l’estada',
+  expandPanel: 'Ampliar ficha|Amplia la fitxa',
+  reducePanel: 'Reducir ficha|Redueix la fitxa',
   safetyNotice:
     'Revisa siempre las señales y las tarifas.|Revisa sempre els senyals i les tarifes.',
   regional: 'Municipios|Municipis',
@@ -24,7 +33,7 @@ const words = {
   report_sign: 'Señal pendiente de contraste|Senyal pendent de contrast',
   timingFilter: 'Filtrar por coste y horario|Filtra per cost i horari',
   zoneFilter: 'Tipo de estacionamiento|Tipus d’estacionament',
-  withPrice: 'Con precio|Amb preu',
+  withPrice: 'Con total calculado|Amb total calculat',
   freeStay: 'Gratis toda la estancia|Gratis tota l’estada',
   verifiedFree: 'Gratis verificado|Gratis verificat',
   areaFree: 'Gratis según horario|Gratis segons horari',
@@ -174,7 +183,7 @@ const words = {
   holiday: 'Festivo sin tarifa confirmada|Festiu sense tarifa confirmada',
   unassignedRate: 'Tarifa sin vehículo identificado|Tarifa sense vehicle identificat',
   excluded: 'Descartadas para esta estancia|Descartades per a aquesta estada',
-  unconfirmed: 'Sin precio completo|Sense preu complet',
+  unconfirmed: 'Por confirmar|Per confirmar',
   priceGroup: 'Con precio|Amb preu',
   straight: 'En línea recta|En línia recta',
   choose: 'Elige el destino|Tria la destinació',
@@ -246,7 +255,8 @@ const words = {
   now: 'Ahora|Ara',
   find: 'Comparar|Compara',
   radius: 'Radio de búsqueda|Radi de cerca',
-  list: 'Cambiar tamaño de la lista|Canvia la mida de la llista',
+  list: 'Ampliar lista|Amplia la llista',
+  reduceList: 'Reducir lista|Redueix la llista',
   scope:
     'Distancias en línea recta · Sin plaza garantizada|Distàncies en línia recta · Sense plaça garantida',
   profile: 'Uso del vehículo|Ús del vehicle',
@@ -290,7 +300,6 @@ const words = {
   myLocation: 'Mi ubicación|La meva ubicació',
   work: 'Obra cercana|Obra propera',
   dispute: 'En revisión|En revisió',
-  segment: 'Tramo|Tram',
   area: 'Barrio|Barri',
   approx: 'Tramo de calle aproximado|Tram de carrer aproximat',
   safety:

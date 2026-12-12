@@ -93,6 +93,7 @@ def check(host, port, origin, password=None, *, public_preview=False):
             "/common.js",
             "/api/coverage",
             "/choices.js",
+            "/parking-labels.js",
             "/reminders.js",
             "/municipios",
             "/municipios.js",

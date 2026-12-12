@@ -1,4 +1,5 @@
-import { el, api, add, stamp, date, notice, error } from '/common.js';
+import { el, api, add, stamp, date, notice, error, setupMenu } from '/common.js';
+setupMenu();
 const reasons = {
   coverage: 'Falta de cobertura',
   incident: 'Incidencia en revisión',
@@ -6,8 +7,16 @@ const reasons = {
   reviewed: 'Datos revisados',
 };
 let current;
+const counts = (area) => area.count + ' tramos · ' + area.parks + ' fichas';
 function state() {
   const enabling = current.paused.includes(el('area').value);
+  const area = current.areas[el('area').selectedIndex];
+  // Keep the open list comparable and the selected name legible on a phone.
+  for (const option of el('area').options) {
+    if (option.selected) option.label = option.value;
+    else option.removeAttribute('label');
+  }
+  el('areaInfo').textContent = area ? (enabling ? 'Suspendido · ' : '') + counts(area) : '';
   const select = el('reason');
   select.replaceChildren(new Option('Selecciona el motivo', ''));
   for (const [key, text] of Object.entries(reasons))
@@ -83,6 +92,7 @@ function health(job) {
 
 function render(data) {
   health(data.updates);
+  el('coverage').querySelector('fieldset').disabled = false;
   const area = el('area'),
     before = area.value;
   current = data;
@@ -94,34 +104,27 @@ function render(data) {
   for (const a of data.areas)
     area.add(
       new Option(
-        a.area +
-          ' · ' +
-          a.count +
-          ' tramos · ' +
-          a.parks +
-          ' fichas' +
-          (data.paused.includes(a.area) ? ' · Suspendido' : ''),
+        a.area + (data.paused.includes(a.area) ? ' · Suspendido' : '') + ' · ' + counts(a),
         a.area,
       ),
     );
-  if (before) area.value = before;
+  if (before && data.areas.some((a) => a.area === before)) area.value = before;
   state();
   const p = data.parking;
-  el('parking').textContent =
-    p.inventory +
-    ' fichas B11 · ' +
-    p.public +
-    ' de acceso general para coches · ' +
-    p.rotation +
-    ' con indicio de rotación · ' +
-    p.entries +
-    ' entradas publicadas (' +
-    p.located +
-    ' con punto de dirección) · ' +
-    p.prices +
-    ' con tarifa de turismo · ' +
-    p.issues +
-    ' discrepancias.';
+  const inventory = el('parking');
+  inventory.replaceChildren();
+  for (const [value, label] of [
+    [p.inventory, 'fichas B11'],
+    [p.public, 'de acceso general para coches'],
+    [p.rotation, 'con indicio de rotación'],
+    [p.entries, 'entradas publicadas (' + p.located + ' con punto de dirección)'],
+    [p.prices, 'con tarifa de turismo'],
+    [p.issues, 'discrepancias'],
+  ]) {
+    const item = add(inventory, 'li');
+    add(item, 'strong', value);
+    add(item, 'span', label);
+  }
   const h = el('history');
   h.replaceChildren();
   if (!data.history.length) add(h, 'p', 'Aún no se han modificado los barrios.');
@@ -144,16 +147,20 @@ function render(data) {
     add(details, 'small', 'Huella del inventario · ' + row.digest);
   }
 }
-el('area').onchange = state;
+el('area').onchange = () => {
+  state();
+  notice('');
+};
 el('reason').onchange = () => (el('submit').disabled = !el('reason').value);
 el('coverage').onsubmit = async (e) => {
   e.preventDefault();
+  if (el('submit').matches(':disabled')) return;
   const area = el('area').value,
     enabled = current.paused.includes(area),
     reason = el('reason').value;
   if (!confirm((enabled ? '¿Reactivar ' : '¿Suspender ') + area + ' en la consulta de aparcamiento?'))
     return;
-  el('submit').disabled = true;
+  el('coverage').querySelector('fieldset').disabled = true;
   try {
     render(await api('area', { area, enabled, reason }));
     notice(
@@ -161,7 +168,18 @@ el('coverage').onsubmit = async (e) => {
     );
   } catch (e) {
     error(e);
-    api('operations').then(render).catch(error);
+    reload();
   }
 };
-api('operations').then(render).catch(error);
+async function reload() {
+  try {
+    render(await api('operations'));
+  } catch {
+    el('health').textContent = 'No se pudo consultar la cobertura. ';
+    add(el('health'), 'button', 'Reintentar').onclick = () => {
+      el('health').textContent = 'Cargando el estado de las fuentes…';
+      reload();
+    };
+  }
+}
+reload();

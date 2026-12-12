@@ -1,6 +1,7 @@
 import { destinations, within } from './locations.js';
 import { areaFree, freeStay, hasTotal, excluded, priceBasis } from './choices.js';
-import { tr } from './text.js';
+import { ca, tr } from './text.js';
+import { parkingLabel } from './parking-labels.js';
 export const colors = {
   P: '#344986',
   L: '#465d72',
@@ -75,6 +76,29 @@ function box(points) {
 function visible([x, y, w, h], [l, t, r, b]) {
   return x <= r && w >= l && y <= b && h >= t;
 }
+// Keep the place inside its label. Only a price at the destination itself
+// can sit just below the pin. Omit a colliding label instead of moving it away.
+export function markerPosition([x, y], half, [tx, ty], obstacles) {
+  const pin = [tx - 19, ty - 46, tx + 19, ty + 2];
+  const blocked = [...obstacles, pin];
+  const bounds = () => [x - half - 4, y - 22, x + half + 4, y + 22];
+  if (visible(pin, bounds())) {
+    if (Math.abs(x - tx) >= 27) x = tx + Math.sign(x - tx) * (half + 24);
+    else if (y >= ty - 3) y = ty + 25;
+    else if (y <= ty - 56) y = ty - 69;
+    else return null;
+  }
+  for (const rect of obstacles) {
+    if (!visible(rect, bounds())) continue;
+    // At most one small nudge past a control, within the label's height.
+    const edge = y > rect[3] ? rect[3] + 23 : rect[1] - 23;
+    if (Math.abs(edge - y) > 12) return null;
+    y = edge;
+    break;
+  }
+  const box = bounds();
+  return blocked.some((rect) => visible(rect, box)) ? null : { x, y };
+}
 export function mid(line) {
   const a = line[0],
     b = line.at(-1);
@@ -103,6 +127,7 @@ function trace(ctx, pts) {
 export class Atlas {
   constructor(canvas, data, pick, move) {
     this.canvas = canvas;
+    this.controls = canvas.parentElement.querySelectorAll('.float, .mapinfo');
     this.ctx = canvas.getContext('2d');
     this.data = data;
     this.pick = pick;
@@ -118,17 +143,21 @@ export class Atlas {
       }))
       .sort((a, b) => b.major - a.major);
     this.blocks = data.blocks.map((rings) => ({ rings, box: box(rings[0]) }));
-    this.segments = [...data.segments, ...(data.lots || [])].map((s) => ({
-      ...s,
-      box: box(s.lines.flat()),
-      name: address(s.address),
-      key: simplify(address(s.address)),
-      point: mid(s.lines[0]),
-    }));
+    this.segments = [...data.segments, ...(data.lots || [])].map((s) => {
+      const name = address(s.address);
+      return { ...s, name, key: simplify(name), box: box(s.lines.flat()), point: mid(s.lines[0]) };
+    });
     this.areas = data.areas.map((a) => ({ ...a, key: simplify(a.name), box: box(a.rings.flat()) }));
     this.parks = data.parks.map((s) => {
       const point = this.geo(...s.coords);
-      return { ...s, point, box: box([point]), key: simplify(s.name), lines: [] };
+      return {
+        ...s,
+        point,
+        box: box([point]),
+        key: simplify(s.name),
+        addressKey: simplify(s.address),
+        lines: [],
+      };
     });
     this.byId = new Map([...this.segments, ...this.parks].map((s) => [s.id, s]));
     this.center = this.byId.get('8999')?.point || [0, 0];
@@ -136,13 +165,27 @@ export class Atlas {
     this.filter = 'all';
     this.results = [];
     this.paused = [];
-    this.scale = canvas.clientWidth < 600 ? 0.44 : 0.84;
+    this.scale = this.defaultScale();
     this.active = null;
     this.markers = [];
     this.accuracy = 0;
     this.bind();
-    this.resize = new ResizeObserver(() => this.paint());
+    this.resize = new ResizeObserver(() => {
+      if (!canvas.clientWidth) return;
+      if (!this.zoomed) this.scale = this.defaultScale();
+      this.paint();
+    });
     this.resize.observe(canvas);
+  }
+  defaultScale() {
+    const { clientWidth, clientHeight } = this.canvas;
+    return Math.max(0.28, Math.min(0.84, clientWidth / 800, clientHeight / 900));
+  }
+  fitRadius(radius) {
+    const span = Math.min(this.canvas.clientWidth, this.canvas.clientHeight);
+    if (!span) return;
+    this.scale = Math.max(0.16, Math.min(this.scale, span / (radius * 2.15)));
+    this.zoomed = true;
   }
   inCity(point) {
     return this.areas.some((a) => visible(a.box, [...point, ...point]) && within(point, a.rings));
@@ -192,10 +235,9 @@ export class Atlas {
     for (const a of this.areas)
       if (q.length >= 3 && a.key.includes(q))
         hits.push({ name: a.name, point: a.point, neighborhood: true, rank: q === a.key ? 0 : 4 });
+    const k = q.replace(/^(parking|parquing|aparcament|aparcamiento) /, '');
     for (const s of this.parks) {
-      const k = q.replace(/^(parking|parquing|aparcament|aparcamiento) /, '');
-      if (s.key.includes(k) || simplify(s.address) === k)
-        hits.push({ ...s, rank: s.key === k ? 0 : 3 });
+      if (s.key.includes(k) || s.addressKey === k) hits.push({ ...s, rank: s.key === k ? 0 : 3 });
     }
     if (exact) hits.unshift({ ...exact, rank: 0 });
     for (const s of this.segments) {
@@ -237,6 +279,7 @@ export class Atlas {
     ];
   }
   candidates(radius) {
+    this.radius = radius;
     const [x, y] = this.dest,
       frame = [x - radius, y - radius, x + radius, y + radius];
     this.results = [...this.segments, ...this.parks]
@@ -266,10 +309,20 @@ export class Atlas {
   }
   focus(point) {
     this.center = point;
+    if (this.active && point === this.active.point && point !== this.dest && !this.zoomed) {
+      // Allow room for the top of the destination pin in short detail maps.
+      const scale = this.defaultScale();
+      const mid = this.canvas.clientHeight / 2;
+      const pinTop = mid + (this.dest[1] - point[1]) * scale - 48;
+      if (pinTop < 0 && mid - pinTop < 2 * mid - 54) {
+        this.center = [point[0], point[1] + pinTop / scale];
+      }
+    }
     this.paint();
     this.move(false);
   }
   zoom(factor, anchor = [this.w / 2, this.h / 2]) {
+    this.zoomed = true;
     const before = this.world(...anchor);
     this.scale = Math.max(0.16, Math.min(8, this.scale * factor));
     const after = this.world(...anchor);
@@ -335,7 +388,7 @@ export class Atlas {
       const [x, y] = coords(e),
         point = this.world(x, y);
       const mark = this.markers.find(
-        (m) => Math.abs(m.x - x) < m.half + 2 && Math.abs(m.y - y) < 18,
+        (m) => Math.abs(m.x - x) <= Math.max(20, m.half + 2) && Math.abs(m.y - y) <= 21,
       );
       if (mark) {
         this.pick(mark.s, point);
@@ -385,12 +438,25 @@ export class Atlas {
       h = (this.h = c.clientHeight),
       k = this.scale;
     if (!w || !h) return;
+    // Reserve the actual controls, including landscape zoom and "search here".
+    const origin = c.getBoundingClientRect();
+    const obstacles = [[12, h - 48, 113, h]];
+    for (const control of this.controls) {
+      const rect = control.getBoundingClientRect();
+      if (!rect.width || !rect.height) continue;
+      obstacles.push([
+        rect.left - origin.left,
+        rect.top - origin.top,
+        rect.right - origin.left,
+        rect.bottom - origin.top,
+      ]);
+    }
     const d = Math.min(devicePixelRatio, 2);
-    c.width = w * d;
-    c.height = h * d;
-    ctx.scale(d, d);
+    if (c.width !== Math.round(w * d)) c.width = Math.round(w * d);
+    if (c.height !== Math.round(h * d)) c.height = Math.round(h * d);
+    ctx.setTransform(d, 0, 0, d, 0, 0);
     const frame = [...this.world(-65, -65), ...this.world(w + 65, h + 65)];
-    ctx.fillStyle = '#f4f3ed';
+    ctx.fillStyle = '#f3f5ef';
     ctx.fillRect(0, 0, w, h);
     ctx.save();
     ctx.translate(w / 2, h / 2);
@@ -402,16 +468,16 @@ export class Atlas {
       ctx.beginPath();
       trace(ctx, b.rings[0]);
       ctx.closePath();
-      ctx.fillStyle = '#e2e4df';
+      ctx.fillStyle = '#e0e6e1';
       ctx.fill();
-      ctx.strokeStyle = '#d5dad4';
+      ctx.strokeStyle = '#d3dcd6';
       ctx.lineWidth = 0.8 / k;
       ctx.stroke();
       if (k > 0.38)
         for (const ring of b.rings.slice(1)) {
           ctx.beginPath();
           trace(ctx, ring);
-          ctx.fillStyle = '#eeefe8';
+          ctx.fillStyle = '#edf1eb';
           ctx.fill();
           ctx.strokeStyle = '#d9ded6';
           ctx.stroke();
@@ -421,7 +487,7 @@ export class Atlas {
     for (const major of [0, 1]) {
       ctx.beginPath();
       for (const r of roads) if (r.major === major) trace(ctx, r.pts);
-      ctx.lineWidth = major ? 25 : Math.max(3, 14);
+      ctx.lineWidth = major ? 25 : 14;
       ctx.strokeStyle = major ? '#fffdf4' : '#fff';
       ctx.stroke();
       if (major) {
@@ -429,6 +495,16 @@ export class Atlas {
         ctx.strokeStyle = '#d6e5ce';
         ctx.stroke();
       }
+    }
+    if (this.radius) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(...this.dest, this.radius, 0, Math.PI * 2);
+      ctx.setLineDash([6 / k, 5 / k]);
+      ctx.strokeStyle = '#13685385';
+      ctx.lineWidth = 1.5 / k;
+      ctx.stroke();
+      ctx.restore();
     }
     if (this.accuracy) {
       ctx.beginPath();
@@ -469,16 +545,7 @@ export class Atlas {
     ctx.restore();
     const [tx, ty] = this.pixel(this.dest);
     this.markers = [];
-    const ordered = (this.visibleResults || this.results)
-      .map((s, index) => ({ s, index }))
-      .filter(({ s }) => !excluded(s.quote) || s.id === this.active?.id);
-    if (this.active) {
-      const current = ordered.find((o) => o.s.id === this.active.id);
-      if (current) current.s = this.active;
-      else ordered.push({ s: this.active, index: -1 });
-    }
     const highlight = new Set(this.highlights || []);
-    if (this.active) highlight.add(this.active.id);
     const laterUntil = this.laterUntil;
     function priority(s) {
       if (highlight.has(s.id)) return 0;
@@ -486,69 +553,67 @@ export class Atlas {
       // with the same later opening in view, without moving any marker.
       if (freeStay(s)) return 1;
       if (areaFree(s)) return s.quote.area_free_until === laterUntil ? 2 : 3;
+      if (s.zone === 'P' && ['record', 'ceiling'].includes(s.quote?.budget?.kind)) return 3;
       if (hasTotal(s)) return 4;
       if (s.rotation) return 5;
       return 6;
     }
-    ordered.sort(
-      (a, b) =>
-        Number(b.s.id === this.active?.id) - Number(a.s.id === this.active?.id) ||
-        priority(a.s) - priority(b.s) ||
-        a.s.distance - b.s.distance,
-    );
-    for (const { index, s } of ordered) {
-      let [x, y] = this.pixel(s.point);
+    // A curb already has a selectable line. Only label it for a price, a time or a selection.
+    const ordered = [];
+    const detailOnly = this.active && h < 300 && document.body.classList.contains('opened');
+    const options = detailOnly ? [] : this.visibleResults || this.results;
+    for (const s of options) {
+      if (s.id === this.active?.id || !visible(s.box, frame) || excluded(s.quote)) continue;
+      if (s.zone === 'P' || hasTotal(s) || areaFree(s)) ordered.push({ s, rank: priority(s) });
+    }
+    ordered.sort((a, b) => a.rank - b.rank || a.s.distance - b.s.distance);
+    if (this.active) ordered.unshift({ s: this.active });
+    for (const { s } of ordered) {
       const active = s.id === this.active?.id;
       const until = areaFree(s) ? s.quote.area_free_until : null;
-      const featured = active || !!until || hasTotal(s) || excluded(s.quote);
-      const half = until
-        ? 49
-        : active
-          ? 45
-          : featured
-            ? s.zone === 'P'
-              ? 45
-              : 36
-            : s.zone === 'P'
-              ? 22
-              : 16;
-      const edge = w < 600 ? 73 : 91;
+      // The city interval belongs to Barcelona, never to an individual garage pin.
+      const cost = s.quote?.budget?.kind === 'city' ? null : parkingLabel(s, ca);
+      const featured = active || !!until || hasTotal(s);
+      const half = cost ? 47 : until ? 49 : !featured ? 15 : active ? 45 : 36;
+      const pos = markerPosition(this.pixel(s.point), half, [tx, ty], obstacles);
+      if (!pos) continue;
+      const { x, y } = pos;
+      if (x < half + 4 || y < 22 || x > w - half - 4 || y > h - 22) continue;
       if (
-        x < half + 2 ||
-        x > w - half - 2 ||
-        y < 18 ||
-        y > h - 20 ||
-        (y < edge && s.id !== this.active?.id)
+        this.markers.some((m) => Math.abs(x - m.x) < m.half + half + 16 && Math.abs(y - m.y) < 46)
       )
         continue;
-      if (Math.abs(x - tx) < half + 21 && y > ty - 65 && y < ty + 20) {
-        y = ty + 25;
-      }
-      if (y > h - 44 || (x < 120 && y > h - 55) || (x > w - 63 - half && y > h - 183)) continue;
-      if (this.markers.some((m) => Math.abs(x - m.x) < m.half + half + 7 && Math.abs(y - m.y) < 38))
+      // Don't repeat the same street fee at every corner.
+      if (
+        s.zone !== 'P' &&
+        this.markers.some(
+          (m) =>
+            m.s.zone === s.zone &&
+            m.until === until &&
+            m.s.quote?.cents === s.quote?.cents &&
+            Math.hypot(m.x - x, m.y - y) < (w < 600 ? 125 : 200),
+        )
+      )
         continue;
-      this.markers.push({ x, y, index, s, half, featured, until });
-      if (this.markers.length >= (w < 600 ? 8 : 14)) break;
+      this.markers.push({ x, y, s, half, until, cost });
+      if (this.markers.length >= (w < 600 ? 4 : 8)) break;
     }
-    const labels = [
-        [0, h - 50, 110, h],
-        [w - 72, h - 205, w, h],
-      ],
+    const labels = [...obstacles, [tx - 20, ty - 45, tx + 20, ty + 5]],
       used = new Map();
     for (const r of roads) {
-      if (!r.name || (!r.major && k < 0.7)) continue;
+      if (!r.name || (!r.major && k < 0.26)) continue;
       const a = this.pixel(r.pts[0]),
         b = this.pixel(r.pts.at(-1)),
         [x, y] = this.pixel(mid(r.pts));
       if (x < 18 || x > w - 18 || y < 22 || y > h - 12) continue;
       const last = used.get(r.name);
       if (last && Math.hypot(x - last[0], y - last[1]) < 340) continue;
-      const text = r.name.replace(/^Carrer /, 'C. ').replace(/^Avinguda /, 'Av. ');
+      const text = r.name.replace(/^Carrer /, k < 0.5 ? '' : 'C. ').replace(/^Avinguda /, 'Av. ');
       let angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
       if (Math.abs(angle) > Math.PI / 2) angle += Math.PI;
       ctx.font = (r.major ? '600 13' : '500 12') + 'px system-ui';
       const length = ctx.measureText(text).width;
-      if (length > Math.hypot(b[1] - a[1], b[0] - a[0]) * 1.15) continue;
+      if (length > Math.hypot(b[1] - a[1], b[0] - a[0]) * Math.max(1.15, 0.87 / k)) continue;
       const dx = (Math.abs(Math.cos(angle)) * length) / 2 + 6,
         dy = (Math.abs(Math.sin(angle)) * length) / 2 + 6;
       const rect = [x - dx, y - dy, x + dx, y + dy];
@@ -573,12 +638,11 @@ export class Atlas {
     }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    for (const { x, y, index, s, half, featured, until } of this.markers) {
+    for (const { x, y, s, half, until, cost } of this.markers) {
       ctx.save();
       ctx.beginPath();
-      if (until) ctx.roundRect(x - half, y - 17, half * 2, 34, 9);
-      else if (featured || s.zone === 'P') ctx.roundRect(x - half, y - 15, half * 2, 30, 8);
-      else ctx.arc(x, y, 15, 0, Math.PI * 2);
+      if (until || cost) ctx.roundRect(x - half, y - 19, half * 2, 38, 10);
+      else ctx.roundRect(x - half, y - 15, half * 2, 30, 8);
       ctx.shadowColor = '#17363045';
       ctx.shadowBlur = 6;
       ctx.shadowOffsetY = 3;
@@ -592,6 +656,13 @@ export class Atlas {
       ctx.stroke();
       ctx.fillStyle = 'white';
       ctx.font = 'bold 13px system-ui';
+      if (cost) {
+        ctx.fillText('P  ' + cost.amount, x, y - 6, half * 2 - 9);
+        ctx.font = '550 11px system-ui';
+        ctx.fillText(cost.marker, x, y + 8, half * 2 - 9);
+        ctx.restore();
+        continue;
+      }
       if (until) {
         ctx.fillText('Gratis · AREA', x, y - 6, half * 2 - 9);
         ctx.font = '600 11px system-ui';
@@ -601,8 +672,7 @@ export class Atlas {
         continue;
       }
       const active = s.id === this.active?.id;
-      const label = (['P', 'L'].includes(s.zone) ? s.zone + ' ' : '') + String(index + 1);
-      let text = label;
+      let text = 'P';
       if (excluded(s.quote)) text = tr('Descartado', 'Descartat');
       else if (freeStay(s)) text = '✓ Gratis';
       else if (hasTotal(s) && s.quote.cents === 0)
@@ -620,7 +690,7 @@ export class Atlas {
         text = !s.quote
           ? '…'
           : s.zone === 'L'
-            ? 'B07'
+            ? tr('Verificar', 'Verifica')
             : s.quote.first_action?.kind === 'ticket'
               ? tr('¿Tique?', 'Tiquet?')
               : s.quote.use === 'conditional'

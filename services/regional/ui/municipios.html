@@ -12,7 +12,7 @@
   <body>
     <header>
       <nav>
-        <a class="brand" href="/"><img src="/icon.svg" width="36" height="36" alt="" />ParkAgent</a>
+        <a class="brand" href="/"><img src="/icon.svg" width="34" height="34" alt="" />ParkAgent</a>
         <a id="back" href="/">Barcelona</a>
         <button id="language">ES</button>
       </nav>
@@ -20,20 +20,25 @@
     <p id="safetyNotice"></p>
     <main>
       <h1 id="title"></h1>
-      <p id="load" role="status">…</p>
+      <p id="load" role="status"></p>
+      <button id="retry" hidden></button>
       <div hidden id="content">
-        <div id="cities" role="group"></div>
-        <section>
+        <section id="search" aria-labelledby="title">
+          <div id="cities" role="group"></div>
           <div class="controls">
             <label id="searchBox"
-              ><input id="query" type="search" maxlength="90" autocomplete="off"
+              ><input
+                id="query"
+                type="search"
+                maxlength="90"
+                autocomplete="off"
+                aria-controls="results"
             /></label>
             <button id="locate"></button>
           </div>
           <small id="geo" role="status"></small>
           <div id="filters" role="group"></div>
           <p id="description"></p>
-          <p id="source"></p>
           <div id="girona" hidden>
             <button
               type="button"
@@ -50,10 +55,15 @@
                 /></label>
                 <label
                   ><span id="gironaDeparture"></span
-                  ><input id="gironaEnd" type="datetime-local" required
+                  ><input
+                    id="gironaEnd"
+                    type="datetime-local"
+                    aria-describedby="gironaError"
+                    required
                 /></label>
-                <button id="gironaCalc" type="submit"></button>
               </div>
+              <p id="gironaError" role="alert"></p>
+              <button id="gironaCalc" type="submit"></button>
               <div id="gironaResult" role="status"></div>
             </form>
           </div>
@@ -64,10 +74,19 @@
             ></label>
             <p id="live" role="status"></p>
           </div>
+          <p id="source"></p>
         </section>
-        <h2 id="count" aria-live="polite"></h2>
-        <div id="results"></div>
-        <button id="more" hidden></button>
+        <section aria-labelledby="count">
+          <div class="listTitle">
+            <h2 id="count" aria-live="polite"></h2>
+            <button id="reset" hidden></button>
+          </div>
+          <div id="results"></div>
+          <div class="listActions">
+            <button id="more" hidden></button>
+            <button id="jump" hidden></button>
+          </div>
+        </section>
       </div>
     </main>
   </body>

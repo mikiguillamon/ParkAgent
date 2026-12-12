@@ -1,11 +1,12 @@
 // Cache only a versioned shell. Queries, positions, reports and parking data always require the local server.
-const shell = 'parkagent-shell-v11';
+const shell = 'parkagent-shell-v12';
 const assets = [
   '/',
   '/icon.svg',
   '/icon-192.png',
   '/icon-512.png',
   '/choices.js',
+  '/parking-labels.js',
   '/reminders.js',
   '/manifest.webmanifest',
   '/map.js',

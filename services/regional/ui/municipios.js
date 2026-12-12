@@ -10,6 +10,7 @@ let cities,
   limit = 30,
   coords,
   accuracy,
+  gpsFailed = false,
   live,
   timer,
   loading = false;
@@ -58,13 +59,17 @@ function locale() {
   document.documentElement.lang = lang;
   el('language').replaceChildren(icon('globe'), lang.toUpperCase());
   el('language').setAttribute('aria-label', ca ? 'Castellano' : 'Català');
+  el('language').title = el('language').getAttribute('aria-label');
   el('back').replaceChildren(icon('back'), 'Barcelona');
   el('safetyNotice').replaceChildren(icon('info'), translate('safetyNotice', ca));
   el('title').textContent = t('Aparcar en otros municipios', 'Aparca en altres municipis');
   document.title = 'ParkAgent · ' + el('title').textContent;
+  if (!el('load').hidden) loadStatus();
   el('cities').setAttribute('aria-label', t('Municipio o área', 'Municipi o àrea'));
   el('filters').setAttribute('aria-label', t('Tipo de aparcamiento', 'Tipus d’aparcament'));
   el('more').textContent = t('Mostrar más', 'Mostra’n més');
+  el('reset').textContent = t('Restablecer', 'Restableix');
+  el('jump').replaceChildren(icon('up'), t('Volver a buscar', 'Torna a cercar'));
   el('availableLabel').textContent = t('Con plazas libres', 'Amb places lliures');
   el('refresh').replaceChildren(
     icon('clock'),
@@ -72,10 +77,10 @@ function locale() {
   );
   el('refresh').disabled = loading;
   el('locate').replaceChildren(icon('locate'), coords ? t('Quitar GPS', 'Treu el GPS') : 'GPS');
-  el('locate').setAttribute(
-    'aria-label',
-    coords ? t('Quitar GPS', 'Treu el GPS') : t('Cerca de mí', 'A prop meu'),
-  );
+  el('locate').title = coords
+    ? t('Quitar GPS', 'Treu el GPS')
+    : t('Cerca de mí con GPS', 'A prop meu amb GPS');
+  el('locate').setAttribute('aria-label', el('locate').title);
   el('locate').setAttribute('aria-pressed', String(Boolean(coords)));
   el('geo').textContent = coords
     ? t(
@@ -84,7 +89,14 @@ function locale() {
       ) +
       Math.ceil(accuracy) +
       ' m.'
-    : '';
+    : el('locate').disabled
+      ? t('Buscando tu ubicación…', 'Cercant la teva ubicació…')
+      : gpsFailed
+        ? t(
+            'No se pudo obtener el GPS. Busca por nombre.',
+            'No s’ha pogut obtenir el GPS. Cerca per nom.',
+          )
+        : '';
 }
 function setCity() {
   const vigo = city.code === 'VGO',
@@ -119,8 +131,8 @@ function setCity() {
       )
     : vigo
       ? t(
-          'Lecturas de los últimos 6 minutos. Las plazas pueden cambiar antes de llegar.',
-          'Lectures dels últims 6 minuts. Les places poden canviar abans d’arribar.',
+          'Lecturas de los últimos 6 minutos. Las plazas pueden cambiar antes de llegar. Sin datos de tarifas.',
+          'Lectures dels últims 6 minuts. Les places poden canviar abans d’arribar. Sense dades de tarifes.',
         )
       : t(
           'Aparca y sigue en transporte público. Comprueba cómo validar en cada estación.',
@@ -150,6 +162,16 @@ function reset() {
   limit = 30;
   selected = null;
   render();
+  showListStart();
+}
+// Avoid measuring the list on every keystroke. A sticky filter can be used several pages down.
+let pastCount = false;
+new IntersectionObserver(([entry]) => {
+  pastCount = entry.boundingClientRect.top < 0;
+}).observe(el('count'));
+function showListStart() {
+  if (pastCount && getComputedStyle(el('search')).position === 'sticky')
+    el('content').scrollIntoView();
 }
 function distance([x, y]) {
   const rad = Math.PI / 180;
@@ -171,10 +193,15 @@ function directions(body, p) {
   add(
     body,
     'p',
-    t(
-      'Ubicación aproximada. Comprueba el acceso y la señal antes de aparcar.',
-      'Punt aproximat. Comprova l’accés i el senyal abans d’aparcar.',
-    ),
+    p.kind === 'garage'
+      ? t(
+          'Ubicación aproximada. Comprueba el acceso, la señal y el precio en la entrada.',
+          'Punt aproximat. Comprova l’accés, el senyal i el preu a l’entrada.',
+        )
+      : t(
+          'Ubicación aproximada. Comprueba el acceso y la señal antes de aparcar.',
+          'Punt aproximat. Comprova l’accés i el senyal abans d’aparcar.',
+        ),
   );
   if (city.code === 'GIR' && p.kind === 'lot') {
     add(
@@ -227,14 +254,14 @@ function card(p) {
   const street = ['blue', 'green'].includes(p.kind);
   const title = street ? p.address : city.code === 'GIR' ? p.name.replace(/^(AP|P) +/, '') : p.name;
   add(main, 'strong', title);
-  if (!street && p.address && p.address !== title) add(main, 'small', p.address);
   let desc = labels()[p.kind];
   if (city.restricted?.includes(p.id))
     desc = t('Cesión indicada · acceso pendiente', 'Cessió indicada · accés pendent');
   if (p.kind === 'green') desc += t(' · Preferencia residentes', ' · Preferència residents');
   if (p.kind === 'garage' && city.code === 'GIR') desc += t(' · De pago', ' · De pagament');
   if (street) desc += ' · ID ' + p.id;
-  add(main, 'small', desc);
+  if (!street && p.address && p.address !== title) desc = p.address + ' · ' + desc;
+  if (city.code !== 'VGO' || !/^parking\s/i.test(title)) add(main, 'small', desc, p.kind);
   const count = add(summary, 'span', '', 'status');
   if (coords) {
     const m = distance(p.coords);
@@ -255,8 +282,10 @@ function card(p) {
       obs.free ? '' : 'full',
     );
     add(count, 'small', when(obs.observed_at, true));
-  } else if (p.capacity) add(count, 'small', t('Capacidad ', 'Capacitat ') + p.capacity);
-  else
+  } else if (p.capacity) {
+    const capacity = add(count, 'small', t('Capacidad ', 'Capacitat '));
+    add(capacity, 'strong', p.capacity);
+  } else
     add(
       count,
       'small',
@@ -266,15 +295,21 @@ function card(p) {
     );
   summary.append(icon('next'));
   const detail = add(d, 'div', '', 'detail');
-  directions(detail, p);
+  const prepare = () => {
+    if (!detail.hasChildNodes()) directions(detail, p);
+  };
+  summary.onclick = prepare;
   d.open = p.id === selected;
+  if (d.open) prepare();
   d.ontoggle = () => {
     if (!d.isConnected) return;
-    if (d.open) selected = p.id;
-    else if (selected === p.id) selected = null;
+    if (d.open) {
+      selected = p.id;
+      prepare();
+    } else if (selected === p.id) selected = null;
   };
 }
-function render() {
+function render(append = false) {
   const words = clean(el('query').value).split(/\s+/).filter(Boolean);
   const vigo = city.code === 'VGO';
   const filtering = vigo && el('available').checked;
@@ -283,7 +318,7 @@ function render() {
       (!kind || p.kind === kind) &&
       !(kind === 'lot' && city.restricted?.includes(p.id)) &&
       (!filtering || live?.readings[p.id]?.free > 0) &&
-      words.every((w) => clean([p.name, p.address, p.id].join(' ')).includes(w)),
+      words.every((w) => p.searchText.includes(w)),
   );
   const free = (p) => live?.readings[p.id]?.free ?? -1;
   places.sort(
@@ -299,9 +334,24 @@ function render() {
         'Sin resultados. Cambia la búsqueda o el filtro.',
         'Sense resultats. Canvia la cerca o el filtre.',
       );
-  el('results').replaceChildren();
-  places.slice(0, limit).forEach(card);
+  const results = el('results');
+  const focus = document.activeElement;
+  const current = results.contains(focus) && focus.closest('details');
+  if (!append) results.replaceChildren();
+  places.slice(results.childElementCount, limit).forEach(card);
+  el('reset').hidden = !words.length && !kind && !filtering;
   el('more').hidden = places.length <= limit;
+  el('jump').hidden = !places.length;
+  // A reading can expire while someone is navigating an expanded Vigo result.
+  if (current && !append) {
+    const next = Array.from(results.children).find(
+      (d) => d.dataset.place === current.dataset.place,
+    );
+    const target = focus.href
+      ? Array.from(next?.querySelectorAll('a') ?? []).find((a) => a.href === focus.href)
+      : next?.querySelector('summary');
+    (target || el('query')).focus();
+  }
   if (vigo) {
     const n = Object.keys(live?.readings ?? {}).length;
     el('available').disabled = !n && !filtering;
@@ -370,13 +420,13 @@ el('locate').onclick = () => {
   }
   const problem = () => {
     el('locate').disabled = false;
-    el('geo').textContent = t(
-      'No se pudo obtener el GPS. Busca por nombre.',
-      'No s’ha pogut obtenir el GPS. Cerca per nom.',
-    );
+    gpsFailed = true;
+    locale();
   };
   if (!navigator.geolocation) return problem();
   el('locate').disabled = true;
+  gpsFailed = false;
+  locale();
   navigator.geolocation.getCurrentPosition(
     ({ coords: p }) => {
       coords = [p.longitude, p.latitude];
@@ -400,37 +450,53 @@ const clock = (date) =>
     .replace(' ', 'T');
 const form = el('gironaForm'),
   summary = el('gironaResult');
+const departureError = () =>
+  t('La salida debe ser posterior a la llegada.', 'La sortida ha de ser posterior a l’arribada.');
 function gironaLocale() {
-  el('gironaToggle').textContent = t(
-    'Consultar horarios y tasas de Girona',
-    'Consulta horaris i taxes de Girona',
+  el('gironaToggle').replaceChildren(
+    icon('clock'),
+    t('Consultar horarios y tasas de Girona', 'Consulta horaris i taxes de Girona'),
+    icon('next'),
   );
   el('gironaScope').textContent = t(
-    'Turismo de fuera de Girona, pago móvil. La cartografía no asigna el horario a cada plaza. Comprueba qué zona indica la señal.',
-    'Turisme de fora de Girona, pagament mòbil. La cartografia no assigna l’horari a cada plaça. Comprova quina zona indica el senyal.',
+    'Solo en la calle, para turismos de fuera de Girona con pago móvil. El mapa no asigna horarios por plaza. Comprueba la zona en la señal.',
+    'Només al carrer, per a turismes de fora de Girona amb pagament mòbil. El mapa no assigna horaris per plaça. Comprova la zona al senyal.',
   );
   el('gironaArrival').textContent = t('Llegada', 'Arribada');
   el('gironaDeparture').textContent = t('Salida', 'Sortida');
   el('gironaCalc').textContent = t('Calcular', 'Calcula');
-  if (!form.hidden && city.code === 'GIR') form.requestSubmit();
+  if (el('gironaError').textContent) el('gironaError').textContent = departureError();
+  else if (!form.hidden && city.code === 'GIR' && summary.hasChildNodes()) form.requestSubmit();
 }
 el('gironaToggle').onclick = () => {
+  showListStart();
   form.hidden = !form.hidden;
   el('gironaToggle').setAttribute('aria-expanded', String(!form.hidden));
-  if (!form.hidden && !el('gironaStart').value) {
+  if (form.hidden) return;
+  if (!el('gironaStart').value && !el('gironaEnd').value) {
     el('gironaStart').value = clock(new Date());
     el('gironaEnd').value = clock(new Date(Date.now() + 3600000));
     form.requestSubmit();
-  }
+  } else if (summary.hasChildNodes()) form.requestSubmit();
 };
 form.oninput = () => {
   generation++;
   summary.replaceChildren();
+  el('gironaError').textContent = '';
+  el('gironaEnd').removeAttribute('aria-invalid');
+  el('gironaCalc').disabled = false;
 };
 form.onsubmit = async (e) => {
   e.preventDefault();
   const id = ++generation;
-  summary.textContent = '…';
+  if (el('gironaEnd').valueAsNumber <= el('gironaStart').valueAsNumber) {
+    el('gironaError').textContent = departureError();
+    el('gironaEnd').setAttribute('aria-invalid', 'true');
+    el('gironaEnd').focus();
+    return;
+  }
+  el('gironaCalc').disabled = true;
+  summary.textContent = t('Calculando tasas…', 'Calculant taxes…');
   try {
     const params = new URLSearchParams({
       city: 'GIR',
@@ -521,6 +587,8 @@ form.onsubmit = async (e) => {
         'No se pudo calcular. Revisa las horas locales y la conexión.',
         'No s’ha pogut calcular. Revisa les hores locals i la connexió.',
       );
+  } finally {
+    if (generation === id) el('gironaCalc').disabled = false;
   }
 };
 el('language').onclick = () => {
@@ -534,23 +602,45 @@ el('language').onclick = () => {
 };
 el('query').oninput = reset;
 el('available').onchange = reset;
+el('reset').onclick = () => {
+  el('query').value = '';
+  el('available').checked = false;
+  if (kind) el('filters').firstElementChild.click();
+  else reset();
+  el('query').focus();
+};
+el('jump').onclick = () => {
+  el('content').scrollIntoView();
+  el('query').focus({ preventScroll: true });
+};
 el('more').onclick = () => {
   const start = limit;
   limit += 30;
-  render();
+  render(true);
   el('results').children[start]?.querySelector('summary').focus();
 };
 document.addEventListener('visibilitychange', expire);
 window.addEventListener('pageshow', expire);
 locale();
 el('searchBox').prepend(icon('search'));
+function loadStatus() {
+  el('load').textContent = el('retry').hidden
+    ? t('Cargando aparcamientos…', 'Carregant aparcaments…')
+    : t('No se ha podido cargar el catálogo.', 'No s’ha pogut carregar el catàleg.');
+  el('retry').textContent = translate('retry', ca);
+}
 async function load() {
+  const retrying = !el('retry').hidden;
+  el('retry').hidden = true;
+  loadStatus();
   try {
     const res = await fetch('/api/municipios');
     if (!res.ok) throw Error();
     cities = (await res.json()).cities;
     city = cities.find((c) => c.code === url.searchParams.get('city')) || cities[0];
-    for (const c of cities)
+    el('cities').replaceChildren();
+    for (const c of cities) {
+      for (const p of c.places) p.searchText = clean([p.name, p.address, p.id].join(' '));
       toggle(el('cities'), c.name, city === c, () => {
         if (c === city) return;
         city = c;
@@ -562,15 +652,18 @@ async function load() {
         url.searchParams.set('city', city.code);
         history.replaceState(null, '', url);
         setCity();
+        showListStart();
       });
+    }
     setCity();
     el('load').hidden = true;
     el('content').hidden = false;
+    if (retrying) el('query').focus();
   } catch {
-    el('load').textContent = t(
-      'No se ha podido cargar el catálogo. Vuelve a abrir la página.',
-      'No s’ha pogut carregar el catàleg. Torna a obrir la pàgina.',
-    );
+    el('retry').hidden = false;
+    loadStatus();
+    if (retrying) el('retry').focus();
   }
 }
+el('retry').onclick = load;
 load();

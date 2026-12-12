@@ -4,7 +4,7 @@
 
 ## 06 · Comparar sin perder la estancia
 
-El mapa actualiza los importes al cambiar de hora. Elige un tramo o abre el resumen de alternativas. Se destacan el menor coste de calle, el tramo más cercano entre los que tienen total, la combinación de coste y tiempo a pie y un parking con rotación e importe o referencia individual. Cuando coinciden varias opciones, se muestra una sola vez. Las referencias de parking, el presupuesto general de ciudad y los cálculos manuales quedan fuera de la ordenación, del ahorro y del filtro **Con precio**.
+El mapa actualiza los importes al cambiar de hora. Elige un tramo o abre el resumen de alternativas. Se destacan el menor coste de calle, el tramo más cercano entre los que tienen total, la combinación de coste y tiempo a pie y un parking con rotación e importe o referencia individual. Cuando coinciden varias opciones, se muestra una sola vez. Las referencias de parking, el presupuesto general de ciudad y los cálculos manuales quedan fuera de la ordenación, del ahorro y del filtro **Con total calculado**.
 
 - **Precio** ordena los totales de menor a mayor. **Cercanía** usa la distancia en línea recta al tramo o al punto del recinto. Las opciones descartadas siguen separadas.
 - **Equilibrio** usa el total en céntimos más 15 por cada minuto a pie, con desempate por precio y distancia. Los 15 céntimos son una preferencia de diseño, sin efecto en el importe. Cuando falta un recorrido, la opción queda detrás de las que tienen precio y recorrido. El ahorro compara exclusivamente dos totales de calle para la misma consulta.

@@ -70,12 +70,30 @@ async (page) => {
     await page.screenshot({ path: 'regional-amb.png' });
     await button('Girona').click();
     await has('#count', '378');
+    await page.locator('#more').click();
+    assert(
+      await page
+        .locator('#results details:nth-child(31) summary')
+        .evaluate((e) => e === document.activeElement),
+      'keyboard focus did not move to next page',
+    );
+    await page.locator('#jump').click();
+    assert(await page.locator('#query:focus').count(), 'focus did not return to search');
     await button('Gratis según ficha').click();
     await has('#count', '29');
     await has('#results', 'Gratuita según ficha');
     await page.setViewportSize({ width: 352, height: 780 });
     await page.locator('#gironaToggle').click();
+    await has('#gironaScope', 'Solo en la calle');
     await page.locator('#gironaStart').fill('2026-12-12T16:00');
+    await page.locator('#gironaEnd').fill('2026-12-12T15:00');
+    await page.locator('#gironaCalc').click();
+    await has('#gironaError', 'posterior');
+    assert(await page.locator('#gironaEnd[aria-invalid=true]:focus').count(), 'invalid departure');
+    assert(
+      !(await page.locator('#gironaResult article').count()),
+      'stale price after invalid date',
+    );
     await page.locator('#gironaEnd').fill('2026-12-12T17:00');
     await page.locator('#gironaCalc').click();
     await page.locator('#gironaResult article').first().waitFor();
@@ -84,6 +102,12 @@ async (page) => {
     await fit();
     await page.screenshot({ path: 'girona-horarios.png', fullPage: false });
     await page.locator('#gironaToggle').click();
+    await page.locator('#query').fill('43975');
+    await has('#count', 'Sin resultados');
+    await page.locator('#reset').click();
+    await has('#count', '378');
+    assert(await page.locator('#query:focus').count(), 'filter reset did not return to search');
+    await button('Gratis según ficha').click();
     await page.locator('#query').fill('43975');
     await has('#count', 'Sin resultados');
     await button('Todas').click();
@@ -98,8 +122,11 @@ async (page) => {
     await has('#results', 'Gratuïta segons fitxa');
     await fit();
     await page.screenshot({ path: 'regional-girona.png' });
+    await page.setViewportSize({ width: 320, height: 640 });
+    await fit();
     await button('Vigo').click();
     await has('#count', '12');
+    await has('#description', 'Sense dades de tarifes');
     assert(requests === 0, 'automatic refresh');
     await button('Actualitza places').click();
     await page.locator('#live').filter({ hasText: '2 / 12' }).waitFor({ timeout: 5000 });
@@ -110,6 +137,18 @@ async (page) => {
     await has('#count', '1 ');
     await has('#results', 'Policarpo Sanz');
     assert(requests === 1, 'unexpected refresh');
+    await button('Castellano').click();
+    await page.route(base + '/api/municipios', (route) => route.fulfill({ status: 503 }), {
+      times: 1,
+    });
+    await page.reload();
+    await page.locator('#retry').waitFor();
+    await button('Català').click();
+    await has('#load', 'No s’ha pogut carregar');
+    await page.locator('#retry').click();
+    await page.locator('#query:focus').waitFor();
+    await has('#count', '12 resultats');
+    assert(requests === 1, 'retry triggered automatic live refresh');
     await button('Castellano').click();
     assert(!errors.length, errors.join(', '));
     return 'OK · regional · AMB, Girona, Vigo · ES/CA';

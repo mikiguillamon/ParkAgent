@@ -2,15 +2,23 @@
 <html lang="es">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#123d38" />
   <title>ParkAgent · Comunidad local</title>
   <link rel="stylesheet" href="/style.css" />
   <body class="community">
     <header>
       <div class="wrap line">
-        <strong class="brand"><i>P</i>ParkAgent</strong>
+        <strong class="brand"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" fill="#aceac9" rx="17"/>
+          <path fill="#123d38" fill-rule="evenodd" d="M17 51V13h18a13 13 0 0 1 0 26h-8v12zm10-30v10h8a5 5 0 0 0 0-10z"/>
+          <circle cx="45" cy="47" r="5" fill="#087568"/>
+        </svg>ParkAgent</strong>
         <div class="links">
-          <a id="home" href="/" data-ca="← Explora">← Explorar</a
-          ><button type="button" id="lang">ES</button>
+          <a id="home" href="/">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+            <span data-ca="Explora">Explorar</span>
+          </a>
+          <button type="button" id="lang">ES</button>
         </div>
       </div>
     </header>
@@ -19,9 +27,8 @@
         <span data-ca="Simulació local · Pots provar el formulari amb dades fictícies."
           >Simulación local · Puedes probar el formulario con datos ficticios.</span
         >
-        <a href="/revision#8999" data-ca="Torna al tauler →">Volver al panel →</a>
+        <a href="/revision#8999" data-ca="Torna al tauler">Volver al panel</a>
       </p>
-      <p class="label" data-ca="Comunitat">Comunidad</p>
       <h1 data-ca="Què veus al teu carrer?">¿Qué ves en tu calle?</h1>
       <p
         data-ca="Participa a peu o amb el vehicle estacionat. Les teves observacions ajuden a revisar els senyals. No confirmen que s’hi pugui aparcar."
@@ -29,7 +36,7 @@
         Participa a pie o con el vehículo estacionado. Tus observaciones ayudan a revisar las señales. No
         confirman que se pueda aparcar.
       </p>
-      <nav class="switch" aria-label="Participar">
+      <nav class="switch" aria-label="Comunidad">
         <button id="tasks" aria-pressed="true" data-ca="Comprova">Comprobar</button>
         <button id="report" aria-pressed="false" data-ca="Avisa d’un canvi">Avisar de un cambio</button>
         <button id="mine" aria-pressed="false" data-ca="Els meus avisos">Mis avisos</button>
@@ -47,14 +54,18 @@
             </button>
           </div>
         </form>
-        <div id="results"></div>
+        <div id="results" aria-live="polite"></div>
+        <template id="openResult">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+        </template>
       </section>
       <section class="panel" id="response" hidden>
-        <button class="subtle" id="cancel" data-ca="← Torna sense respondre">
-          ← Volver sin responder
+        <button class="subtle" id="cancel">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+          <span data-ca="Torna sense respondre">Volver sin responder</span>
         </button>
-        <p class="label" id="location"></p>
-        <h2 id="address"></h2>
+        <h2 id="address" tabindex="-1"></h2>
+        <p class="meta" id="location"></p>
         <form id="observation">
           <label for="kind" id="question"></label>
           <select id="kind" required></select>
@@ -95,7 +106,7 @@
           </button>
         </form>
       </section>
-      <section id="receipts" hidden></section>
+      <section id="receipts" aria-live="polite" hidden></section>
       <footer
         data-ca="Sense fotos ni seguiment GPS. Es desen el tram triat, l’hora i la resposta en aquest equip durant un màxim previst de 30 dies, o 24 hores si és temporal. Pots retirar l’aportació des d’«Els meus avisos» en aquest navegador. Ningú rep missatges."
       >

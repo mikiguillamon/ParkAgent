@@ -2,6 +2,12 @@
 
 Asistente de aparcamiento para visitantes y profesionales de reparto. Compara calle y parkings de acceso público en Barcelona. Funciona en castellano y catalán, sin cuenta.
 
+## Buscar y comparar
+
+Escribe el destino y toca la hora para ajustar la estancia. En el mapa puedes elegir **Parking**, **Calle** o **Gratis según horario**. Abre **Filtros** para cambiar el radio o elegir una zona. En móvil, amplía la lista o la ficha con la flecha.
+
+La **P** identifica un parking. El símbolo **≈** indica un importe aproximado para toda la estancia. Las estimaciones de parking indican si proceden de una ficha o de un máximo publicado. El **rango BCN** es una referencia general de la ciudad y se muestra por separado. Estas referencias se calculan para turismos hasta cuatro horas en un mismo día y se excluyen del ahorro y del filtro **Con total calculado**.
+
 ## Fuentes y actualización automática
 
 [Cómo se renuevan los datos](docs/entrega-web-03.md#actualización-automática) · [Estado local de las descargas](http://127.0.0.1:8767/operaciones) · [Revisión continua](docs/adr/0002-revision-continua.md)
