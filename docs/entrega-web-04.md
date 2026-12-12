@@ -5,7 +5,7 @@
 | Entorno | Acceso | Actualización del código |
 |---|---|---|
 | Mac | [Trabajo](http://127.0.0.1:8767/) y [simulación](http://127.0.0.1:8765/) | Desarrollo y pruebas locales con la base de simulación. |
-| Staging | [Vista pública de prueba](http://127.0.0.1:8787/?vista=publica) y [vista interna](http://127.0.0.1:8787/) por túnel SSH | Automática al superar las pruebas en `main`. |
+| Staging | [Vista pública de prueba](https://park-stage.mikiguillamon.com/?vista=publica) y [vista interna](https://park-stage.mikiguillamon.com/) con contraseña | Automática al superar las pruebas en `main`. |
 | Producción | [park.mikiguillamon.com](https://park.mikiguillamon.com/) | Manual desde GitHub Actions. Coolify despliega el commit seleccionado de `staging` cuando avanza `production`. |
 
 Los tres entornos tienen bases independientes. Solo se promociona el código. Los avisos, las decisiones de revisión, las credenciales y los ficheros privados del Mac permanecen en su entorno. Staging permite simular la revisión. El parámetro de vista cambia la interfaz y mantiene la autenticación y los datos de staging.
@@ -14,8 +14,8 @@ Los tres entornos tienen bases independientes. Solo se promociona el código. Lo
 
 1. Ejecuta las pruebas en el Mac y sube el cambio a `main`. El [flujo de verificación](../.github/workflows/staging.yml) comprueba el contenido distribuible, las pruebas automáticas y el recorrido de navegador. Prueba la imagen Docker en ambos modos con volúmenes desechables independientes.
 2. Espera al resultado correcto en [Actions](https://github.com/mikiguillamon/ParkAgent/actions/workflows/staging.yml) y al estado saludable de `parkagent-staging` en Coolify. El primer resultado indica que se ha enviado el código. El segundo confirma que el contenedor ha arrancado.
-3. Abre el [túnel privado](entrega-web-03.md#acceder-al-staging). En [versión](http://127.0.0.1:8787/version) copia el identificador de 40 caracteres. Si aparece `local`, consulta el commit del despliegue activo en Coolify.
-4. Abre la [vista pública de prueba](http://127.0.0.1:8787/?vista=publica). Busca un destino, cambia la salida, compara calle y parking, calcula con la tarifa del cartel y comprueba las rutas de ida y vuelta. Repite con reparto y catalán. Para probar herramientas internas vuelve a la raíz del staging. Vuelve a comprobar la versión antes de publicar.
+3. Accede al [staging privado](entrega-web-03.md#acceder-al-staging). En [versión](https://park-stage.mikiguillamon.com/version) copia el identificador de 40 caracteres. Si aparece `local`, consulta el commit del despliegue activo en Coolify.
+4. Abre la [vista pública de prueba](https://park-stage.mikiguillamon.com/?vista=publica). Busca un destino, cambia la salida, compara calle y parking, calcula con la tarifa del cartel y comprueba las rutas de ida y vuelta. Repite con reparto y catalán. Para probar herramientas internas vuelve a la raíz del staging. Vuelve a comprobar la versión antes de publicar.
 
 ## Publicar la revisión probada
 
@@ -31,7 +31,7 @@ Los tres entornos tienen bases independientes. Solo se promociona el código. Lo
 
 ## Operación en Coolify
 
-La aplicación usa el Dockerfile del repositorio con `PARKAGENT_MODE=production` y `PARKAGENT_ORIGIN=https://park.mikiguillamon.com`. El proxy de Coolify termina HTTPS y reenvía al puerto interno 8080. Producción utiliza un volumen propio en `/var/lib/parkagent`. Staging conserva el puerto de bucle local, sin dominio. Ambos comprueban `/healthz`.
+La aplicación usa el Dockerfile del repositorio con `PARKAGENT_MODE=production` y `PARKAGENT_ORIGIN=https://park.mikiguillamon.com`. El proxy de Coolify termina HTTPS y reenvía al puerto interno 8080. Producción utiliza un volumen propio en `/var/lib/parkagent`. Staging usa `PARKAGENT_ORIGIN=https://park-stage.mikiguillamon.com` y conserva el puerto de bucle local para el túnel SSH. Ambos comprueban `/healthz`.
 
 Producción abre SQLite en modo de solo lectura para las consultas de la web. Permite buscar, comparar, calcular y navegar. La comunidad, las discrepancias internas, la revisión, las operaciones y el simulador quedan en el Mac y el staging. Sin fichas privadas, los importes sin tarifa aplicable quedan pendientes y se puede introducir el precio del cartel. No se garantiza plaza ni permiso.
 

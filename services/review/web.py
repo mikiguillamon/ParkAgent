@@ -107,6 +107,10 @@ def operations(ledger, server):
 
 
 class Routes:
+    @property
+    def origin(self):
+        return getattr(self, "request_origin", self.server.origin)
+
     def log_message(self, *args):
         pass  # Don't log street searches or cookie values.
 
@@ -129,15 +133,15 @@ class Routes:
             self.send_header(
                 "Set-Cookie",
                 f"participant={cookie}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000"
-                + ("; Secure" if self.server.origin.startswith("https://") else ""),
+                + ("; Secure" if self.origin.startswith("https://") else ""),
             )
         self.end_headers()
         self.wfile.write(data)
 
     def serve(self, posting):
-        host = urlsplit(self.server.origin).netloc
+        host = urlsplit(self.origin).netloc
         if self.headers.get("Host") != host or (
-            posting and self.headers.get("Origin") != self.server.origin
+            posting and self.headers.get("Origin") != self.origin
         ):
             return self.reply(403, {"error": "Origen no autorizado"})
         url = urlsplit(self.path)
@@ -180,6 +184,8 @@ class Routes:
                 content = content.replace(b"<body ", b"<body data-public ")
             elif self.server.simulation and asset.suffix == ".html":
                 content = content.replace(b"<body ", b"<body data-simulation ")
+            if path == "/" and not production and getattr(self.server, "distributed", False):
+                content = content.replace(b"<body ", b"<body data-staging ")
             return self.reply(200, content, TYPES[asset.suffix], token)
         query = parse_qs(url.query, max_num_fields=40)
         search = query.get("q", [""])[0][:100]

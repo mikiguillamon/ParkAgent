@@ -47,8 +47,9 @@ PUBLIC_ROUTES = {
 class Request(Routes):
     """Adapt the existing routing and response policy to a WSGI request."""
 
-    def __init__(self, app, env):
+    def __init__(self, app, env, origin):
         self.server = app
+        self.request_origin = origin
         self.path = env["PATH_INFO"] + "?" + env.get("QUERY_STRING", "")
         self.command = env["REQUEST_METHOD"]
         self.headers = Message()
@@ -78,14 +79,22 @@ class Application:
     def __init__(self, database, origin):
         self.database = database
         self.origin = origin
+        self.origins = {urlsplit(origin).netloc: origin}
         self.city_lock = Lock()
         self.city = None
 
     def __call__(self, env, start_response):
+        private_headers = [] if self.public_site else [("X-Robots-Tag", "noindex, nofollow")]
+
         def answer(code, body=b"", headers=()):
             start_response(
                 f"{code} {HTTPStatus(code).phrase}",
-                [("Cache-Control", "no-store"), ("Content-Type", "text/plain"), *headers],
+                [
+                    ("Cache-Control", "no-store"),
+                    ("Content-Type", "text/plain"),
+                    *private_headers,
+                    *headers,
+                ],
             )
             return [body]
 
@@ -95,7 +104,8 @@ class Application:
             if self.city is None or not self.database.is_file():
                 return answer(503)
             return answer(200, b"ok")
-        if env.get("HTTP_HOST") != urlsplit(self.origin).netloc:
+        origin = self.origins.get(env.get("HTTP_HOST"))
+        if not origin:
             return answer(403)
         if self.public_site:
             if env["PATH_INFO"] not in PUBLIC_ROUTES[env["REQUEST_METHOD"]]:
@@ -106,9 +116,12 @@ class Application:
             sha = os.environ.get("SOURCE_COMMIT", "")
             return answer(200, sha.encode() if re.fullmatch("[0-9a-f]{40}", sha) else b"local")
         try:
-            request = Request(self, env)
+            request = Request(self, env, origin)
             request.do_GET()
-            start_response(f"{request.status} {HTTPStatus(request.status).phrase}", request.out)
+            start_response(
+                f"{request.status} {HTTPStatus(request.status).phrase}",
+                [*private_headers, *request.out],
+            )
             return [request.wfile.getvalue()]
         except (OSError, RuntimeError, TypeError, IndexError) as exc:
             print("Fallo de solicitud:", type(exc).__name__, flush=True)
@@ -139,6 +152,9 @@ class Staging(Application):
             or not urlsplit(origin).hostname
         ):
             raise ValueError("Origen de staging inválido")
+        # A domain does not disable the existing authenticated SSH tunnel.
+        if origin.startswith("https://"):
+            self.origins["127.0.0.1:8787"] = "http://127.0.0.1:8787"
 
     def authenticated(self, header):
         scheme, _, token = header.partition(" ")

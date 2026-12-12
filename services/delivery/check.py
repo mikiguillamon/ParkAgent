@@ -64,12 +64,22 @@ def check(host, port, origin, password=None):
             request(path)
         state = "production"
     else:
-        for path in ("/", "/revision", "/api/queue", "/api/operations", "/api/city", "/version"):
+        for path in (
+            "/",
+            "/?vista=publica",
+            "/revision",
+            "/api/queue",
+            "/api/operations",
+            "/api/city",
+            "/version",
+        ):
             request(path, 401, auth=False)
         request("/api/decision", 401, auth=False, body={})
-        request("/")
+        if b"data-staging" not in request("/"):
+            raise RuntimeError("Falta la identificación de staging")
         request("/revision")
-        if b"data-public" not in request("/?vista=publica"):
+        preview = request("/?vista=publica")
+        if b"data-public" not in preview or b"data-staging" not in preview:
             raise RuntimeError("Falta la vista de prueba")
         state = json.loads(request("/api/operations"))["updates"]["status"]
     city = json.loads(request("/api/city"))
@@ -114,6 +124,8 @@ def check(host, port, origin, password=None):
         for i in range(0, len(selection), 180):
             batch = stay | {"ids": ",".join(selection[i : i + 180])}
             quotes.update(json.loads(request("/api/compare", body=batch)))
+        if quotes.keys() != set(selection):
+            raise RuntimeError("Comparación incompleta")
         counts = {}
         for uid, q in quotes.items():
             zone = segments[uid]["zone"] if uid in segments else "P"

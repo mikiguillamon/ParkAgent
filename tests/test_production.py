@@ -39,9 +39,11 @@ class ProductionTests(unittest.TestCase):
 
         def start(code, headers):
             self.assertEqual(int(code[:3]), status, path)
+            self.response_headers = dict(headers)
             if self.app.public_site:
                 self.assertNotIn("Set-Cookie", dict(headers))
                 self.assertNotIn("WWW-Authenticate", dict(headers))
+                self.assertNotIn("X-Robots-Tag", self.response_headers)
 
         return b"".join(self.app(env | extra, start))
 
@@ -82,9 +84,11 @@ class ProductionTests(unittest.TestCase):
 
     def test_public_page_is_anonymous_and_only_accepts_same_origin(self):
         self.request("/", 403, HTTP_HOST="invalid.example")
+        self.request("/", 403, HTTP_HOST="127.0.0.1:8787")
         self.request("/healthz", 503)
         html = self.request("/", 200, HTTP_COOKIE="", QUERY_STRING="vista=interna")
         self.assertIn(b"data-public", html)
+        self.assertNotIn(b"data-staging", html)
         self.assertNotIn(b"data-simulation", html)
         for link in (b"/revision", b"/comunidad", b'id="simulate"', b'id="pilot"'):
             self.assertNotIn(link, html)
@@ -116,6 +120,28 @@ class ProductionTests(unittest.TestCase):
         self.assertIn(b"data-public", preview)
         self.assertNotIn(b"/revision", preview)
         self.assertIn(b"/revision", self.request("/", 200, HTTP_AUTHORIZATION=auth))
+
+    def test_https_staging_and_tunnel_keep_separate_origins(self):
+        key = b"x" * 32
+        self.app = Staging(self.db, self.origin, hashlib.sha256(key).hexdigest())
+        auth = "Basic " + base64.b64encode(b"parkagent:" + key).decode()
+        tunnel = "http://127.0.0.1:8787"
+        for origin, other in [(self.origin, tunnel), (tunnel, self.origin)]:
+            host = origin.split("://")[1]
+            self.request("/", 401, HTTP_HOST=host, QUERY_STRING="vista=publica")
+            self.assertEqual(self.response_headers["X-Robots-Tag"], "noindex, nofollow")
+            headers = {"HTTP_HOST": host, "HTTP_AUTHORIZATION": auth, "HTTP_COOKIE": ""}
+            for query in ("", "vista=publica"):
+                page = self.request("/", 200, QUERY_STRING=query, **headers)
+                self.assertIn(b"data-staging", page)
+                self.assertEqual(self.response_headers["Cache-Control"], "no-store")
+                self.assertEqual(self.response_headers["X-Robots-Tag"], "noindex, nofollow")
+                self.assertEqual(
+                    "; Secure" in self.response_headers["Set-Cookie"], origin == self.origin
+                )
+            self.request("/api/calculator", 403, {}, HTTP_ORIGIN=other, **headers)
+            self.request("/api/calculator", 400, {}, HTTP_ORIGIN=origin, **headers)
+        self.assertFalse(self.db.exists())
 
     def test_public_database_cannot_be_modified(self):
         with closing(Ledger(self.db)):

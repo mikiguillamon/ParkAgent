@@ -1324,3 +1324,12 @@ fieldset {
   font-size: 14px;
   color: var(--accent);
 }
+#panel .ratePublisher {
+  margin-top: 12px;
+  font-weight: 600;
+}
+#panel .ratePublisher ~ a {
+  display: block;
+  width: fit-content;
+  padding-block: 5px;
+}

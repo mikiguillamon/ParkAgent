@@ -65,6 +65,10 @@ async (page) => {
   await has('#panel', 'OF 3.12');
   await has('#panel', '0,75');
   await has('#panel', '02/02/2026');
+  const links = await page.locator('#panel .ratePublisher ~ a').evaluateAll((anchors) =>
+    anchors.map((a) => a.getBoundingClientRect()),
+  );
+  assert(links.length === 2 && links[0].bottom <= links[1].top, 'sources run together');
   await page.screenshot({ path: 'open-detail.png' });
   await detail('7', '11:01');
   await has('.quote', 'Sin total');

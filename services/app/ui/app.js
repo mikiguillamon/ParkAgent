@@ -904,7 +904,8 @@ function priceBlock(box, s, q) {
       add(d, 'p', t('fiction'));
       return;
     }
-    external(d, 'Ajuntament de Barcelona · OF 3.12 · BOPB ' + date(q.published), q.url);
+    add(d, 'small', 'Ajuntament de Barcelona', 'ratePublisher');
+    external(d, 'OF 3.12 · BOPB · ' + date(q.published), q.url);
     external(d, tr('Calendario municipal', 'Calendari municipal') + ' · 2026–2027', q.calendar_url);
     add(d, 'small', tr('Fuentes consultadas el ', 'Fonts consultades el ') + date(q.observed));
     return;
@@ -1500,7 +1501,8 @@ function tick() {
 el('session').onclick = session;
 el('toast').onclick = () => (el('toast').hidden = true);
 setInterval(tick, 15000);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+if ('serviceWorker' in navigator && !document.body.hasAttribute('data-staging'))
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
 if (!publicView && /^#(BCN(%3A|:)|\d+)/i.test(location.hash))
   location.replace('/revision' + location.hash);
 else boot();

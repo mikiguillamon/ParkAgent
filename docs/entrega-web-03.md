@@ -54,19 +54,23 @@ En la tarea de Coolify se ejecutan las tres líneas del contenedor en ese orden,
 1. Los cambios en `main` y las solicitudes de cambio ejecutan las pruebas de [GitHub Actions](../.github/workflows/staging.yml). La comprobación de contenido impide subir archivos de uso privado. El arranque usa el [paquete abierto de Barcelona](../deploy/README.md).
 2. Las comprobaciones incluyen Python, JavaScript, Ruff, navegación con Chrome, construcción de Docker y recreación del contenedor. En la copia distribuible solo se admiten las cuatro omisiones identificadas que requieren archivos históricos originales. En el Mac se usa `python -m tests.verify --full`.
 3. Solo si se valida la punta actual de `main`, el flujo puede avanzar `staging` sin forzar el historial. No subas directamente a esa rama. La integración GitHub App de Coolify recibe el cambio, construye el Dockerfile del commit y comprueba `/healthz`. El repositorio no necesita credenciales de Coolify.
-4. El volumen persistente se monta en `/var/lib/parkagent`. La aplicación se ejecuta con el usuario 10001, escucha en el puerto interno 8080 y se publica en el servidor exclusivamente como `127.0.0.1:8787:8080`. La sustitución puede interrumpir brevemente el acceso. El [despliegue de producción](entrega-web-04.md) utiliza otra aplicación y otro volumen.
+4. El volumen persistente se monta en `/var/lib/parkagent`. La aplicación se ejecuta con el usuario 10001, escucha en el puerto interno 8080 y mantiene la asignación local `127.0.0.1:8787:8080`. La sustitución puede interrumpir brevemente el acceso. El [despliegue de producción](entrega-web-04.md) utiliza otra aplicación y otro volumen.
 
 Para revertir una versión de código, usa un cambio de reversión en `main` y repite las pruebas. Comprueba primero la compatibilidad con el esquema y los datos activos.
 
 ## Acceder al staging
 
-Desde un equipo con acceso SSH al servidor, sustituye el destino de ejemplo por el usuario y el host de administración autorizados. Si tienes la copia de Docker local en marcha, detén primero ese servicio para liberar el puerto 8787.
+Accede al [buscador de prueba](https://park-stage.mikiguillamon.com/?vista=publica) o al [panel interno](https://park-stage.mikiguillamon.com/) por HTTPS. Cloudflare mantiene el proxy. Coolify reenvía al puerto 8080 de la aplicación de staging. El servidor exige autenticación en ambas vistas, en la API y en [la versión](https://park-stage.mikiguillamon.com/version). La comprobación de salud solo devuelve `ok` si la aplicación está preparada.
+
+Como alternativa, abre un túnel desde un equipo con acceso SSH al servidor. Sustituye el destino de ejemplo por el usuario y el host de administración autorizados. Si tienes la copia de Docker local en marcha, detén primero ese servicio para liberar el puerto 8787.
 
 ```sh
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8787:127.0.0.1:8787 usuario@servidor
 ```
 
-Con el túnel abierto, visita [ParkAgent privado](http://127.0.0.1:8787/). El usuario es `parkagent`. La clave se genera en el servidor. Se consulta exclusivamente en la terminal privada del contenedor con `cat /var/lib/parkagent/review/staging.key`. No copies la clave a Git, incidencias, chats ni registros. El contenedor local de Docker usa una clave independiente generada mediante `python -m services.delivery.credentials`.
+Con el túnel abierto, visita [ParkAgent privado](http://127.0.0.1:8787/).
+
+En ambos accesos el usuario es `parkagent`. La clave se genera en el servidor. Se consulta exclusivamente en la terminal privada del contenedor con `cat /var/lib/parkagent/review/staging.key`. No copies la clave a Git, incidencias, chats ni registros. El contenedor local de Docker usa una clave independiente generada mediante `python -m services.delivery.credentials`.
 
 Para probar Docker localmente, desde la raíz usa estos comandos.
 
