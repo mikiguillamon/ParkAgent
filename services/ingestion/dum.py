@@ -10,7 +10,19 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
 
-from .fetch import API, CHECK, HOST, MIME, PIN, RAW, archive, digest, download, read_checked
+from .fetch import (
+    API,
+    CHECK,
+    HOST,
+    MIME,
+    PIN,
+    RAW,
+    archive,
+    check_terms,
+    digest,
+    download,
+    read_checked,
+)
 from .tables import group_by_id, index_unique, load_series
 
 FEEDS = {
@@ -25,9 +37,10 @@ def collect(key: str) -> dict:
     meta = json.loads(data)["result"]
     if meta["name"] != slug or meta["state"] != "active":
         raise ValueError(f"Ficha inesperada para {key}")
+    check_terms(meta, key)
     [resource] = [r for r in meta["resources"] if r["name"] == name and r["state"] == "active"]
     url = f"{HOST}/dataset/{UUID(meta['id'])}/resource/{UUID(resource['id'])}/download"
-    if resource["url"] != url:
+    if resource["url"] != url or resource.get("token_required") == "Yes":
         raise ValueError(f"URL inesperada en {key}")
     kind = name.split(".")[-1]
     content = download(url, kind)

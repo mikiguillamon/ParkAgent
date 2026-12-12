@@ -560,7 +560,8 @@ function areaFilter() {
 async function boot() {
   try {
     const [data, coverage] = await Promise.all([api('city'), api('coverage')]);
-    if (data.version !== coverage.version) throw Error('stale');
+    if (data.version !== coverage.version || data.parking_version !== coverage.parking_version)
+      throw Error('stale');
     atlas = new Atlas(
       el('atlas'),
       data,
@@ -612,7 +613,7 @@ document.addEventListener('visibilitychange', async () => {
   if (!document.hidden && atlas) {
     try {
       const coverage = await api('coverage');
-      if (coverage.version !== atlas.data.version) {
+      if (coverage.version !== atlas.data.version || coverage.parking_version !== atlas.data.parking_version) {
         tell(t('stale'), 0);
         return;
       }

@@ -1,4 +1,4 @@
-"""Loopback-only prototype. The operator owns the whole machine, including the simulator."""
+"""Shared request routes and the loopback-only Mac HTTP adapter."""
 
 import hashlib
 import json
@@ -15,8 +15,9 @@ from urllib.parse import parse_qs, urlsplit
 
 from services.app.planner import City, period, simulate
 from services.app.prices import manual_price
+from services.delivery.update import status
 from services.ingestion.fetch import ROOT
-from services.ingestion.parking import catalog
+from services.ingestion.parking import active_directory
 
 from .community import Community
 from .store import Ledger
@@ -74,7 +75,33 @@ def review_dir(version):
     return base
 
 
-class Handler(BaseHTTPRequestHandler):
+def load_city(server, ledger):
+    with server.city_lock:
+        version = ledger.latest()["version"]
+        parking = ledger.latest(True)
+        if (
+            not server.city
+            or server.city.version != version
+            or (parking and server.city.parking_version != parking["version"])
+        ):
+            candidate = City(ROOT / "Data/derived/BCN" / version[:12], active_directory(ledger))
+            if candidate.version != version or (
+                parking and parking["version"] != candidate.parking_version
+            ):
+                raise ValueError("stale")
+            server.city = candidate
+        return server.city
+
+
+def operations(ledger, server):
+    return {
+        **ledger.operations(),
+        "parking": load_city(server, ledger).map_data["parking_counts"],
+        "updates": status(server.database),
+    }
+
+
+class Routes:
     def log_message(self, *args):
         pass  # Don't log street searches or cookie values.
 
@@ -96,17 +123,18 @@ class Handler(BaseHTTPRequestHandler):
         if cookie:
             self.send_header(
                 "Set-Cookie",
-                f"participant={cookie}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000",
+                f"participant={cookie}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000"
+                + ("; Secure" if self.server.origin.startswith("https://") else ""),
             )
         self.end_headers()
         self.wfile.write(data)
 
     def serve(self, posting):
-        host = f"127.0.0.1:{self.server.server_port}"
+        host = urlsplit(self.server.origin).netloc
         if self.headers.get("Host") != host or (
-            posting and self.headers.get("Origin") != "http://" + host
+            posting and self.headers.get("Origin") != self.server.origin
         ):
-            return self.reply(403, {"error": "Solo acceso local"})
+            return self.reply(403, {"error": "Origen no autorizado"})
         url = urlsplit(self.path)
         path = url.path
         if not posting and path == "/favicon.ico":
@@ -164,11 +192,7 @@ class Handler(BaseHTTPRequestHandler):
             if (not posting and path == "/api/city") or (
                 posting and path in ("/api/stay", "/api/preview", "/api/compare", "/api/option")
             ):
-                with self.server.city_lock:
-                    version = ledger.latest()["version"]
-                    if not self.server.city or self.server.city.version != version:
-                        self.server.city = City(ROOT / "Data/derived/BCN" / version[:12])
-                    city = self.server.city
+                city = load_city(self.server, ledger)
                 if not posting:
                     return self.reply(200, city.compressed, compressed=True)
                 if path in ("/api/compare", "/api/option"):
@@ -180,13 +204,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, simulate(body))
             if not posting and path == "/api/coverage":
                 return self.reply(
-                    200, {"paused": ledger.paused(), "version": ledger.latest()["version"]}
+                    200,
+                    {
+                        "paused": ledger.paused(),
+                        "version": ledger.latest()["version"],
+                        "parking_version": ledger.latest(True)["version"]
+                        if ledger.latest(True)
+                        else None,
+                    },
                 )
             if not posting and path == "/api/operations":
-                return self.reply(200, {**ledger.operations(), "parking": catalog()[1]["metrics"]})
+                return self.reply(200, operations(ledger, self.server))
             if posting and path == "/api/area":
                 ledger.set_area(body["area"], body["enabled"], body["reason"])
-                return self.reply(200, {**ledger.operations(), "parking": catalog()[1]["metrics"]})
+                return self.reply(200, operations(ledger, self.server))
             if not posting:
                 if path in ("/mapa.html", "/discrepancias.html"):
                     file = review_dir(ledger.latest()["version"]) / path[1:]
@@ -229,8 +260,13 @@ class Handler(BaseHTTPRequestHandler):
     do_POST = do_GET
 
 
+class Handler(Routes, BaseHTTPRequestHandler):
+    pass
+
+
 def make_server(database, port, community_only=False, simulation=False):
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.origin = f"http://127.0.0.1:{server.server_port}"
     server.database = database
     server.community_only = community_only
     server.simulation = simulation

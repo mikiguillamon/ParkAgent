@@ -42,7 +42,7 @@ def main():
     with closing(Ledger(args.db)) as ledger:
         if args.command == "sync" or args.base or not ledger.latest():
             ledger.sync(args.base or ROOT / "Data/derived/BCN" / version()[:12])
-        if args.command in ("serve", "demo", "sync"):
+        if args.command in ("serve", "demo", "sync") and not ledger.latest(True):
             ledger.sync_parking(catalog()[1])
         queue = ledger.queue()
         print(

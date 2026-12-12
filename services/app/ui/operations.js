@@ -15,7 +15,34 @@ function state() {
   el('submit').textContent = enabling ? 'Reactivar barrio' : 'Suspender barrio';
   el('submit').disabled = true;
 }
+function health(job) {
+  const box = el('health');
+  box.replaceChildren();
+  const states = {
+    pending: 'Aún no se ha ejecutado la actualización en esta base.',
+    running: 'Comprobación en curso',
+    activated: 'Nuevo inventario activo',
+    unchanged: 'Sin cambios en los datos',
+    failed: 'Actualización fallida. Comprueba el último corte activo.',
+  };
+  add(box, 'strong', states[job.status] || job.status);
+  if (!job.started) return;
+  add(box, 'p', 'Último intento · ' + stamp(job.started) + (job.weekly ? ' · Completo' : ' · Diario'));
+  if (job.error) add(box, 'p', job.stage + ' · ' + job.error, 'note');
+  for (const [label, field, hours] of [
+    ['DUM, zonas y obras', 'success', 36],
+    ['Tramos, señales, reservas y parkings', 'weekly_ok', 192],
+  ]) {
+    const at = job[field];
+    const delayed = !at || Date.now() - Date.parse(at) > hours * 3600000;
+    add(box, 'p', label + ' · ' + (at ? stamp(at) : 'Sin verificar') + (delayed ? ' · Pendiente' : ''), delayed ? 'note' : '');
+  }
+  if (job.intersections != null)
+    add(box, 'p', job.intersections + ' cruces con obras en revisión. El cruce no confirma una prohibición.');
+}
+
 function render(data) {
+  health(data.updates);
   const area = el('area'),
     before = area.value;
   current = data;

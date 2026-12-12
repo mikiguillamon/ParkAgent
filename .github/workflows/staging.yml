@@ -1,0 +1,70 @@
+name: ParkAgent
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Comprobar el contenido de la copia pública
+        run: |
+          test -z "$(git ls-files 'Data/private/*' 'Data/raw/*' 'Data/review/*' 'Data/field/*' 'Data/updates/*' '*.sqlite3*' '*.bundle' '*/operadores.json' '*/area.json' '.env')"
+          python -m pip install uv==0.12.0
+          uv sync --locked
+          .venv/bin/python -m services.delivery.seed
+      - name: Pruebas portátiles y estilo
+        run: |
+          .venv/bin/ruff check services tests
+          .venv/bin/ruff format --check services tests
+          .venv/bin/python -m tests.verify
+          node --test tests/locations.test.mjs
+      - name: Recorrido de navegador con tarifas ficticias
+        run: |
+          .venv/bin/python -m tests.simulation &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl -fsS --retry-connrefused --retry 8 http://127.0.0.1:8772/ -o /dev/null
+          npm install --prefix "$RUNNER_TEMP/browser" @playwright/cli@0.1.26
+          pw="$RUNNER_TEMP/browser/node_modules/.bin/playwright-cli"
+          "$pw" open http://127.0.0.1:8772/ --browser chrome
+          "$pw" run-code --filename=tests/web.playwright.js | tee "$RUNNER_TEMP/recorrido"
+          "$pw" close
+          grep -q '^"OK · ES + CA' "$RUNNER_TEMP/recorrido"
+      - name: Docker privado y persistencia
+        run: |
+          .venv/bin/python -m services.delivery.credentials
+          docker compose --env-file Data/private/staging.env up --build --wait --wait-timeout 90
+          .venv/bin/python -m services.delivery.check
+          docker compose --env-file Data/private/staging.env up --force-recreate --wait --wait-timeout 90
+          .venv/bin/python -m services.delivery.check
+          docker compose --env-file Data/private/staging.env down
+  promote:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    concurrency: parkagent-staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Avanzar staging solo con el último commit validado de main
+        run: |
+          git fetch origin main
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git push origin "$GITHUB_SHA:refs/heads/staging"

@@ -105,6 +105,11 @@ def archive(body: bytes) -> str:
     return sha
 
 
+def check_terms(meta: dict, key: str) -> None:
+    if meta.get("license_id") != "CC-BY-4.0" or meta.get("token_required") == "Yes":
+        raise ValueError(f"Revisar acceso y licencia para {key}")
+
+
 def discover() -> dict:
     catalog = json.loads(CATALOG.read_bytes())
     records = {r["id"]: r for r in catalog["records"]}
@@ -120,6 +125,7 @@ def discover() -> dict:
         meta = json.loads(data)["result"]
         if meta["name"] != slug or meta["state"] != "active":
             raise ValueError(f"Ficha inesperada para {key}")
+        check_terms(meta, key)
         sources[key] = {
             "dataset_id": meta["id"],
             "source_url": HOST + "/dataset/" + slug,
@@ -161,7 +167,7 @@ def discover() -> dict:
                 continue
             dataset = UUID(sources[key]["dataset_id"])
             url = f"{HOST}/dataset/{dataset}/resource/{UUID(r['id'])}/download"
-            if r["url"] != url:
+            if r["url"] != url or r.get("token_required") == "Yes":
                 raise ValueError(f"URL no reconocida para {r['name']}")
             kind = r["name"].rsplit(".", 1)[1].lower()
             print(key, r["name"], file=sys.stderr, flush=True)

@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 import shapely as geo
 
 from services.ingestion.fetch import PIN, read_checked
-from services.ingestion.parking import catalog
+from services.ingestion.parking import CUT, catalog
 from services.review.community import Community
 from services.review.schedules import parse
 from services.rules.demo import synthetic
@@ -130,7 +130,7 @@ def pack(data):
 
 
 class City:
-    def __init__(self, base):
+    def __init__(self, base, parking_dir=CUT):
         trace = json.loads((base / "discrepancias.json").read_bytes())
         layer = json.loads((base / "tramos.geojson").read_bytes())
         self.version = trace["version"]
@@ -173,7 +173,7 @@ class City:
                     "work": "work_intersection" in evidence.get("flags", []),
                 }
             )
-        self.parks, parking, meta_parks = catalog()
+        self.parks, parking, meta_parks = catalog(parking_dir)
         self.parking_version = parking["version"]
         self.map_data = {
             "areas": neighborhoods(),

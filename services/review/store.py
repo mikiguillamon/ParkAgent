@@ -134,13 +134,27 @@ class Ledger:
         )
         self._event(key, actor, action, reason, version)
 
-    def sync(self, base):
+    def sync(self, base, *, paired_parking=None):
         trace, locations, dates, checksum = snapshot(base)
         if any(s.startswith("P-") for s in locations) or trace["version"].startswith("P-"):
             raise ValueError("Espacio de identificadores reservado")
-        self._sync(trace, locations, dates, checksum, False)
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            self._sync(trace, locations, dates, checksum, False)
+            if paired_parking is not None:
+                self._parking(paired_parking)
+                if (
+                    self.latest(True)["version"] != paired_parking["version"]
+                    or self.latest()["version"] != trace["version"]
+                ):
+                    raise ValueError("No se puede reactivar un corte anterior")
 
     def sync_parking(self, trace):
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            self._parking(trace)
+
+    def _parking(self, trace):
         if (
             not trace["version"].startswith("P-")
             or not trace["locations"]
@@ -156,63 +170,61 @@ class Ledger:
 
     def _sync(self, trace, locations, dates, checksum, parking):
         version = trace["version"]
-        with self.db:
-            self.db.execute("BEGIN IMMEDIATE")
-            known = self.db.execute(
-                "SELECT digest FROM snapshots WHERE version=?", (version,)
-            ).fetchone()
-            if known:
-                if known["digest"] != checksum:
-                    raise ValueError("El contenido de esta versión ha cambiado")
-                return
-            last = self.latest(parking)
-            if last and (dates[0] < last["observed"] or dates[1] <= last["retrieved"]):
-                raise ValueError("El corte es anterior al último importado")
-            self.db.execute(
-                "INSERT INTO snapshots VALUES (?,?,?,?,?,?)",
-                (version, *dates, self.now(), encode(trace["sources"]), checksum),
-            )
-            self.db.execute("DELETE FROM segments WHERE (segment LIKE 'P-%')=?", (parking,))
-            self.db.executemany(
-                "INSERT INTO segments VALUES (?,?,?,?)", ((k, *v) for k, v in locations.items())
-            )
-            for report in self.db.execute(
-                "SELECT * FROM cases WHERE category LIKE 'report:%' AND (segment LIKE 'P-%')=?",
-                (parking,),
-            ).fetchall():
-                loc = locations.get(report["segment"])
-                if not loc and report["present"]:
-                    self.db.execute("UPDATE cases SET present=0 WHERE id=?", (report["id"],))
-                    self._transition(
-                        report["id"], "checking", "import", "absent", restart=True, version=version
-                    )
-                elif loc and (
-                    not report["present"]
-                    or loc != (report["address"], report["area"], report["fingerprint"])
-                ):
-                    self.db.execute(
-                        "UPDATE cases SET address=?,area=?,fingerprint=?,present=1 WHERE id=?",
-                        (*loc, report["id"]),
-                    )
-                    self._transition(
-                        report["id"], "checking", "import", "changed", restart=True, version=version
-                    )
-            seen = set()
-            for seg, items in trace["cases"].items():
-                loc = locations.get(seg, (None, None, None))
-                for issue in items:
-                    key = f"BCN:{seg}:{issue['issue']}"
-                    seen.add(key)
-                    self._observe(key, seg, issue, loc, trace)
-            active = self.db.execute(
-                "SELECT id FROM cases WHERE present=1 AND category NOT LIKE 'report:%' AND (segment LIKE 'P-%')=?",
-                (parking,),
-            ).fetchall()
-            for row in active:
-                key = row["id"]
-                if key not in seen:
-                    self.db.execute("UPDATE cases SET present=0 WHERE id=?", (key,))
-                    self._transition(key, "checking", "import", "absent", version=version)
+        known = self.db.execute(
+            "SELECT digest FROM snapshots WHERE version=?", (version,)
+        ).fetchone()
+        if known:
+            if known["digest"] != checksum:
+                raise ValueError("El contenido de esta versión ha cambiado")
+            return
+        last = self.latest(parking)
+        if last and (dates[0] < last["observed"] or dates[1] <= last["retrieved"]):
+            raise ValueError("El corte es anterior al último importado")
+        self.db.execute(
+            "INSERT INTO snapshots VALUES (?,?,?,?,?,?)",
+            (version, *dates, self.now(), encode(trace["sources"]), checksum),
+        )
+        self.db.execute("DELETE FROM segments WHERE (segment LIKE 'P-%')=?", (parking,))
+        self.db.executemany(
+            "INSERT INTO segments VALUES (?,?,?,?)", ((k, *v) for k, v in locations.items())
+        )
+        for report in self.db.execute(
+            "SELECT * FROM cases WHERE category LIKE 'report:%' AND (segment LIKE 'P-%')=?",
+            (parking,),
+        ).fetchall():
+            loc = locations.get(report["segment"])
+            if not loc and report["present"]:
+                self.db.execute("UPDATE cases SET present=0 WHERE id=?", (report["id"],))
+                self._transition(
+                    report["id"], "checking", "import", "absent", restart=True, version=version
+                )
+            elif loc and (
+                not report["present"]
+                or loc != (report["address"], report["area"], report["fingerprint"])
+            ):
+                self.db.execute(
+                    "UPDATE cases SET address=?,area=?,fingerprint=?,present=1 WHERE id=?",
+                    (*loc, report["id"]),
+                )
+                self._transition(
+                    report["id"], "checking", "import", "changed", restart=True, version=version
+                )
+        seen = set()
+        for seg, items in trace["cases"].items():
+            loc = locations.get(seg, (None, None, None))
+            for issue in items:
+                key = f"BCN:{seg}:{issue['issue']}"
+                seen.add(key)
+                self._observe(key, seg, issue, loc, trace)
+        active = self.db.execute(
+            "SELECT id FROM cases WHERE present=1 AND category NOT LIKE 'report:%' AND (segment LIKE 'P-%')=?",
+            (parking,),
+        ).fetchall()
+        for row in active:
+            key = row["id"]
+            if key not in seen:
+                self.db.execute("UPDATE cases SET present=0 WHERE id=?", (key,))
+                self._transition(key, "checking", "import", "absent", version=version)
 
     def _observe(self, key, seg, issue, loc, trace):
         version = trace["version"]

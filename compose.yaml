@@ -1,0 +1,19 @@
+services:
+  staging:
+    build: .
+    image: parkagent:staging
+    ports:
+      - "127.0.0.1:8787:8080"
+    environment:
+      PARKAGENT_ORIGIN: http://127.0.0.1:8787
+      PARKAGENT_ADMIN_SHA256: ${PARKAGENT_ADMIN_SHA256:?Ejecuta python -m services.delivery.credentials}
+    volumes:
+      - parkagent-data:/var/lib/parkagent
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp:size=160m,mode=1777
+volumes:
+  parkagent-data:

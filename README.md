@@ -4,6 +4,18 @@ Asistente local de aparcamiento en Barcelona para visitantes y profesionales de 
 
 **Datos de la copia pública.** El inventario municipal se distribuye con atribución. Los ficheros opcionales de tarifas y accesos de operadores permanecen en el Mac, excluidos de Git y de Docker. En una instalación sin esos ficheros hay 70 centros con indicios de rotación y se puede introducir la tarifa del cartel en la calculadora. Los ejemplos y cifras de la segunda entrega corresponden al equipo local.
 
+## Arranque desde una copia limpia
+
+Con Python 3.14 y uv instalados, desde la raíz del proyecto ejecuta lo siguiente.
+
+```sh
+uv sync --locked
+.venv/bin/python -m services.delivery.seed
+.venv/bin/python -m services.review demo
+```
+
+Abre la [simulación local](http://127.0.0.1:8765/). El [paquete de Barcelona](deploy/README.md) permite arrancar sin descargar los originales históricos. Para verificar una instalación limpia, ejecuta `.venv/bin/python -m tests.verify` y `node --test tests/locations.test.mjs`. En el Mac con los originales usa `.venv/bin/python -m tests.verify --full` para exigir todas las comprobaciones.
+
 ## Abrir la web
 
 En este Mac, con los datos preparados, abre [ParkAgent.command](ParkAgent.command) con doble clic. Se inicia el servidor local y se abre el navegador. Si el servicio está en marcha, ve directamente al [mapa y buscador](http://127.0.0.1:8767/). Para arrancar desde la terminal sin abrir el navegador, usa el siguiente comando en la raíz.

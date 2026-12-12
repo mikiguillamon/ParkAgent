@@ -146,13 +146,14 @@ def export_free(items, target):
     (target / "libre-por-verificar.geojson").write_text(json.dumps(layer, ensure_ascii=False))
 
 
-def run(manifest: Path, when: date, base: Path, output: Path):
+def run(manifest: Path, when: date, base: Path, output: Path, *, area_manifest=PIN, contrast=CHECK):
     body = manifest.read_bytes()
     files = json.loads(body)["files"]
     area = json.loads((base / "tramos.geojson").read_bytes())
     summary = json.loads((base / "metricas.json").read_bytes())
     trace = json.loads((base / "discrepancias.json").read_bytes())
-    if any(item["version"] != version() for item in (area, summary, trace)):
+    revision = version(area_manifest, contrast)
+    if any(item["version"] != revision for item in (area, summary, trace)):
         raise ValueError("La capa AREA no corresponde al corte de referencia")
     registry = trace["sources"]
     for key, entry in files.items():
@@ -178,7 +179,7 @@ def run(manifest: Path, when: date, base: Path, output: Path):
     evidence, counts = cross(features, layers, selected)
     report = {
         "as_of": when.isoformat(),
-        "base": version(),
+        "base": revision,
         "manifest_sha256": digest(body),
         "status": "observations_only",
         "radii_m": RADII,
@@ -204,7 +205,7 @@ def run(manifest: Path, when: date, base: Path, output: Path):
         )
     )
     export_free(lines, output)
-    comparison = json.loads(CHECK.read_bytes())["comparison"]
+    comparison = json.loads(contrast.read_bytes())["comparison"]
     queue = []
     related = {}
     sources = ("B02", "B08", "B07")
@@ -274,7 +275,7 @@ def run(manifest: Path, when: date, base: Path, output: Path):
         queue,
     )
     districts = next(
-        r for r in json.loads(PIN.read_bytes())["files"] if r["source_id"] == "BCN-BAR"
+        r for r in json.loads(area_manifest.read_bytes())["files"] if r["source_id"] == "BCN-BAR"
     )
     write_map(
         output,

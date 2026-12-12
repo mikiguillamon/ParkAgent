@@ -1,0 +1,7 @@
+# Arranque de Barcelona
+
+El archivo `bcn.zip` es un extracto preparado el 12 de diciembre de 2026 a partir de datos abiertos del **Ajuntament de Barcelona · Open Data BCN**, atribuidos bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Incluye el [callejero](../docs/auditoria/callejero.json), barrios y productos derivados de los [tramos, horarios y tarifas municipales](../docs/auditoria/fuentes.json), el [contraste DUM](../docs/auditoria/dum.json) y los [inventarios de vía pública](../docs/auditoria/via-publica.json). Cada manifiesto identifica organismos, recursos, URL y fechas. El [inventario de aparcamientos](../docs/auditoria/parkings/2026-12-12/b11.json) se carga por separado.
+
+ParkAgent normalizó y cruzó las observaciones, calculó discrepancias y generó el mapa y el comparador. El paquete omite todas las aportaciones de usuarios, visitas, bases de revisión y ficheros privados de operadores. No acredita permiso de estacionamiento ni supone respaldo municipal.
+
+Ejecutar `python -m services.delivery.seed` instala los nueve miembros autorizados después de comprobar el archivo y cada huella en `bcn.json`. Si un fichero existente difiere, se conserva y se detiene la instalación. Solo para regenerar el paquete desde el corte original completo se usa `--pack`. Antes de distribuir otra versión, verificar la licencia de cada fuente, el contenido de cada miembro y la ausencia de información privada.
