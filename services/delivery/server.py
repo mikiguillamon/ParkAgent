@@ -1,4 +1,4 @@
-"""Isolated WSGI applications for authenticated staging and the public planner."""
+"""Isolated WSGI applications for staging and the public planner."""
 
 import base64
 import hashlib
@@ -47,9 +47,10 @@ PUBLIC_ROUTES = {
 class Request(Routes):
     """Adapt the existing routing and response policy to a WSGI request."""
 
-    def __init__(self, app, env, origin):
+    def __init__(self, app, env, origin, *, read_only):
         self.server = app
         self.request_origin = origin
+        self.read_only = read_only
         self.path = env["PATH_INFO"] + "?" + env.get("QUERY_STRING", "")
         self.command = env["REQUEST_METHOD"]
         self.headers = Message()
@@ -74,6 +75,7 @@ class Application:
     distributed = True
     community_only = False
     public_site = False
+    preview_origin = None
     simulation = False
 
     def __init__(self, database, origin):
@@ -107,7 +109,9 @@ class Application:
         origin = self.origins.get(env.get("HTTP_HOST"))
         if not origin:
             return answer(403)
-        if self.public_site:
+        # Select the policy per request. A cached Basic header cannot open the desk on HTTPS.
+        read_only = self.public_site or origin == self.preview_origin
+        if read_only:
             if env["PATH_INFO"] not in PUBLIC_ROUTES[env["REQUEST_METHOD"]]:
                 return answer(404)
         elif not self.authenticated(env.get("HTTP_AUTHORIZATION", "")):
@@ -116,7 +120,7 @@ class Application:
             sha = os.environ.get("SOURCE_COMMIT", "")
             return answer(200, sha.encode() if re.fullmatch("[0-9a-f]{40}", sha) else b"local")
         try:
-            request = Request(self, env, origin)
+            request = Request(self, env, origin, read_only=read_only)
             request.do_GET()
             start_response(
                 f"{request.status} {HTTPStatus(request.status).phrase}",
@@ -140,7 +144,7 @@ class Production(Application):
 class Staging(Application):
     simulation = True
 
-    def __init__(self, database, origin, checksum):
+    def __init__(self, database, origin, checksum, *, public_preview=False):
         super().__init__(database, origin)
         self.checksum = checksum
         if not re.fullmatch(r"[a-f0-9]{64}", checksum):
@@ -155,6 +159,10 @@ class Staging(Application):
         # A domain does not disable the existing authenticated SSH tunnel.
         if origin.startswith("https://"):
             self.origins["127.0.0.1:8787"] = "http://127.0.0.1:8787"
+            if public_preview:
+                self.preview_origin = origin
+        elif public_preview:
+            raise ValueError("La vista abierta de staging requiere HTTPS")
 
     def authenticated(self, header):
         scheme, _, token = header.partition(" ")
@@ -211,6 +219,7 @@ def application():
         database,
         os.environ.get("PARKAGENT_ORIGIN", "http://127.0.0.1:8787"),
         os.environ.get("PARKAGENT_ADMIN_SHA256") or admin_digest(database.parent / "staging.key"),
+        public_preview=os.environ.get("PARKAGENT_PUBLIC_STAGING") == "1",
     )
 
 

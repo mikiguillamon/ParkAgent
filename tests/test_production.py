@@ -108,7 +108,7 @@ class ProductionTests(unittest.TestCase):
         self.assertEqual(json.loads(answer)["cents"], 250)
         self.assertFalse(self.db.exists())
 
-    def test_staging_preview_still_requires_login_and_identifies_revision(self):
+    def test_staging_by_default_requires_login_and_identifies_revision(self):
         key = b"x" * 32
         self.app = Staging(self.db, self.origin, hashlib.sha256(key).hexdigest())
         self.request("/", 401, QUERY_STRING="vista=publica")
@@ -120,6 +120,53 @@ class ProductionTests(unittest.TestCase):
         self.assertIn(b"data-public", preview)
         self.assertNotIn(b"/revision", preview)
         self.assertIn(b"/revision", self.request("/", 200, HTTP_AUTHORIZATION=auth))
+
+    def test_public_staging_is_read_only_even_with_cached_credentials(self):
+        key = b"x" * 32
+        self.app = Staging(
+            self.db, self.origin, hashlib.sha256(key).hexdigest(), public_preview=True
+        )
+        auth = "Basic " + base64.b64encode(b"parkagent:" + key).decode()
+        for credentials in ("", auth):
+            for query in ("", "vista=publica", "vista=interna"):
+                page = self.request(
+                    "/", 200, HTTP_COOKIE="", QUERY_STRING=query, HTTP_AUTHORIZATION=credentials
+                )
+                self.assertIn(b"data-public", page)
+                self.assertIn(b"data-staging", page)
+                self.assertNotIn(b"/revision", page)
+                self.assertNotIn(b"data-simulation", page)
+                self.assertNotIn("WWW-Authenticate", self.response_headers)
+                self.assertNotIn("Set-Cookie", self.response_headers)
+                self.assertEqual(self.response_headers["X-Robots-Tag"], "noindex, nofollow")
+            for path in (
+                "/revision",
+                "/comunidad",
+                "/version",
+                "/operaciones",
+                "/api/queue",
+                "/api/operations",
+            ):
+                self.request(path, 404, HTTP_AUTHORIZATION=credentials)
+            for path in ("/api/report", "/api/decision", "/api/area", "/api/simulate"):
+                self.request(path, 404, {}, HTTP_AUTHORIZATION=credentials)
+        self.assertFalse(self.db.exists())
+        with patch("services.review.web.Ledger") as ledger:
+            ledger.return_value.latest.return_value = {"version": "simulation"}
+            ledger.return_value.paused.return_value = []
+            self.request("/api/coverage", 200)
+            ledger.assert_called_once_with(self.db, read_only=True)
+        tunnel = {"HTTP_HOST": "127.0.0.1:8787", "HTTP_ORIGIN": "http://127.0.0.1:8787"}
+        self.request("/", 401, **tunnel)
+        self.request("/revision", 401, **tunnel)
+        self.request("/revision", 200, **tunnel, HTTP_AUTHORIZATION=auth)
+        self.assertIn(b"/revision", self.request("/", 200, **tunnel, HTTP_AUTHORIZATION=auth))
+        self.request("/api/calculator", 403, {}, HTTP_ORIGIN=tunnel["HTTP_ORIGIN"])
+        self.request("/revision", 404)
+
+    def test_public_staging_cannot_be_enabled_on_the_tunnel(self):
+        with self.assertRaisesRegex(ValueError, "HTTPS"):
+            Staging(self.db, "http://127.0.0.1:8787", "a" * 64, public_preview=True)
 
     def test_https_staging_and_tunnel_keep_separate_origins(self):
         key = b"x" * 32

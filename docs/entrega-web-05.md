@@ -1,19 +1,19 @@
 # Barcelona · Coste de la estancia
 
-12 de diciembre de 2026 · [Acceso al staging privado](entrega-web-03.md#acceder-al-staging) · [Proceso de publicación manual](entrega-web-04.md)
+12 de diciembre de 2026 · [Acceso a staging](entrega-web-03.md#acceder-al-staging) · [Proceso de publicación manual](entrega-web-04.md)
 
 ## Pruebas que se pueden repetir
 
-En la [vista de prueba](https://park-stage.mikiguillamon.com/?vista=publica), elige Visitante, turismo C, 14/12/2026 a las 10:00 y 500 m. Al abrir un enlace de tramo, toca la hora para fijar la llegada y la salida.
+En la [vista de prueba](https://park-stage.mikiguillamon.com/), elige Visitante, turismo C, 14/12/2026 a las 10:00 y 500 m. Al abrir un enlace de tramo, toca la hora para fijar la llegada y la salida.
 
 | Destino o ficha | Qué comprobar |
 |---|---|
 | Ali Bei, 42 | La lista ordenada por precio distingue los totales orientativos de los importes pendientes. Compara 1 h y 2 h. |
-| [Tramo 19 · Ali Bei, 42](https://park-stage.mikiguillamon.com/?vista=publica&tramo=19) | Verde A. 3,75 € a las 11:00 y 7,50 € a las 12:00. El permiso sigue sin confirmar. |
-| [Tramo 7 · Roger de Flor, 79](https://park-stage.mikiguillamon.com/?vista=publica&tramo=7) | Azul A. 1,60 € a las 10:30 por redondeo y 3,25 € a las 11:00. A las 11:01 se supera el límite del cálculo. |
-| [Tramo 19050](https://park-stage.mikiguillamon.com/?vista=publica&tramo=19050) | El posible cambio de temporada impide dar un total. |
-| [Estació Barcelona Nord](https://park-stage.mikiguillamon.com/?vista=publica&tramo=P-93308083222) | Sin total automático. Introduce como ejemplo 1,50 € por 15 minutos. En 60 minutos da 6,00 €. El ejemplo es ficticio, privado y no cambia la ficha. |
-| [Pau Claris, 166](https://park-stage.mikiguillamon.com/?vista=publica&tramo=8999) | Sábado 12/12/2026 de 10:00 a 11:00. Comparar B02 y B08 con Visitante y Reparto. El desacuerdo sigue visible en la referencia. |
+| [Tramo 19 · Ali Bei, 42](https://park-stage.mikiguillamon.com/?tramo=19) | Verde A. 3,75 € a las 11:00 y 7,50 € a las 12:00. El permiso sigue sin confirmar. |
+| [Tramo 7 · Roger de Flor, 79](https://park-stage.mikiguillamon.com/?tramo=7) | Azul A. 1,60 € a las 10:30 por redondeo y 3,25 € a las 11:00. A las 11:01 se supera el límite del cálculo. |
+| [Tramo 19050](https://park-stage.mikiguillamon.com/?tramo=19050) | El posible cambio de temporada impide dar un total. |
+| [Estació Barcelona Nord](https://park-stage.mikiguillamon.com/?tramo=P-93308083222) | Sin total automático. Introduce como ejemplo 1,50 € por 15 minutos. En 60 minutos da 6,00 €. El ejemplo es ficticio, privado y no cambia la ficha. |
+| [Pau Claris, 166](https://park-stage.mikiguillamon.com/?tramo=8999) | Sábado 12/12/2026 de 10:00 a 11:00. Comparar B02 y B08 con Visitante y Reparto. El desacuerdo sigue visible en la referencia. |
 
 ## Cobertura reproducible
 
@@ -64,7 +64,7 @@ Las [revisiones](adr/0002-revision-continua.md) se añaden al incorporar un cort
 
 ## Verificación
 
-Desde la raíz, para medir también la versión anterior, pasar el mismo script por la entrada estándar de su imagen limpia. Cada ejecución necesita un volumen nuevo. La [comprobación de despliegue](../services/delivery/check.py) mide además el inventario activo por HTTP, con autenticación en staging.
+Desde la raíz, para medir también la versión anterior, pasar el mismo script por la entrada estándar de su imagen limpia. Cada ejecución necesita un volumen nuevo. La [comprobación de despliegue](../services/delivery/check.py) mide además el inventario activo por HTTP, sin credenciales en el dominio de staging y con autenticación en el panel interno.
 
 ```sh
 docker build -t parkagent:quinta05 .

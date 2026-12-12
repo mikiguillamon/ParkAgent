@@ -1,4 +1,4 @@
-# ParkAgent · Actualizaciones y entorno privado
+# ParkAgent · Actualizaciones y acceso a staging
 
 12 de diciembre de 2026 · Barcelona
 
@@ -9,9 +9,9 @@
 | Web del Mac | [Explorar](http://127.0.0.1:8767/) · [Cobertura](http://127.0.0.1:8767/operaciones) · [Revisión](http://127.0.0.1:8767/revision) | Base de trabajo local, actualizaciones municipales y complementos privados opcionales. |
 | Demostración | [Simulación](http://127.0.0.1:8765/) | Base independiente. Conserva los cambios de simulación. |
 | Pruebas de navegador | `python -m tests.simulation` en 127.0.0.1, puerto 8772 | Precios de ejemplo y base temporal. Se elimina al salir. |
-| Staging de Coolify | Solo por túnel SSH a la interfaz de bucle local del servidor | Datos municipales, autenticación y base de simulación persistente propia. Sin dominio público. |
+| Staging de Coolify | [Buscador sin contraseña](https://park-stage.mikiguillamon.com/) y panel interno por túnel SSH | Datos municipales y base de simulación persistente propia. |
 
-La aplicación conserva los perfiles, idiomas, navegación, calculadora del cartel y comunidad. En una instalación sin complementos privados se indica que falta la tarifa cuando los datos municipales no identifican un precio aplicable al vehículo y la estancia. No se garantiza plaza ni permiso. El staging se reserva para el equipo de confianza. Una credencial del equipo permite usar también la revisión interna.
+La aplicación conserva los perfiles, idiomas, navegación, calculadora del cartel y comunidad. En una instalación sin complementos privados se indica que falta la tarifa cuando los datos municipales no identifican un precio aplicable al vehículo y la estancia. No se garantiza plaza ni permiso. Solo el equipo tiene acceso a la revisión interna.
 
 ## Actualización automática
 
@@ -60,9 +60,11 @@ Para revertir una versión de código, usa un cambio de reversión en `main` y r
 
 ## Acceder al staging
 
-Accede al [buscador de prueba](https://park-stage.mikiguillamon.com/?vista=publica) o al [panel interno](https://park-stage.mikiguillamon.com/) por HTTPS. Cloudflare mantiene el proxy. Coolify reenvía al puerto 8080 de la aplicación de staging. El servidor exige autenticación en ambas vistas, en la API y en [la versión](https://park-stage.mikiguillamon.com/version). La comprobación de salud solo devuelve `ok` si la aplicación está preparada.
+El [buscador de prueba](https://park-stage.mikiguillamon.com/) funciona sin contraseña. El dominio HTTPS usa Cloudflare y permite las mismas consultas de solo lectura y cálculos que la web pública. Los enlaces antiguos con `?vista=publica` siguen funcionando. Se pide a los buscadores que no lo indexen.
 
-Como alternativa, abre un túnel desde un equipo con acceso SSH al servidor. Sustituye el destino de ejemplo por el usuario y el host de administración autorizados. Si tienes la copia de Docker local en marcha, detén primero ese servicio para liberar el puerto 8787.
+En Coolify, solo la aplicación de staging tiene `PARKAGENT_PUBLIC_STAGING=1` junto a `PARKAGENT_ORIGIN=https://park-stage.mikiguillamon.com`. Para volver a exigir credenciales también en el dominio, retira la primera variable y vuelve a desplegar staging.
+
+Para acceder a la revisión, comunidad, operaciones y [versión](http://127.0.0.1:8787/version), abre un túnel desde un equipo con acceso SSH al servidor. Sustituye el destino de ejemplo por el usuario y el host de administración autorizados. Si tienes la copia de Docker local en marcha, detén primero ese servicio para liberar el puerto 8787.
 
 ```sh
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8787:127.0.0.1:8787 usuario@servidor
@@ -70,7 +72,7 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8787:127.0.0.1:8787 usuario@serv
 
 Con el túnel abierto, visita [ParkAgent privado](http://127.0.0.1:8787/).
 
-En ambos accesos el usuario es `parkagent`. La clave se genera en el servidor. Se consulta exclusivamente en la terminal privada del contenedor con `cat /var/lib/parkagent/review/staging.key`. No copies la clave a Git, incidencias, chats ni registros. El contenedor local de Docker usa una clave independiente generada mediante `python -m services.delivery.credentials`.
+Para el panel interno el usuario es `parkagent`. La clave se genera en el servidor. Se consulta exclusivamente en la terminal privada del contenedor con `cat /var/lib/parkagent/review/staging.key`. No copies la clave a Git, incidencias, chats ni registros. El contenedor local de Docker usa una clave independiente generada mediante `python -m services.delivery.credentials`.
 
 Para probar Docker localmente, desde la raíz usa estos comandos.
 

@@ -4,7 +4,7 @@ Asistente de aparcamiento en Barcelona para visitantes y profesionales de repart
 
 ## Quinta entrega · Barcelona
 
-La [guía de tarifas y cobertura](docs/entrega-web-05.md) describe la versión de [staging privado](https://park-stage.mikiguillamon.com/?vista=publica). Prueba **Ali Bei, 42**, el 14/12/2026 de 10:00 a 11:00, Visitante C y 500 m. La copia distribuible calcula 141 totales de calle para una hora y 89 para dos. Abre «Cómo se ha calculado» para ver el distintivo, el redondeo y las fuentes. Se presupone una estancia ordinaria sin episodio de contaminación. Comprueba señal y parquímetro. El precio no acredita permiso ni disponibilidad.
+La [guía de tarifas y cobertura](docs/entrega-web-05.md) describe la versión de [staging sin contraseña](https://park-stage.mikiguillamon.com/). Prueba **Ali Bei, 42**, el 14/12/2026 de 10:00 a 11:00, Visitante C y 500 m. La copia distribuible calcula 141 totales de calle para una hora y 89 para dos. Abre «Cómo se ha calculado» para ver el distintivo, el redondeo y las fuentes. Se presupone una estancia ordinaria sin episodio de contaminación. Comprueba señal y parquímetro. El precio no acredita permiso ni disponibilidad.
 
 **Datos de la copia pública.** El inventario municipal se distribuye con atribución. La calle usa la ordenanza fiscal 3.12 y el calendario municipal. Los ficheros opcionales de tarifas y accesos de operadores permanecen en el Mac, excluidos de Git y de Docker. En una instalación sin esos ficheros hay 70 centros con indicios de rotación y se puede introducir la tarifa del cartel en la calculadora. Los ejemplos y cifras de la segunda entrega corresponden al equipo local.
 
@@ -14,7 +14,7 @@ La [guía de tarifas y cobertura](docs/entrega-web-05.md) describe la versión d
 
 Cada cambio validado de `main` pasa a `staging`. La publicación requiere seleccionar la revisión probada. El dominio ofrece el buscador y la calculadora. Comunidad, simulación y revisión se mantienen en los entornos internos.
 
-## Tercera entrega · Actualizaciones y staging privado
+## Tercera entrega · Actualizaciones y acceso interno
 
 [Guía de operación, acceso y recuperación](docs/entrega-web-03.md) · [Estado de las fuentes en el Mac](http://127.0.0.1:8767/operaciones) · [Pruebas y despliegue](.github/workflows/staging.yml)
 

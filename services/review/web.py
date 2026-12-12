@@ -107,6 +107,8 @@ def operations(ledger, server):
 
 
 class Routes:
+    read_only = False
+
     @property
     def origin(self):
         return getattr(self, "request_origin", self.server.origin)
@@ -159,9 +161,10 @@ class Routes:
         )
         if not public and self.server.community_only:
             return self.reply(403, {"error": "Solo comunidad"})
-        production = getattr(self.server, "public_site", False)
         cookie = (
-            None if production else SimpleCookie(self.headers.get("Cookie", "")).get("participant")
+            None
+            if self.read_only
+            else SimpleCookie(self.headers.get("Cookie", "")).get("participant")
         )
         identity = cookie.value if cookie and re.fullmatch("[a-f0-9]{64}", cookie.value) else None
         assets = ASSETS | INTERNAL
@@ -169,14 +172,14 @@ class Routes:
             asset = APP / PLANNER[path] if path in PLANNER else WEB / assets[path]
             token = (
                 secrets.token_hex(32)
-                if path in ("/comunidad", "/") and not identity and not production
+                if path in ("/comunidad", "/") and not identity and not self.read_only
                 else None
             )
             content = asset.read_bytes()
             if self.server.community_only and path == "/comunidad":
                 content = content.replace(b"<body ", b"<body data-community-only ")
             if path == "/" and (
-                production or parse_qs(url.query, max_num_fields=40).get("vista") == ["publica"]
+                self.read_only or parse_qs(url.query, max_num_fields=40).get("vista") == ["publica"]
             ):
                 content = re.sub(
                     rb"<!-- internal -->.*?<!-- /internal -->", b"", content, flags=re.DOTALL
@@ -184,7 +187,11 @@ class Routes:
                 content = content.replace(b"<body ", b"<body data-public ")
             elif self.server.simulation and asset.suffix == ".html":
                 content = content.replace(b"<body ", b"<body data-simulation ")
-            if path == "/" and not production and getattr(self.server, "distributed", False):
+            if (
+                path == "/"
+                and self.server.simulation
+                and getattr(self.server, "distributed", False)
+            ):
                 content = content.replace(b"<body ", b"<body data-staging ")
             return self.reply(200, content, TYPES[asset.suffix], token)
         query = parse_qs(url.query, max_num_fields=40)
@@ -212,7 +219,7 @@ class Routes:
         actor = hashlib.sha256(identity.encode()).hexdigest() if identity else None
         if posting and path == "/api/calculator":
             return self.reply(200, manual_price(body, *period(body)))
-        with closing(Ledger(self.server.database, read_only=production)) as ledger:
+        with closing(Ledger(self.server.database, read_only=self.read_only)) as ledger:
             if (not posting and path == "/api/city") or (
                 posting and path in ("/api/stay", "/api/preview", "/api/compare", "/api/option")
             ):

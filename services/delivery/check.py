@@ -5,6 +5,7 @@ import gzip
 import http.client
 import json
 import os
+from functools import partial
 from pathlib import Path
 
 from services.delivery.coverage import scopes
@@ -12,15 +13,17 @@ from services.ingestion.area import SOURCES
 from services.ingestion.fetch import version
 
 
-def check(host, port, origin, password=None):
+def check(host, port, origin, password=None, *, public_preview=False):
     production = password is None
+    anonymous = production or public_preview
+    internal_origin = "http://127.0.0.1:8787" if public_preview else origin
     if not production:
         token = base64.b64encode(("parkagent:" + password).encode()).decode()
 
-    def request(path, status=200, *, auth=True, body=None, override=None):
+    def request(path, status=200, *, auth=False, body=None, override=None, target=origin):
         headers = {
-            "Host": origin.split("://")[1],
-            "Origin": origin,
+            "Host": target.split("://")[1],
+            "Origin": target,
             "Content-Type": "application/json",
         }
         if auth and not production:
@@ -39,16 +42,21 @@ def check(host, port, origin, password=None):
             raw = resp.read()
             if resp.status != status:
                 raise RuntimeError(f"{path} · {resp.status} en vez de {status}")
-            if production and resp.getheader("Set-Cookie"):
-                raise RuntimeError("Cookie inesperada en producción")
+            if (
+                anonymous
+                and target == origin
+                and (resp.getheader("Set-Cookie") or resp.getheader("WWW-Authenticate"))
+            ):
+                raise RuntimeError("Credenciales inesperadas en el buscador público")
             return gzip.decompress(raw) if resp.getheader("Content-Encoding") == "gzip" else raw
         finally:
             conn.close()
 
-    request("/healthz", auth=False)
-    request("/", 403, override={"Host": "invalido.example"})
-    request("/api/compare", 403, body={}, override={"Origin": "https://invalido.example"})
-    if production:
+    planner = partial(request, auth=not anonymous)
+    request("/healthz")
+    planner("/", 403, override={"Host": "invalido.example"})
+    planner("/api/compare", 403, body={}, override={"Origin": "https://invalido.example"})
+    if anonymous:
         for path in (
             "/revision",
             "/operaciones",
@@ -58,12 +66,16 @@ def check(host, port, origin, password=None):
             "/version",
         ):
             request(path, 404)
-        if b"data-public" not in request("/"):
-            raise RuntimeError("No se encontró la interfaz pública")
+        request("/api/decision", 404, body={})
+        for path in ("/", "/?vista=publica"):
+            page = request(path)
+            if b"data-public" not in page or (b"data-staging" in page) != public_preview:
+                raise RuntimeError("No se encontró la interfaz pública esperada")
         for path in ("/app.js", "/text.js", "/common.js", "/api/coverage"):
             request(path)
         state = "production"
-    else:
+    if not production:
+        internal = partial(request, target=internal_origin, auth=True)
         for path in (
             "/",
             "/?vista=publica",
@@ -73,16 +85,18 @@ def check(host, port, origin, password=None):
             "/api/city",
             "/version",
         ):
-            request(path, 401, auth=False)
-        request("/api/decision", 401, auth=False, body={})
-        if b"data-staging" not in request("/"):
+            internal(path, 401, auth=False)
+        internal("/api/decision", 401, auth=False, body={})
+        if b"data-staging" not in internal("/"):
             raise RuntimeError("Falta la identificación de staging")
-        request("/revision")
-        preview = request("/?vista=publica")
+        internal("/revision")
+        preview = internal("/?vista=publica")
         if b"data-public" not in preview or b"data-staging" not in preview:
             raise RuntimeError("Falta la vista de prueba")
-        state = json.loads(request("/api/operations"))["updates"]["status"]
-    city = json.loads(request("/api/city"))
+        state = json.loads(internal("/api/operations"))["updates"]["status"]
+        if public_preview:
+            print("Buscador sin credenciales y panel privado verificados")
+    city = json.loads(planner("/api/city"))
     if city["parking_counts"]["prices"] or city["parking_counts"]["entries"]:
         raise RuntimeError("Observaciones locales inesperadas")
     local, all_ids, segments = scopes(city)
@@ -123,7 +137,7 @@ def check(host, port, origin, password=None):
         quotes = {}
         for i in range(0, len(selection), 180):
             batch = stay | {"ids": ",".join(selection[i : i + 180])}
-            quotes.update(json.loads(request("/api/compare", body=batch)))
+            quotes.update(json.loads(planner("/api/compare", body=batch)))
         if quotes.keys() != set(selection):
             raise RuntimeError("Comparación incompleta")
         counts = {}
@@ -150,7 +164,7 @@ def check(host, port, origin, password=None):
             raise RuntimeError("Sin estimaciones de referencia")
         print(scope, profile, car, hour, counts)
     saturday = params | {"ids": "8999", "start": "2026-12-12T10:00", "end": "2026-12-12T11:00"}
-    dum = json.loads(request("/api/compare", body=saturday)).get("8999")
+    dum = json.loads(planner("/api/compare", body=saturday)).get("8999")
     if pinned and (not dum or dum["cents"] is not None or dum["state"] != "conflict"):
         raise RuntimeError("Contraste de sábado inesperado")
     manual = {
@@ -161,17 +175,17 @@ def check(host, port, origin, password=None):
         "minimum": "0",
         "cap": "",
     }
-    if json.loads(request("/api/calculator", body=manual))["cents"] != 600:
+    if json.loads(planner("/api/calculator", body=manual))["cents"] != 600:
         raise RuntimeError("Calculadora del cartel")
-    street = json.loads(request("/api/stay", body=params | {"segment": ids[0]}))
-    garage = json.loads(request("/api/option", body=params | {"ids": ids[1]}))[ids[1]]
+    street = json.loads(planner("/api/stay", body=params | {"segment": ids[0]}))
+    garage = json.loads(planner("/api/option", body=params | {"ids": ids[1]}))[ids[1]]
     if (
         garage["park"]["operator"]
         or garage["park"]["entrances"]
         or garage["cents"] is not None
         or street["estimated_cost_cents"] is not None
         or street["status"] != "unknown"
-        or (production and (street["tasks"] or street["alerts"]))
+        or (anonymous and (street["tasks"] or street["alerts"]))
     ):
         raise RuntimeError("Datos inesperados en el detalle")
     print(
@@ -193,6 +207,7 @@ if __name__ == "__main__":
             8080,
             os.environ.get("PARKAGENT_ORIGIN", "http://127.0.0.1:8787"),
             internal.read_text().strip(),
+            public_preview=os.environ.get("PARKAGENT_PUBLIC_STAGING") == "1",
         )
     else:
         check(
