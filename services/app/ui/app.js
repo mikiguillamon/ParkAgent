@@ -388,12 +388,21 @@ function renderList() {
     const pair = add(box, 'div', '', 'comparePair');
     for (const s of best) {
       const b = btn(pair, '', () => detail(s), s.zone);
+      const ref = s.quote?.budget;
       add(b, 'small', (s.zone === 'P' ? t('P') : t('street')) + ' · ' + distance(s.distance));
-      add(b, 'strong', s.quote ? total(s.quote) : '…');
-      add(b, 'span', s.name);
-      if (s.quote && s.quote.cents == null) add(b, 'small', t(s.quote.reason));
+      if (ref && ref.kind !== 'city') {
+        add(b, 'strong', 'Ref. ' + budgetAmount(ref), 'budgetLabel');
+        add(b, 'span', s.name);
+        add(b, 'small', budgetTitle(ref), 'budgetLabel');
+      } else {
+        add(b, 'strong', s.quote ? total(s.quote) : '…');
+        add(b, 'span', s.name);
+        if (s.quote && s.quote.cents == null) add(b, 'small', t(s.quote.reason));
+      }
     }
   }
+  const city = usable.find((s) => s.quote?.budget?.kind === 'city');
+  if (city) budgetBlock(box, city.quote, true);
   const selectedIndex = usable.findIndex((s) => s.id === selected);
   const shown = usable.slice(0, Math.max(display, selectedIndex + 1));
   const discarded = matches.slice(usable.length);
@@ -427,6 +436,8 @@ function renderList() {
       reason,
       'preview' + (s.conflict || s.work || q?.alerts || group(s) === 2 ? ' difference' : ''),
     );
+    if (q?.budget && q.budget.kind !== 'city')
+      add(desc, 'small', budgetTitle(q.budget) + ' · ' + budgetAmount(q.budget), 'budgetLabel');
     const metrics = add(b, 'span', '', 'metrics');
     add(metrics, 'strong', q ? total(q) : '…', q?.cents == null ? 'muted' : '');
     add(metrics, 'small', distance(s.distance));
@@ -743,10 +754,111 @@ function drive(box, s, q) {
   if (select) select.onchange = choose;
   choose();
 }
+function budgetTitle(b) {
+  if (b.kind === 'city')
+    return (
+      tr('Parkings de Barcelona', 'Pàrquings de Barcelona') +
+      ' · ' +
+      atlas.data.budget_sources.city.reference
+    );
+  if (b.kind === 'ceiling')
+    return tr('Si se aplica el máximo de ', 'Si s’aplica el màxim de ') + b.group;
+  return tr('Si se aplica la ficha de ', 'Si s’aplica la fitxa de ') + b.year;
+}
+function budgetAmount(b) {
+  return b.kind === 'city' ? euro(b.low) + ' – ' + euro(b.high) : '≈ ' + euro(b.amount);
+}
+function budgetBlock(box, q, compact = false) {
+  const b = q.budget;
+  const sources = atlas.data.budget_sources;
+  const city = b.kind === 'city';
+  const ceiling = b.kind === 'ceiling';
+  const card = add(box, 'div', '', 'budget ' + b.kind);
+  const heading = budgetTitle(b);
+  const period = q.minutes + ' min';
+  const context = city
+    ? tr(
+        'Referencia general de 2024. El precio de cada parking puede quedar fuera de este intervalo.',
+        'Referència general de 2024. El preu de cada pàrquing pot quedar fora d’aquest interval.',
+      )
+    : ceiling
+      ? tr(
+          'Máximo publicado con IVA. Confirma en la entrada si se aplica aquí y cuánto cobran.',
+          'Màxim publicat amb IVA. Confirma a l’entrada si s’aplica aquí i quant cobren.',
+        )
+      : tr(
+          'La ficha recoge un precio por minuto. Falta confirmar el vehículo, la modalidad y la vigencia.',
+          'La fitxa recull un preu per minut. Cal confirmar el vehicle, la modalitat i la vigència.',
+        );
+  if (!compact) {
+    add(card, 'small', heading);
+    add(card, 'strong', budgetAmount(b) + ' · ' + period);
+    add(card, 'p', context);
+  }
+  const d = fold(
+    card,
+    compact
+      ? heading + ' · ' + tr('Referencia', 'Referència') + ' ' + period + ' · ' + budgetAmount(b)
+      : tr('Cálculo y fuente', 'Càlcul i font'),
+  );
+  if (compact) add(d, 'p', context);
+  if (city) {
+    const src = sources.city;
+    add(d, 'p', src.hour_cents.map(euro).join(' – ') + '/h × ' + period + ' ÷ 60');
+    add(
+      d,
+      'p',
+      tr(
+        'Proyección lineal de ParkAgent. Los precios por minuto pueden variar durante la estancia. Confirma la rotación y el cartel.',
+        'Projecció lineal de ParkAgent. Els preus per minut poden variar durant l’estada. Confirma la rotació i el cartell.',
+      ),
+    );
+    external(d, 'Ajuntament de Barcelona · ' + src.id, src.url);
+  } else {
+    add(d, 'p', period + ' × ' + b.minute_eur.replace('.', ',') + ' €/min ≈ ' + euro(b.amount));
+    add(
+      d,
+      'p',
+      tr(
+        'Precio constante, sin bonos ni topes diarios.',
+        'Preu constant, sense bons ni topalls diaris.',
+      ),
+    );
+    if (ceiling) {
+      const src = sources.ceiling;
+      external(d, 'Ajuntament de Barcelona · BOPB · ' + date(src.reference), src.url);
+      add(
+        d,
+        'small',
+        tr('Máximo desde ', 'Màxim des del ') + date(src.effective_at) + ' · ' + src.id,
+      );
+    }
+    external(
+      d,
+      'Open Data BCN · B11 · ' + q.park.id + (b.tag ? ' / ' + b.tag : ''),
+      atlas.data.parking_source.url,
+    );
+    add(
+      d,
+      'small',
+      tr('Ficha modificada el ', 'Fitxa modificada el ') + date(q.park.modified) + ' · CC BY 4.0',
+    );
+  }
+  add(d, 'small', tr('Fuentes revisadas el ', 'Fonts revisades el ') + date(sources.reviewed));
+  add(
+    d,
+    'small',
+    tr(
+      'Esta referencia queda fuera de la ordenación por precio.',
+      'Aquesta referència queda fora de l’ordenació per preu.',
+    ),
+  );
+}
 function priceBlock(box, s, q) {
   const header = add(box, 'div', '', 'quote');
   const left = add(header, 'span');
-  add(left, 'strong', total(q));
+  add(left, 'strong', q.budget ? tr('Tarifa por confirmar', 'Tarifa per confirmar') : total(q));
+  if (q.budget) header.classList.add('pendingQuote');
   add(left, 'small', t(q.reason));
   const right = add(header, 'span');
   add(right, 'strong', q.minutes + ' min');
@@ -758,6 +870,7 @@ function priceBlock(box, s, q) {
       t('straight'),
   );
   if (q.cents == null) {
+    if (q.budget) budgetBlock(box, q);
     if (q.reason === 'overLimit')
       add(
         box,
@@ -812,7 +925,7 @@ function priceBlock(box, s, q) {
         ),
         'hint',
       );
-    if (q.reason === 'unassignedRate' || q.reason === 'noRate')
+    if (!q.budget && (q.reason === 'unassignedRate' || q.reason === 'noRate'))
       add(
         box,
         'p',
@@ -974,6 +1087,13 @@ function garage(box, s, q) {
   ]);
   const d = fold(box, t('evidence'), !!p.conflicts.length);
   const meta = atlas.data.parking_source;
+  if (meta.schema === 2 && p.tags.includes(36800726) && Object.keys(p.rates).length)
+    internalLink(
+      d,
+      t('review'),
+      '/revision#' + encodeURIComponent('BCN:' + p.id + ':parking_profile'),
+      'caseLink',
+    );
   external(d, 'B11 · ' + t('municipal') + ' · ' + s.id, meta.url);
   add(d, 'small', meta.publisher + ' · CC BY 4.0');
   add(d, 'small', tr('Modificación de la ficha', 'Modificació de la fitxa') + ' · ' + date(p.modified));
@@ -1291,8 +1411,20 @@ el('sources').onclick = () => {
     [t('P'), counts.public],
     [t('rotation'), counts.rotation],
     [t('entrance'), counts.entries],
-    [tr('Parkings con tarifa', 'Pàrquings amb tarifa'), counts.prices],
+    [tr('Tarifas de operador', 'Tarifes d’operador'), counts.prices],
   ]);
+  const refs = atlas.data.budget_sources;
+  add(box, 'h2', tr('Presupuesto de parking', 'Pressupost de pàrquing'));
+  add(
+    box,
+    'p',
+    tr(
+      'ParkAgent calcula referencias para turismos hasta 4 h en un mismo día. Confirma la tarifa de rotación en el cartel. Las referencias quedan fuera de la ordenación por precio.',
+      'ParkAgent calcula referències per a turismes fins a 4 h en un mateix dia. Confirma la tarifa de rotació al cartell. Les referències queden fora de l’ordenació per preu.',
+    ),
+  );
+  external(box, 'Ajuntament de Barcelona · ' + refs.ceiling.id, refs.ceiling.url);
+  external(box, 'Ajuntament de Barcelona · ' + refs.city.id, refs.city.url);
   external(
     box,
     tr('Festivos 2026 y 2027', 'Festius 2026 i 2027'),

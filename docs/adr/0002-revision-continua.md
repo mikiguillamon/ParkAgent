@@ -49,6 +49,8 @@ Los plazos son hipótesis ajustables del piloto. Se procesan al consultar o modi
 
 Cada recinto usa `P-<register_id de B11>`. Por ejemplo, `BCN:P-92086029366:parking_height_cm` conserva las dos alturas de Francesc Cambó. El importador distingue acceso, ubicación, capacidad, altura, alcance del precio y redondeo. Conserva cada valor, campo, fuente y fecha de referencia en el expediente. La fecha de consulta del operador puede ser posterior a la modificación municipal sin acreditar vigencia.
 
+Desde la ampliación de la entrega 05, los nuevos cortes B11 con esquema 2 abren `parking_profile` si la ficha identifica turismos, rotación y un precio sin enlace entre ellos. Por ejemplo, `BCN:P-93245161339:parking_profile` compara las claves de vehículo y producto con los códigos e importes del mismo registro. Comparten fecha de modificación, sin precedencia entre valores. Los cortes anteriores siguen intactos. Una referencia de presupuesto permanece separada de la tarifa incluso después de archivar el expediente.
+
 `serve`, `sync` y `demo` incorporan el catálogo de aparcamientos en su propia base, con una versión y un ámbito de actualización independientes de los tramos. La renovación de un inventario no retira expedientes del otro. El cambio material mantiene el identificador y reabre la revisión. Los desacuerdos de origen se siguen mostrando aunque se archive la tarea.
 
 Comunidad permite avisos espontáneos y retirada para recintos. Se omite la acera y las preguntas de sábado se mantienen limitadas a DUM. Un aviso activo suspende la estimación del lugar afectado. El cálculo manual de un usuario nunca se incorpora como observación. Los avisos y el archivo de expedientes carecen de efectos aprobatorios.

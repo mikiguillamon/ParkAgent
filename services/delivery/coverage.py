@@ -62,6 +62,16 @@ def measure(city, ledger):
                     group = segments[uid]["zone"] if uid in segments else "P"
                     counts[group, "total" if q["cents"] is not None else q["reason"]] += 1
                 print(dict(sorted(counts.items())))
+                print(
+                    "Referencias sin total",
+                    dict(
+                        Counter(
+                            quotes[uid]["budget"]["kind"]
+                            for uid in selection
+                            if quotes[uid].get("budget")
+                        )
+                    ),
+                )
 
 
 if __name__ == "__main__":

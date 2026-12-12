@@ -1,5 +1,5 @@
 // Cache only a versioned shell. Queries, positions, reports and parking data always require the local server.
-const shell = 'parkagent-shell-v5';
+const shell = 'parkagent-shell-v6';
 const assets = [
   '/',
   '/icon.svg',
@@ -25,6 +25,7 @@ self.addEventListener('activate', (e) =>
     Promise.all([
       caches.delete('parkagent-shell-v1'),
       caches.delete('parkagent-shell-v2'),
+      caches.delete('parkagent-shell-v5'),
       self.clients.claim(),
     ]),
   ),

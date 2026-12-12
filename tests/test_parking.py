@@ -18,8 +18,9 @@ from services.app.prices import (
     street_price,
 )
 from services.app.streets import GRAPH
-from services.ingestion.fetch import ROOT, blob, version
-from services.ingestion.parking import CUT, catalog, extract
+from services.ingestion.fetch import ROOT, blob, read_checked, version
+from services.ingestion.parking import CUT, catalog, extract, normalize
+from services.ingestion.parking_refs import B11, ceiling_group
 from services.review.community import Community
 from services.review.store import Ledger
 from services.rules.model import Profile
@@ -185,6 +186,15 @@ class CatalogTests(SimulationCase):
         if not blob(self.meta["files"][1]["sha256"]).exists():
             self.skipTest("Falta el original B11 versionado")
         self.assertEqual(extract(CUT), (CUT / "inventario.json").read_bytes())
+        raw = self.meta["files"][1]
+        self.assertEqual(raw["sha256"], B11["sha256"])
+        rows = [normalize(row, ownership_tags=True) for row in json.loads(read_checked(raw))]
+        for key, ids in B11["reviewed_ids"].items():
+            # Reconstruct the classification crosswalk from the original, not the cached tags.
+            matches = sorted(row["id"] for row in rows if ceiling_group(row, "next") == key)
+            self.assertEqual(matches, ids)
+            for uid in ids:
+                self.assertEqual(self.parks[uid]["ceiling_group"], key)
 
     def test_operator_vehicle_product_and_distinct_hour_price(self):
         for key, price in ((CAMBO, 240), (NORD, 310)):

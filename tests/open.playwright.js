@@ -43,16 +43,25 @@ async (page) => {
   await ready();
   await has('.groupTitle', '141');
   await has('#scope', 'parquímetro');
-  await has('.comparePair .P', 'Sin total');
+  await has('.comparePair .P', 'ficha de 2024');
+  await has('.comparePair .P .budgetLabel', '3,06');
+  await has('#rows > .city', '3,50');
+  await has('#rows > .city', '4,10');
+  assert((await page.locator('#rows > .city').count()) === 1, 'duplicated city budget');
   await page.screenshot({ path: 'open-list.png' });
   await click('[data-duration="120"]');
   await ready();
   await has('.groupTitle', '89');
+  await has('#rows > .city', '8,20');
   await click('#vehicle');
   await click('label:has([value="delivery"]) span');
   await click('#profileForm .primary');
   await ready();
   assert((await page.locator('#rows .metrics strong:not(.muted)').count()) === 0, 'van with price');
+  assert(
+    (await page.locator('#rows .budget, #rows .budgetLabel').count()) === 0,
+    'van with reference',
+  );
   await click('#vehicle');
   await find('#deliveryCar').check();
   await click('#profileForm .primary');
@@ -65,23 +74,39 @@ async (page) => {
   await has('#panel', 'OF 3.12');
   await has('#panel', '0,75');
   await has('#panel', '02/02/2026');
-  const links = await page.locator('#panel .ratePublisher ~ a').evaluateAll((anchors) =>
-    anchors.map((a) => a.getBoundingClientRect()),
-  );
+  const links = await page
+    .locator('#panel .ratePublisher ~ a')
+    .evaluateAll((anchors) => anchors.map((a) => a.getBoundingClientRect()));
   assert(links.length === 2 && links[0].bottom <= links[1].top, 'sources run together');
   await page.screenshot({ path: 'open-detail.png' });
   await detail('7', '11:01');
   await has('.quote', 'Sin total');
   await has('#panel', '60 min');
   await detail('P-93308083222');
-  await has('.quote', 'Sin total');
+  await has('.quote', 'Tarifa por confirmar');
+  await has('#panel .ceiling', '4,01');
+  await has('#panel .ceiling', 'BSM');
+  await click('.ceiling summary');
+  await has('#panel .ceiling', '0,066776');
+  await has('#panel .ceiling', '01/09/2026');
+  await page.screenshot({ path: 'budget-ceiling.png' });
   await click('details:has(.calculator) summary');
   await find('input[name=amount]').fill('1,50');
   await find('input[name=fraction]').fill('15');
   await click('.calculator button');
   await visible('.calculator strong');
   await has('.calculator strong', '6,00');
-  await has('.quote', 'Sin total');
+  await has('.quote', 'Tarifa por confirmar');
+  await has('#panel .ceiling', '4,01');
+  await detail('P-93245161339', '12:00');
+  await has('#panel .record', '6,12');
+  await has('#panel .record', '2024');
+  await detail('P-99400388878');
+  await has('#panel .city', '4,10');
+  await has('#panel .city', '2024');
+  await click('#panel .city summary');
+  await has('#panel .city', 'Proyección lineal');
+  await page.screenshot({ path: 'budget-city.png' });
   await click('#explore');
   await ready();
   await click('#language');
@@ -102,6 +127,21 @@ async (page) => {
     'overflow',
   );
   await page.screenshot({ path: 'open-ca.png' });
+  await detail('P-93308083222');
+  await has('#panel .ceiling', 'màxim');
+  await has('#panel .ceiling', '4,01');
+  await page.screenshot({ path: 'budget-ca.png' });
+  await detail('P-99400388878', '12:00');
+  await has('#panel .city', '8,20');
+  await has('#panel .city', 'Referència general');
+  assert(
+    await page.evaluate(
+      () =>
+        document.getElementById('panel').scrollWidth <=
+        document.getElementById('panel').clientWidth + 1,
+    ),
+    'budget overflow',
+  );
   await detail('19050');
   await has('.quote', 'Sense total');
   await has('#panel', 'Sant Martí');

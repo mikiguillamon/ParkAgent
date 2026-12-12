@@ -12,7 +12,9 @@ En la [vista de prueba](https://park-stage.mikiguillamon.com/), elige Visitante,
 | [Tramo 19 · Ali Bei, 42](https://park-stage.mikiguillamon.com/?tramo=19) | Verde A. 3,75 € a las 11:00 y 7,50 € a las 12:00. El permiso sigue sin confirmar. |
 | [Tramo 7 · Roger de Flor, 79](https://park-stage.mikiguillamon.com/?tramo=7) | Azul A. 1,60 € a las 10:30 por redondeo y 3,25 € a las 11:00. A las 11:01 se supera el límite del cálculo. |
 | [Tramo 19050](https://park-stage.mikiguillamon.com/?tramo=19050) | El posible cambio de temporada impide dar un total. |
-| [Estació Barcelona Nord](https://park-stage.mikiguillamon.com/?tramo=P-93308083222) | Sin total automático. Introduce como ejemplo 1,50 € por 15 minutos. En 60 minutos da 6,00 €. El ejemplo es ficticio, privado y no cambia la ficha. |
+| [Estació Barcelona Nord](https://park-stage.mikiguillamon.com/?tramo=P-93308083222) | Si se aplica el máximo de BSM, 4,01 € por 60 min y 8,01 € por 120 min. Introducir como ejemplo 1,50 € por 15 minutos da 6,00 € en una hora. Ese ejemplo es ficticio, privado y no cambia la ficha. |
+| [SABA Lluís Companys](https://park-stage.mikiguillamon.com/?tramo=P-93245161339) | Si se aplicara el importe por minuto de la ficha modificada en 2024, 3,06 € por 60 min o 6,12 € por 120 min. |
+| [Caspe](https://park-stage.mikiguillamon.com/?tramo=P-99400388878) | Rotación pendiente de verificar. La única orientación es el intervalo histórico de Barcelona, de 3,50 a 4,10 € para 60 min. |
 | [Pau Claris, 166](https://park-stage.mikiguillamon.com/?tramo=8999) | Sábado 12/12/2026 de 10:00 a 11:00. Comparar B02 y B08 con Visitante y Reparto. El desacuerdo sigue visible en la referencia. |
 
 ## Cobertura reproducible
@@ -57,6 +59,29 @@ Se suma a la base 0 € para ECO, 0,75 € para C, 1 € para B o 1,25 € sin d
 Las [revisiones](adr/0002-revision-continua.md) se añaden al incorporar un corte nuevo, sin reescribir los históricos. El nombre de la calle solo selecciona casos para revisar. El aviso 41187 del 16/09/2026 anuncia cambios desde el 01/10/2026. Hay 15 candidatos en Icària y Salvador Espriu. El cálculo queda bloqueado incluso en cortes ya incorporados. Los casos generales de ECO comparan la exención del anexo A.2.1 con la mención únicamente de 0 en las explicaciones divulgativas. Una consulta más reciente no prueba una modificación. Ejemplos de claves estables son `BCN:19050:season_area` y `BCN:AREA-VM:episode_eco`.
 
 ## Rotación en parkings
+
+### Referencias para preparar un presupuesto
+
+La comparación con `d522b7a` usa las mismas imágenes aisladas, hora de llegada, vehículos y cortes descritos arriba. El total de parking sigue sin verificarse en los 478 recintos. El nuevo campo `budget` está separado de `cents`, la ordenación por precio, la elección del más barato y el registro de la estancia. El usuario puede sustituir la hipótesis por su propio cálculo con el cartel.
+
+| Tipo de información en Barcelona | Antes | 60 min | 120 min |
+|---|---:|---:|---:|
+| Escenario del máximo municipal con IVA | 0 | 33 | 33 |
+| Escenario con una cifra por minuto de B11 | 0 | 26 | 26 |
+| Solo contexto de ciudad | 0 | 416 | 415 |
+| Sin orientación automática | 478 | 3 | 4 |
+
+Hay **59 referencias individuales** entre los 70 recintos con indicio de rotación. A 500 m de Ali Bei, 42, son 2 de 15. Los otros 13 comparten la misma referencia de ciudad. En el conjunto de Barcelona, una alerta en dos fichas y una incidencia de ubicación dejan tres sin referencia. Para dos horas se añade una salida cerrada.
+
+1. **Máximos.** El [acuerdo municipal del 30 de julio de 2026](https://bop.diba.cat/anuncio/ver-pdf/3978932), CVE 202610129674, se publicó el 5 de agosto y se aplica desde el 1 de septiembre. Actualiza la revisión de marzo. [Artículo 13 del TRLPI](https://www.boe.es/buscar/act.php?id=BOE-A-1996-8930#a13). El escenario usa la columna con IVA del anexo I. Para BSM exige ID de recinto revisado y las clasificaciones 27793745 y 40196907 en B11. Para SABA Catedral exige también 27794734, ID 93245161954, nombre y dirección. La titularidad es un indicio. Falta confirmar gestión, aplicación al turismo y precio efectivo. ParkAgent deja de proyectar este acuerdo el 01/03/2027 por precaución hasta nueva revisión. Esa fecha es una decisión de mantenimiento.
+2. **Precio de ficha.** Si falta el escenario anterior, solo se admite una etiqueta B11 revisada con ID, unidad de un minuto e importe exactos. La fecha de modificación del registro debe estar entre 2024 y la fecha de consulta de la estancia. Es un filtro de antigüedad. La tarifa puede ser anterior y se desconoce el vehículo y el producto al que se aplica. Nunca se escoge entre dos precios sin perfil.
+3. **Ciudad.** El [informe técnico municipal para 2025, página 4](https://ajuntament.barcelona.cat/transparencia/sites/default/files/of_3.12_informe_tecnic_economic_ooff_3_12_2025-_130924.pdf#page=4) sitúa la mayoría de las tarifas horarias del sector en 2024 entre 3,50 y 4,10 €. Se reutilizan esas cifras con atribución según el [aviso municipal](https://www.barcelona.cat/ca/avis-legal). ParkAgent proyecta linealmente los dos extremos y redondea hacia fuera al céntimo. El informe advierte que puede haber tramos no lineales. Es un contexto de presupuesto histórico compartido. Se muestra una sola vez en la lista y puede consultarse en la ficha. No acredita rotación ni un precio mínimo o máximo del recinto.
+
+Se limita la proyección a turismos, de 1 a 240 minutos en el mismo día de Barcelona, para 2026 y 2027. Se evitan extrapolaciones a abonos, pernoctas y máximos diarios. Los cálculos individuales requieren rotación, llegada y salida cubiertas y redondean una vez al céntimo. Se omiten referencias ante avisos, alertas, conflictos, cierres o exceso de altura. La calculadora continúa disponible.
+
+El [extracto revisado](auditoria/parking-references.json) recoge ID, fuentes, fechas y huellas. El original B11 que dio lugar a la semilla permite reproducir las clasificaciones. Las nuevas descargas guardan los códigos de titularidad y pasan las dudas de perfil a la [revisión continua](adr/0002-revision-continua.md). Para actualizar, contrastar las publicaciones, revisar los ID, cambiar el extracto y su huella en [parking_refs.py](../services/ingestion/parking_refs.py) y ejecutar las comprobaciones.
+
+### Límites del inventario
 
 - El [catálogo B11](auditoria/parkings/2026-12-12/b11.json) utiliza CC BY 4.0. Entre los 555 registros hay 478 recintos de acceso público para turismo y 70 con indicios de rotación. El árbol de precios no vincula el importe a un vehículo y un producto por ID. No se selecciona una cifra por posición, cercanía o nombre. La referencia a un plan de visitantes del Tibidabo tampoco acredita la rotación ordinaria.
 - La [revisión municipal de marzo](https://bop.diba.cat/anuncio/ver-pdf/3900361) distingue IVA y publica máximos. Por ejemplo, la coincidencia con Catedral no prueba el cobro de la ficha B11 93245161954. Los [precios municipales generales](https://bop.diba.cat/anuncio/ver-pdf/3878477) tampoco permiten asignar una tarifa de rotación por centro. El [inventario de BSM](https://opendata-ajuntament.barcelona.cat/data/dataset/aparcaments-sota-superficie) declara CC BY 4.0 y exige token. Solo se revisaron sus metadatos abiertos.

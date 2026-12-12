@@ -1,0 +1,106 @@
+{
+  "reviewed": "2026-12-12",
+  "city": {
+    "id": "OF 3.12 · informe tècnic econòmic 2025 · p. 4",
+    "publisher": "Ajuntament de Barcelona",
+    "url": "https://ajuntament.barcelona.cat/transparencia/sites/default/files/of_3.12_informe_tecnic_economic_ooff_3_12_2025-_130924.pdf#page=4",
+    "sha256": "125e4bcba5000327067466a28a9fa66bce8005d50e5b43f2a14d0d3f7c73b370",
+    "retrieved_at": "2026-12-12T17:47:34Z",
+    "terms": "https://www.barcelona.cat/ca/avis-legal",
+    "reference": 2024,
+    "reference_kind": "Año de las tarifas horarias observadas en Barcelona. El propio informe advierte de posibles tramos no lineales.",
+    "effective_at": null,
+    "hour_cents": [
+      350,
+      410
+    ]
+  },
+  "limit": {
+    "id": "CVE 202610129674 · GMIO2026000222 · Annex I",
+    "publisher": "Ajuntament de Barcelona",
+    "url": "https://bop.diba.cat/anuncio/ver-pdf/3978932",
+    "sha256": "f97f75e30c1e78c00bdd7fcf50113bb62e3cbe3b1c9d7b2d5138f8414788ae5d",
+    "retrieved_at": "2026-12-12T17:50:37Z",
+    "terms": "https://www.boe.es/buscar/act.php?id=BOE-A-1996-8930#a13",
+    "approved": "2026-07-30",
+    "reference": "2026-08-05",
+    "reference_kind": "Publicación del acuerdo de máximos en el BOPB. No acredita cobro ni vigencia individual.",
+    "effective_at": "2026-09-01",
+    "review_before": "2027-03-01",
+    "minute_eur_vat": {
+      "BSM": "0.066776",
+      "SABA Catedral": "0.066815"
+    }
+  },
+  "b11": {
+    "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/aparcaments-bcn",
+    "terms": "https://creativecommons.org/licenses/by/4.0/",
+    "sha256": "2d68f08175f1062c7228af73b627db0bfe67497feb49c316c1e996ed795cd838",
+    "retrieved_at": "2026-12-12T15:25:53.751750+00:00",
+    "classifications": {
+      "BSM": [
+        27793745,
+        40196907
+      ],
+      "SABA Catedral": [
+        27794734
+      ]
+    },
+    "reviewed_ids": {
+      "BSM": [
+        "P-1185155556",
+        "P-2059101256",
+        "P-92086026151",
+        "P-92086026152",
+        "P-92086026153",
+        "P-92086026155",
+        "P-92086038544",
+        "P-92178122019",
+        "P-92351095954",
+        "P-92352141944",
+        "P-93173100908",
+        "P-93308083222",
+        "P-94279114400",
+        "P-95075101412",
+        "P-95075101607",
+        "P-97296093446",
+        "P-98096134801",
+        "P-99159121430",
+        "P-99329113709",
+        "P-99400032112",
+        "P-99400109894",
+        "P-99400147898",
+        "P-99400157871",
+        "P-99400176822",
+        "P-99400180604",
+        "P-99400191730",
+        "P-99400236540",
+        "P-99400263228",
+        "P-99400264195",
+        "P-99400274487",
+        "P-99400310380",
+        "P-99400335491",
+        "P-99400335495"
+      ],
+      "SABA Catedral": [
+        "P-93245161954"
+      ]
+    },
+    "minute_eur": {
+      "36795757": "0.033333",
+      "36795825": "0.051029",
+      "36795827": "0.043128",
+      "36795828": "0.044000",
+      "36795829": "0.050834",
+      "36795830": "0.050969",
+      "36795831": "0.050976",
+      "36795832": "0.051020",
+      "36795833": "0.057245",
+      "36795834": "0.058926",
+      "36795835": "0.061646",
+      "36795836": "0.063405",
+      "36795839": "0.041924",
+      "36795840": "0.051183"
+    }
+  }
+}

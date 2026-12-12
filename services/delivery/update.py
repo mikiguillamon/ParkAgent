@@ -69,6 +69,7 @@ def b11(directory):
         previous
         | {
             "publisher": meta["author"],
+            "schema": 2,
             "catalog_modified": meta["metadata_modified"],
             "metadata_sha256": archive(raw),
             "files": [item],

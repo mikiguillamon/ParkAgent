@@ -9,6 +9,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 from .fetch import PIN, digest, read_checked
+from .parking_refs import OWNER_TAGS, ceiling_group
 
 CUT = PIN.parent / "parkings/2026-12-12"
 
@@ -28,7 +29,7 @@ def in_city(coords):
     return 2.04 < lon < 2.267 and 41.3 < lat < 41.48
 
 
-def normalize(row):
+def normalize(row, *, ownership_tags=False):
     uid = str(row["register_id"])
     if not uid.isdecimal() or row["status"] != "published":
         raise ValueError("Registro B11 no publicado")
@@ -51,6 +52,9 @@ def normalize(row):
         raise ValueError("Centro fuera de Barcelona")
     address = next(a for a in addresses if a["coords"] == coords)
     tags = {t["id"]: t["name"] for t in row["classifications_data"]}
+    selected = [56798720, 56798721, 36800726, 70309080, 70309107]
+    if ownership_tags:
+        selected.extend(OWNER_TAGS)
     attrs = {v["attribute"]: v for v in row["values"]}
     table = row["timetable"] or {}
     text = "" if table.get("hide") else table.get("html") or ""
@@ -65,7 +69,7 @@ def normalize(row):
         "address": address["text"],
         "coords": coords,
         "owner": (row["ownership"] or {}).get("id"),
-        "tags": [i for i in [56798720, 56798721, 36800726, 70309080, 70309107] if i in tags],
+        "tags": [i for i in selected if i in tags],
         "hours": hours,
         "hours_id": table.get("id"),
         "alert": bool(table.get("alert") or row["warnings"]),
@@ -83,7 +87,7 @@ def extract(directory):
     if meta["license"] != "CC-BY-4.0":
         raise ValueError("Revisar la licencia")
     raw = read_checked(next(f for f in meta["files"] if f["name"].endswith(".json")))
-    rows = [normalize(row) for row in json.loads(raw)]
+    rows = [normalize(row, ownership_tags=meta.get("schema") == 2) for row in json.loads(raw)]
     if not rows or len({p["id"] for p in rows}) != len(rows):
         raise ValueError("Inventario vacío o duplicado")
     return ("[\n" + ",\n".join(map(canonical, rows)) + "\n]\n").encode()
@@ -210,6 +214,25 @@ def catalog(directory=CUT):
                     "Accés restringit",
                 )
             )
+        # New cuts preserve the uncertainty even if a reference can be shown.
+        if (
+            meta.get("schema") == 2
+            and public
+            and not restricted
+            and 70309080 in tags
+            and 36800726 in tags
+            and rec["rates"]
+        ):
+            conflicts.append(
+                (
+                    "profile",
+                    "Comprobar a qué vehículo y producto corresponde el precio",
+                    "70309080+36800726",
+                    "Turismos y rotación en la ficha, sin enlace directo al precio",
+                    ",".join(rec["rates"]),
+                    " / ".join(rec["rates"].values()),
+                )
+            )
         if op:
             for field, (identifier, value) in rec["attributes"].items():
                 if field in op and value != op[field]:
@@ -243,7 +266,7 @@ def catalog(directory=CUT):
                     )
         for code, label, lid, left, rid, right in conflicts:
             a = "B11-" + uid
-            b = a if code in ("access", "location") else op["publisher"] + "-" + uid
+            b = a if code in ("access", "location", "profile") else op["publisher"] + "-" + uid
             trace["sources"][a] = source(
                 "Aparcaments",
                 meta["publisher"],
@@ -299,10 +322,11 @@ def catalog(directory=CUT):
             "rotation": 36800726 in tags or bool(op and op["minute_eur"]),
             "van": 70309107 in tags,
             "operator": op,
+            "ceiling_group": ceiling_group(rec, file["sha256"]),
             "entrances": entries,
             "pedestrian": None,
             "height": min(heights, default=None),
-            "conflicts": [c[0] for c in conflicts],
+            "conflicts": [c[0] for c in conflicts if c[0] != "profile"],
         }
     if not observations["entries"].keys() <= {key[2:] for key in parks}:
         raise ValueError("Revisar la correspondencia con los operadores")

@@ -5,6 +5,7 @@ import gzip
 import http.client
 import json
 import os
+from collections import Counter
 from functools import partial
 from pathlib import Path
 
@@ -141,10 +142,24 @@ def check(host, port, origin, password=None, *, public_preview=False):
         if quotes.keys() != set(selection):
             raise RuntimeError("Comparación incompleta")
         counts = {}
+        budgets = Counter()
         for uid, q in quotes.items():
             zone = segments[uid]["zone"] if uid in segments else "P"
             totals = counts.setdefault(zone, [0, 0])
             totals[1] += 1
+            if budget := q.get("budget"):
+                kind = budget["kind"]
+                if (
+                    zone != "P"
+                    or q["cents"] is not None
+                    or q["group"] == "excluded"
+                    or (profile == "delivery" and car == "no")
+                    or kind not in {"city", "record", "ceiling"}
+                    or (kind == "city" and not 0 < budget["low"] <= budget["high"])
+                    or (kind != "city" and budget["amount"] <= 0)
+                ):
+                    raise RuntimeError("Referencia de parking inesperada")
+                budgets[kind] += 1
             if q["cents"] is None:
                 continue
             if (
@@ -162,7 +177,15 @@ def check(host, port, origin, password=None, *, public_preview=False):
             and not any(n for n, _ in counts.values())
         ):
             raise RuntimeError("Sin estimaciones de referencia")
-        print(scope, profile, car, hour, counts)
+        if (
+            pinned
+            and city["parking_version"].startswith("P-bcbae42ea8ea")
+            and profile == "visitor"
+            and scope == "500m"
+            and budgets != {"ceiling": 1, "record": 1, "city": 13}
+        ):
+            raise RuntimeError("Revisar las referencias de Ali Bei")
+        print(scope, profile, car, hour, counts, "referencias", dict(budgets))
     saturday = params | {"ids": "8999", "start": "2026-12-12T10:00", "end": "2026-12-12T11:00"}
     dum = json.loads(planner("/api/compare", body=saturday)).get("8999")
     if pinned and (not dum or dum["cents"] is not None or dum["state"] != "conflict"):

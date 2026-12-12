@@ -8,6 +8,7 @@ from functools import lru_cache
 
 from services.ingestion.area import GATES, PUBLIC, SOURCES, WINDOWS, season_mismatch
 from services.ingestion.parking import CUT
+from services.ingestion.parking_refs import CITY, LIMIT, single_minute
 from services.review.schedules import parse
 from services.rules.model import instant
 
@@ -241,6 +242,46 @@ def garage_price(park, profile, start, end, height=None, blocked=False):
     # Explicit model, never a reservation, discount, guaranteed bill or admission.
     quote = meter(start, end, [(start, end, rate)])
     return result | quote | {"reason": "perMinute"}
+
+
+def garage_budget(park, quote, start, end):
+    """Alternative spending scenarios, never used for comparison, permission or a bill."""
+    duration = quote["minutes"]
+    if (
+        quote["cents"] is not None
+        or quote["reason"] not in {"checkRotation", "noRate", "unassignedRate"}
+        or park["alert"]
+        or park["conflicts"]
+        or park["operator"]
+        or not 1 <= duration <= 240
+        or start.date() != end.date()
+        or start.year not in (2026, 2027)
+    ):
+        return None
+    day = start.date()
+    if park["rotation"] and quote["entry"] and quote["exit"]:
+        group = park["ceiling_group"]
+        if group and LIMIT["effective_at"] <= day.isoformat() < LIMIT["review_before"]:
+            rate = LIMIT["minute_eur_vat"][group]
+            return {
+                "kind": "ceiling",
+                "group": group,
+                "minute_eur": rate,
+                "amount": cents(Decimal(rate) * duration),
+            }
+        single = single_minute(park, day)
+        if single:
+            tag, rate = single
+            return {
+                "kind": "record",
+                "tag": tag,
+                "year": park["modified"][:4],
+                "minute_eur": rate,
+                "amount": cents(Decimal(rate) * duration),
+            }
+    # One shared city benchmark. Outward rounding keeps the displayed interval inclusive.
+    low, high = CITY["hour_cents"]
+    return {"kind": "city", "low": low * duration // 60, "high": (high * duration + 59) // 60}
 
 
 def manual_price(body, start, end):

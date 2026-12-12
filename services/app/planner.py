@@ -12,13 +12,14 @@ import shapely as geo
 from services.ingestion.area import SOURCES, season_mismatch, validate_tables
 from services.ingestion.fetch import PIN, read_checked
 from services.ingestion.parking import CUT, catalog
+from services.ingestion.parking_refs import CITY, LIMIT, REFERENCE
 from services.review.community import Community
 from services.review.schedules import parse
 from services.rules.demo import synthetic
 from services.rules.engine import evaluate
 from services.rules.model import Profile, Segment
 
-from .prices import garage_price, street_price
+from .prices import garage_budget, garage_price, street_price
 from .streets import ORIGIN, SCALE, graph, screen
 
 ZONE = ZoneInfo("Europe/Madrid")
@@ -181,6 +182,7 @@ class City:
             "areas": neighborhoods(),
             "parking_version": self.parking_version,
             "parking_source": meta_parks,
+            "budget_sources": {"city": CITY, "ceiling": LIMIT, "reviewed": REFERENCE["reviewed"]},
             "parking_counts": parking["metrics"],
             "parks": [
                 {
@@ -298,6 +300,9 @@ class City:
                     int(height) if height else None,
                     uid in alerts,
                 )
+                budget = garage_budget(park, entry, start, end)
+                if budget:
+                    entry["budget"] = budget
                 if detail:
                     entry["park"] = park
             else:
