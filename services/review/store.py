@@ -8,6 +8,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from services.ingestion.area import review_prices
+from services.ingestion.curbs import review_curbs
 from services.ingestion.fetch import ROOT, digest
 
 from .schedules import compare
@@ -15,6 +16,18 @@ from .schedules import compare
 DEFAULT_DB = ROOT / "Data/review/barcelona.sqlite3"
 REASONS = {"left", "right", "format", "absent", "uncertain", "verified", "discarded"}
 PRIORITY = {
+    "norm_conflict": 1,
+    "norm_due": 0,
+    "norm_change": 0,
+    "norm_integrity": 0,
+    "free_source": 0,
+    "free_timed": 1,
+    "free_reserved": 1,
+    "free_work": 1,
+    "ev_coverage": 3,
+    "blue_hours_only": 1,
+    "reservation_overlap": 1,
+    "dum_tariff": 1,
     "dum_text": 1,
     "dum_hours_only": 1,
     "malformed_time": 2,
@@ -72,6 +85,7 @@ def snapshot(base):
     ):
         raise ValueError("El corte de incidencias está incompleto")
     review_prices(trace, layer["features"])
+    review_curbs(trace, layer["features"], base)
     trace["_properties"] = {f["properties"]["ID_TRAM"]: f["properties"] for f in layer["features"]}
     return (
         trace,
@@ -84,7 +98,7 @@ def snapshot(base):
 def material(issue, sources, location):
     # Repackaging or a new observation day alone must not undo human work.
     values = [location]
-    for side in (issue["left"], issue["right"]):
+    for side in (issue["left"], issue["right"], *issue.get("context", [])):
         if side:
             source = sources[side["source"]]
             values.append([side, source.get("url"), source.get("effective_at")])
@@ -112,7 +126,8 @@ class Ledger:
 
     def latest(self, parking=False):
         return self.db.execute(
-            "SELECT version,observed,retrieved FROM snapshots WHERE (version LIKE 'P-%')=? ORDER BY rowid DESC LIMIT 1",
+            """SELECT version,observed,retrieved FROM snapshots
+            WHERE version NOT LIKE 'M-%' AND (version LIKE 'P-%')=? ORDER BY rowid DESC LIMIT 1""",
             (parking,),
         ).fetchone()
 
@@ -123,6 +138,10 @@ class Ledger:
         return row
 
     def _event(self, key, actor, action, reason="", version=None):
+        if version is None and key.startswith("BCN:NORM-"):
+            version = self.db.execute(
+                "SELECT version FROM snapshots WHERE version LIKE 'M-%' ORDER BY rowid DESC LIMIT 1"
+            ).fetchone()["version"]
         if version is None:
             version = self.latest(key.startswith("BCN:P-"))["version"]
         self.db.execute(
@@ -143,7 +162,9 @@ class Ledger:
 
     def sync(self, base, *, paired_parking=None):
         trace, locations, dates, checksum = snapshot(base)
-        if any(s.startswith("P-") for s in locations) or trace["version"].startswith("P-"):
+        if any(
+            s.startswith(("P-", "NORM-")) for s in locations.keys() | trace["cases"].keys()
+        ) or trace["version"].startswith(("P-", "M-")):
             raise ValueError("Espacio de identificadores reservado")
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
@@ -178,11 +199,14 @@ class Ledger:
     def _sync(self, trace, locations, dates, checksum, parking):
         version = trace["version"]
         known = self.db.execute(
-            "SELECT digest FROM snapshots WHERE version=?", (version,)
+            "SELECT digest,sources FROM snapshots WHERE version=?", (version,)
         ).fetchone()
         if known:
             if known["digest"] != checksum:
                 raise ValueError("El contenido de esta versión ha cambiado")
+            previous = json.loads(known["sources"]).get("B07", {}).get("context_sha256")
+            if previous and previous != trace["sources"].get("B07", {}).get("context_sha256"):
+                raise ValueError("La capa de reservas de esta versión ha cambiado")
             return
         last = self.latest(parking)
         if last and (dates[0] < last["observed"] or dates[1] <= last["retrieved"]):
@@ -218,7 +242,7 @@ class Ledger:
                 )
         seen = set()
         for seg, items in trace["cases"].items():
-            loc = locations.get(seg, (None, None, None))
+            loc = locations.get(seg) or trace.get("_curbs", {}).get(seg, (None, None, None))
             for issue in items:
                 key = f"BCN:{seg}:{issue['issue']}"
                 seen.add(key)
@@ -228,7 +252,8 @@ class Ledger:
 
             advance_signs(self, trace, locations, seen)
         active = self.db.execute(
-            "SELECT id FROM cases WHERE present=1 AND category NOT LIKE 'report:%' AND (segment LIKE 'P-%')=?",
+            """SELECT id FROM cases WHERE present=1 AND category NOT LIKE 'report:%'
+            AND segment NOT LIKE 'NORM-%' AND (segment LIKE 'P-%')=?""",
             (parking,),
         ).fetchall()
         for row in active:
@@ -265,8 +290,8 @@ class Ledger:
             self._event(key, actor, "opened", version=version)
         elif not old["present"] or old["fingerprint"] != fingerprint:
             self.db.execute(
-                """UPDATE cases SET present=1,address=?,area=?,fingerprint=?,question=? WHERE id=?""",
-                (*loc[:2], fingerprint, encode(question), key),
+                """UPDATE cases SET present=1,address=?,area=?,fingerprint=?,question=?,label=? WHERE id=?""",
+                (*loc[:2], fingerprint, encode(question), issue["field"], key),
             )
             self._transition(
                 key,
@@ -424,7 +449,14 @@ class Ledger:
         self.expire()
         cases = [self._summary(r) for r in self.db.execute("SELECT * FROM cases")]
         return sorted(
-            cases, key=lambda c: (c["state"] == "archived", c["priority"], c["updated"], c["id"])
+            cases,
+            key=lambda c: (
+                c["state"] == "archived",
+                c["priority"],
+                -(c["question"] or {}).get("minutes_per_week", 0),
+                c["updated"],
+                c["id"],
+            ),
         )
 
     def detail(self, key):
@@ -446,7 +478,8 @@ class Ledger:
             sources = json.loads(item["sources"])
             if table == "field_evidence":
                 sources["FIELD"] = issue["field_source"]
-            used = {s["source"]: sources[s["source"]] for s in (issue["left"], issue["right"]) if s}
+            sides = (issue["left"], issue["right"], *issue.get("context", []))
+            used = {s["source"]: sources[s["source"]] for s in sides if s}
             data["history"].append(
                 {
                     **dict(item),
@@ -548,7 +581,8 @@ class Ledger:
             "imports": [
                 dict(r)
                 for r in self.db.execute(
-                    "SELECT version,observed,retrieved,recorded,digest FROM snapshots WHERE version NOT LIKE 'P-%' ORDER BY rowid DESC LIMIT 50"
+                    """SELECT version,observed,retrieved,recorded,digest FROM snapshots
+                    WHERE version NOT LIKE 'P-%' AND version NOT LIKE 'M-%' ORDER BY rowid DESC LIMIT 50"""
                 )
             ],
             "history": [

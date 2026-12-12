@@ -89,7 +89,71 @@ export function walks(roads, dest, radius) {
   };
 }
 
-export const hasTotal = (s) => s.quote?.group !== 'excluded' && s.quote?.cents != null;
+export const excluded = (q) =>
+  q?.group === 'excluded' || ['prohibited', 'out_of_coverage'].includes(q?.use);
+
+export const hasTotal = ({ quote: q }) =>
+  !excluded(q) &&
+  !q?.budget &&
+  Number.isSafeInteger(q?.cents) &&
+  q.cents >= 0 &&
+  !['unknown', 'partial'].includes(q.cost_state);
+
+// A zero on its own describes cost. Eligibility covers the entire request, not
+// just the first time slot. Older replies never qualify for the strict filter.
+export function freeStay(s) {
+  const q = s.quote;
+  return (
+    hasTotal(s) &&
+    q.cents === 0 &&
+    q.free_verified === true &&
+    q.use === 'compatible_known_rules' &&
+    ['verified', 'simulation'].includes(q.cost_state) &&
+    !q.first_action &&
+    !q.review &&
+    !q.alerts?.length &&
+    !s.work &&
+    !s.conflict &&
+    q.state !== 'conflict'
+  );
+}
+
+export function decision(s) {
+  const q = s.quote;
+  if (excluded(q)) return 'discarded';
+  if (freeStay(s)) return 'freeStay';
+  if (hasTotal(s) && q.cents > 0) return 'paid';
+  if (q?.use === 'conditional') return 'conditioned';
+  if (q?.timing?.free_hint) return 'possibleFree';
+  return 'noData';
+}
+
+// Ordinary estimates can be compared on the same basis. Never present an
+// unresolved zero, a budget or a disputed record as the winning alternative.
+export function comparable(s) {
+  const q = s.quote;
+  return (
+    hasTotal(s) &&
+    (q.cents === 0
+      ? freeStay(s)
+      : !s.conflict && !s.work && !q.review && !q.alerts?.length && q.state !== 'conflict')
+  );
+}
+
+export function difference(a, b) {
+  if (!comparable(a) || !comparable(b)) return null;
+  if (
+    [a, b].some(
+      (s) =>
+        s.quote.use === 'unknown' ||
+        (s.quote.use === 'conditional' && s.quote.condition !== 'ticket'),
+    )
+  )
+    return null;
+  if (a.quote.cost_state !== b.quote.cost_state || a.quote.source !== b.quote.source) return null;
+  return a.quote.cents - b.quote.cents;
+}
+
 export const score = (s) =>
   hasTotal(s) && s.walk != null ? s.quote.cents + walkingWeight * s.walk : Infinity;
 const near = (a, b) => a.distance - b.distance || a.id.localeCompare(b.id);
@@ -97,7 +161,7 @@ const cheap = (a, b) => a.quote.cents - b.quote.cents || near(a, b);
 export const balanced = (a, b) => score(a) - score(b) || cheap(a, b);
 
 export function picks(options) {
-  const priced = options.filter(hasTotal);
+  const priced = options.filter(comparable);
   const closest = [...priced].sort(near)[0];
   const cheapest = [...priced].sort(cheap)[0];
   const best = [...priced].filter((s) => s.walk != null).sort(balanced)[0];
@@ -106,16 +170,18 @@ export function picks(options) {
       s.zone === 'P' &&
       s.rotation &&
       s.quote &&
-      s.quote.group !== 'excluded' &&
-      (hasTotal(s) || ['record', 'ceiling'].includes(s.quote.budget?.kind)),
+      !excluded(s.quote) &&
+      ((hasTotal(s) && (s.quote.cents > 0 || freeStay(s))) ||
+        ['record', 'ceiling'].includes(s.quote.budget?.kind)),
   );
   return { closest, cheapest, best, garage };
 }
 
 export function matchesFilter(s, mode) {
   if (mode === 'all') return true;
-  if (!s.quote || s.quote.group === 'excluded') return false;
+  if (!s.quote || excluded(s.quote)) return false;
   if (mode === 'total') return hasTotal(s);
+  if (mode === 'verified') return freeStay(s);
   if (mode === 'outside') return s.quote.timing?.state === 'outside';
   if (mode === 'free') return !!s.quote.timing?.free_hint;
   return false;

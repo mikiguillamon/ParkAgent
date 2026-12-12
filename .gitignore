@@ -21,3 +21,10 @@ __pycache__/
 /docs/auditoria/parkings/**/operadores.json
 /docs/auditoria/parkings/**/area.json
 *.bundle
+# Material local de relevo y referencia
+/docs/relevo-05.md
+/docs/prompt-05.txt
+/docs/relevo-13.md
+/docs/prompt-13.txt
+/docs/base-13.json
+/docs/medir-13.py

@@ -44,6 +44,23 @@ MAX_SIDE = 1600
 MAX_BYTES = 4 + MAX_SIDE**2
 READER = Lock()
 ZONE = ZoneInfo("Europe/Madrid")
+EXCEPTION = re.compile(
+    r"\b(?:except\w*|salvo|fora|fuera|festiu\w*|festiv\w*|vigília|víspera|"
+    r"residents?|residentes?|autoritzat\w*|autorizad\w*|exclusi\w*|temporal\w*|"
+    r"obres|obras|nocturn\w*|partits?|partidos?|del\s+\d+)\b",
+    re.IGNORECASE,
+)
+WEEKDAY = re.compile(
+    r"\b(?:dl|dt|dc|dj|dv|ds|dg|dilluns|dimarts|dimecres|dijous|divendres|"
+    r"dissabtes?|diumenges?|lunes|martes|miércoles|jueves|viernes|sábados?|domingos?)\b",
+    re.IGNORECASE,
+)
+ARROW_HINTS = {
+    "both": r"↔|⇔|<[-=]+>|ambos sentidos|tots dos sentits",
+    "left": r"←|⇐|<[-=]+|izquierda|esquerra",
+    "right": r"→|⇒|[-=]+>|derecha|dreta",
+}
+STAMP = re.compile(r"(?<![\d:])([01]?\d|2[0-3])(?:[:.]([0-5]\d)|\s*h\b)(?![\d:])", re.IGNORECASE)
 
 
 def executable():
@@ -55,13 +72,34 @@ def executable():
 
 def draft(text):
     """Offer one or two precise spans as editable suggestions. Never infer the day or side."""
-    times = re.findall(r"(?<![\d:])([01]?\d|2[0-3])(?:[:.]([0-5]\d)|\s*h\b)(?![\d:])", text)
-    hours = [f"{int(h):02}:{m or '00'}" for h, m in times]
-    try:
-        validate_hours("hours", hours)
-    except ValueError:
-        hours = []
-    return {"text": text, "hours": hours}
+    matches = list(STAMP.finditer(text))
+    hours = [f"{int(m[1]):02}:{m[2] or '00'}" for m in matches]
+    arrows = []
+    rest = text
+    for key, pattern in ARROW_HINTS.items():
+        if re.search(pattern, rest, re.IGNORECASE):
+            arrows.append(key)
+            rest = re.sub(pattern, " ", rest, flags=re.IGNORECASE)
+    warning = None
+    if EXCEPTION.search(text):
+        warning = "exception"
+    elif len(arrows) > 1:
+        warning = "arrows"
+    elif matches and WEEKDAY.search(text[matches[0].end() :]):
+        warning = "days"
+    elif re.search(r"\d[.:]\d|\d\s*h\b", STAMP.sub(" ", text), re.IGNORECASE):
+        warning = "invalid"
+    else:
+        try:
+            validate_hours("hours", hours)
+        except ValueError:
+            warning = "overlap" if len(hours) == 4 and hours[2] < hours[1] else "invalid"
+    return {
+        "text": text,
+        "hours": [] if warning else hours,
+        "arrow_hint": arrows[0] if len(arrows) == 1 else None,
+        "warning": warning,
+    }
 
 
 def scan(data):

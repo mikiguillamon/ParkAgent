@@ -9,7 +9,15 @@ from unittest.mock import patch
 
 import shapely as geo
 
-from services.ingestion import audit, inventories, provenance, street, street_sources
+from services.ingestion import (
+    audit,
+    curbs,
+    inventories,
+    provenance,
+    street,
+    street_sources,
+    unregulated,
+)
 from services.ingestion.fetch import CHECK, PIN, blob
 from services.ingestion.street import DEFAULT_DAY, Layer, overlap
 from services.ingestion.street_sources import STREET_PIN
@@ -184,6 +192,22 @@ def available():
 class PublicInventoryTests(TestCase):
     def test_reference_cross_and_origins(self):
         with TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()):
+            self.assertEqual(unregulated.build(), unregulated.EXTRACT.read_bytes())
+            expected = {r[4]: r for r in curbs.PAIRS}
+            for row in inventories.rows(json.loads(STREET_PIN.read_bytes())["files"], "B04"):
+                if row["ID_Senyal"] in expected:
+                    pair = expected.pop(row["ID_Senyal"])
+                    self.assertEqual(row["Codi_Senyal"], "B-7ab")
+                    self.assertEqual(row["ID_Suport"], pair[3])
+                    self.assertEqual(inventories.day(row["Data_Alta"]).isoformat(), pair[5])
+                    self.assertTrue(inventories.registered(row, DEFAULT_DAY))
+                    text = row["Desc_Llegenda"].lower()
+                    self.assertIn("blava", text)
+                    self.assertIn("14", text)
+                    self.assertIn("20", text)
+                    self.assertIn("2h", text)
+                    self.assertEqual("tiquet" in text, pair[0] != "11028")
+            self.assertFalse(expected)
             root = Path(tmp)
             base = root / "Data/derived/BCN" / street.version()[:12]
             audit.run(PIN, CHECK, base)
@@ -201,9 +225,13 @@ class PublicInventoryTests(TestCase):
             with closing(Ledger(root / "Data/review/barcelona.sqlite3")) as ledger:
                 ledger.sync(base)
                 queue = ledger.queue()
-                self.assertEqual(len(queue), len(rows) + 15 + 2 + 160)
+                self.assertEqual(len(queue), len(rows) + 20 + 2 + 160 + 3)
+                self.assertEqual(
+                    {c["segment"] for c in queue if c["category"] == "blue_hours_only"},
+                    {"555", "5272", "11028"},
+                )
                 self.assertEqual(sum(c["category"] == "hours_vh" for c in queue), 160)
-                self.assertEqual(sum(c["category"] == "season_area" for c in queue), 15)
+                self.assertEqual(sum(c["category"] == "season_area" for c in queue), 20)
                 self.assertEqual(sum(c["category"] == "episode_eco" for c in queue), 2)
                 self.assertEqual(sum(c["can_ask"] for c in queue), 110)
                 self.assertEqual(

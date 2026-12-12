@@ -90,7 +90,10 @@ export function destinations(input) {
       };
       if (host === 'maps.apple.com' || u.protocol === 'maps:') {
         if (!get('destination', 'daddr', 'coordinate', 'll', 'address', 'q')) error = 'opaque';
-      } else if (['waze.com', 'www.waze.com', 'ul.waze.com'].includes(host) || u.protocol === 'waze:') {
+      } else if (
+        ['waze.com', 'www.waze.com', 'ul.waze.com'].includes(host) ||
+        u.protocol === 'waze:'
+      ) {
         const to = p.get('to');
         if (to?.startsWith('ll.')) place(to.slice(3));
         else if (!get('ll', 'latlng', 'q')) error = 'opaque';
@@ -151,4 +154,23 @@ export function addMin(value, n) {
   const matches = [1, 2].map((h) => v - h * 3600000).filter((at) => wall(at) === value);
   if (matches.length !== 1) return '';
   return wall(matches[0] + n * 60000);
+}
+
+// 08:00 is a convenient editable preset in Barcelona, never a legal deadline.
+export function overnight(current, tonight = false, now = wall()) {
+  const start = tonight
+    ? now.slice(11) < '22:00'
+      ? now.slice(0, 10) + 'T22:00'
+      : now
+    : current || now;
+  const nextDate = new Date(Date.parse(start.slice(0, 10) + 'T00:00Z') + 86400000);
+  return { start, end: nextDate.toISOString().slice(0, 10) + 'T08:00' };
+}
+
+export function adjust({ start, end }, delta, shift) {
+  const a = shift ? addMin(start, delta) : start;
+  const b = addMin(end, delta);
+  if (!a || !b || !addMin(a, 0) || !addMin(b, 0)) throw new Error('dst');
+  if (b <= a) throw new Error('duration');
+  return { start: a, end: b };
 }

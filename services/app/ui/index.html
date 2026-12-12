@@ -35,7 +35,7 @@
     <main>
       <section id="mapBox" aria-label="Barcelona">
         <canvas id="atlas" tabindex="0" data-tip="mapHelp"></canvas>
-        <div id="categories" class="float" role="group"></div>
+        <div id="categories" class="float" role="group" data-tip="zoneFilter"></div>
         <div class="zoom float">
           <button id="plus" data-icon="plus" data-tip="zoomIn"></button
           ><button id="minus" data-icon="minus" data-tip="zoomOut"></button>
@@ -73,19 +73,38 @@
               <div id="choices" role="listbox" hidden></div>
             </div>
             <small id="interpreted"></small>
-            <button class="summary" type="button" id="compact" aria-expanded="false"></button>
-            <div class="configuration">
+            <button
+              class="summary"
+              type="button"
+              id="compact"
+              aria-expanded="false"
+              aria-controls="configuration"
+            ></button>
+            <div class="configuration" id="configuration">
               <div class="row dates">
-                <label
-                  ><span data-t="arrival"></span><input id="arrival" type="datetime-local" required
-                /></label>
-                <label
-                  ><span data-t="departure"></span
-                  ><input id="departure" type="datetime-local" required
-                /></label>
+                <div>
+                  <div class="row adjust">
+                    <label for="arrival" data-t="arrival"></label>
+                    <button type="button" data-shift="-15" data-tip="earlier">−15</button>
+                    <button type="button" data-shift="15" data-tip="later">+15</button>
+                  </div>
+                  <input id="arrival" type="datetime-local" required />
+                </div>
+                <div>
+                  <div class="row adjust">
+                    <label for="departure" data-t="departure"></label>
+                    <button type="button" data-end="-15" data-tip="shorter">−15</button>
+                    <button type="button" data-end="15" data-tip="longer">+15</button>
+                  </div>
+                  <input id="departure" type="datetime-local" required />
+                </div>
+              </div>
+              <div class="row presets nights">
+                <button type="button" id="now" data-t="now"></button>
+                <button type="button" id="tonight" data-t="tonight" data-icon="moon"></button>
+                <button type="button" id="tomorrow" data-t="tomorrow"></button>
               </div>
               <div class="row presets">
-                <button type="button" id="now" data-t="now"></button>
                 <button type="button" data-duration="30">30 min</button
                 ><button type="button" data-duration="60">1 h</button
                 ><button type="button" data-duration="120">2 h</button
@@ -122,6 +141,7 @@
             </div>
             <div class="filterBar" id="timingFilter" role="group" data-tip="timingFilter">
               <button data-mode="all" data-t="all" aria-pressed="true"></button>
+              <button data-mode="verified" data-t="freeStay" aria-pressed="false"></button>
               <button data-mode="total" data-t="withPrice" aria-pressed="false"></button>
               <button data-mode="free" data-t="possibleFree" aria-pressed="false"></button>
               <button data-mode="outside" data-t="offHours" aria-pressed="false"></button>
@@ -134,10 +154,10 @@
       </aside>
     </main>
     <div id="toast" role="status" hidden></div>
-    <dialog id="settings">
+    <dialog id="settings" aria-labelledby="vehicleTitle">
       <form id="profileForm">
         <div class="row">
-          <h2 data-t="vehicle"></h2>
+          <h2 data-t="vehicle" id="vehicleTitle"></h2>
           <button type="button" class="plain" id="close" data-icon="x" data-tip="close"></button>
         </div>
         <fieldset>
@@ -160,9 +180,21 @@
         <label class="check" id="deliveryVehicle" hidden
           ><input type="checkbox" id="deliveryCar" /><span data-t="deliveryCar"></span
         ></label>
+        <label class="check" id="operation" hidden
+          ><input type="checkbox" id="loadingGoods" /><span data-t="loadingGoods"></span
+        ></label>
         <label class="check" id="permission" hidden
           ><input type="checkbox" id="authorized" /><span data-t="authorized"></span
         ></label>
+        <label>
+          <span data-t="residence"></span>
+          <select id="residence" aria-describedby="residenceHelp">
+            <option value="none" data-t="noResidence"></option>
+            <option value="local" data-t="ownZone"></option>
+            <option value="other" data-t="otherZone"></option>
+          </select>
+          <small id="residenceHelp" data-t="residenceHelp"></small>
+        </label>
         <label
           ><span data-t="badge"></span
           ><select id="badge">
@@ -188,10 +220,10 @@
         <button class="primary wide" data-t="apply"></button>
       </form>
     </dialog>
-    <dialog id="changeTime">
+    <dialog id="changeTime" aria-labelledby="timeTitle">
       <form id="changeForm">
         <div class="row">
-          <h2 data-t="stay"></h2>
+          <h2 data-t="stay" id="timeTitle"></h2>
           <button type="button" class="plain" id="dismiss" data-icon="x" data-tip="close"></button>
         </div>
         <label
@@ -200,6 +232,13 @@
         <label
           ><span data-t="departure"></span><input type="datetime-local" id="editDeparture" required
         /></label>
+        <div class="row presets">
+          <button type="button" data-end="-15" data-tip="shorter">−15 min</button>
+          <button type="button" data-end="-1" data-tip="minusMinute">−1 min</button>
+          <button type="button" data-end="1" data-tip="plusMinute">+1 min</button>
+          <button type="button" data-end="15" data-tip="longer">+15 min</button>
+        </div>
+        <small data-t="timeZone"></small>
         <p id="badTime" role="alert"></p>
         <button class="primary wide" data-t="update"></button>
       </form>

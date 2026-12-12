@@ -48,6 +48,8 @@ jobs:
           grep -q '^"OK · BCN · public data' "$RUNNER_TEMP/abierto"
           "$pw" run-code --filename=tests/planning.playwright.js | tee "$RUNNER_TEMP/plan"
           grep -q '^"OK · Alternativas' "$RUNNER_TEMP/plan"
+          "$pw" run-code --filename=tests/decision.playwright.js | tee "$RUNNER_TEMP/decision"
+          grep -q '^"OK · Decisión' "$RUNNER_TEMP/decision"
           "$pw" run-code --filename=tests/regional.playwright.js | tee "$RUNNER_TEMP/regional"
           grep -q '^"OK · regional' "$RUNNER_TEMP/regional"
           "$pw" run-code --filename=tests/web.playwright.js | tee "$RUNNER_TEMP/recorrido"

@@ -10,18 +10,26 @@ from zoneinfo import ZoneInfo
 import shapely as geo
 
 from services.ingestion.area import SOURCES, season_mismatch, validate_tables
+from services.ingestion.curbs import (
+    aligned_dum,
+    free_records,
+    mixed_context,
+    other_reservations,
+    reservation_conflict,
+)
 from services.ingestion.fetch import PIN, read_checked
 from services.ingestion.parking import CUT, catalog
 from services.ingestion.parking_refs import CITY, LIMIT, REFERENCE
 from services.review.community import Community
-from services.review.schedules import parse
 from services.rules.demo import synthetic
 from services.rules.engine import evaluate
 from services.rules.model import Profile, Segment
 
-from .prices import garage_budget, garage_price, street_price
+from . import assessment, evidence
+from .prices import garage_budget, garage_price
 from .streets import ORIGIN, SCALE, graph, screen
-from .timing import timing, vh_conflict
+from .timing import vh_conflict
+from .windows import observed_windows
 
 ZONE = ZoneInfo("Europe/Madrid")
 
@@ -56,13 +64,17 @@ def params(body):
         body["profile"] not in ("visitor", "delivery")
         or body["badge"] not in ("0", "ECO", "C", "B", "none")
         or type(body["authorized"]) is not bool
+        or type(body.get("loading", True)) is not bool
+        or body.get("deliveryCar", "no") not in ("yes", "no")
+        or body.get("residence", "none") not in ("none", "local", "other")
     ):
         raise ValueError("vehicle")
     goods = body["profile"] == "delivery"
     profile = Profile(
-        "goods" if goods else "car",
+        "goods" if goods and body.get("deliveryCar") != "yes" else "car",
         badge=body["badge"],
-        loading=goods,
+        loading=goods and body.get("loading", True),
+        resident_sector=body.get("residence", "none"),
         authorized=goods and body["authorized"],
     )
     return profile, start, end
@@ -73,25 +85,6 @@ def simulate(body):
         raise ValueError("example")
     decision = evaluate(synthetic(body["example"]), *params(body))
     return {**asdict(decision), "synthetic": True}
-
-
-def observed_windows(text, start, end):
-    """Overlaps with literal weekly windows, without inferring access or holiday rules."""
-    if not text:
-        return None
-    try:
-        week = parse(text.removesuffix(" - inclòs festius"))
-    except ValueError:
-        return None
-    matches = []
-    day = start.date()
-    while day <= end.date():
-        for segment in week[day.weekday()]:
-            a, b = [f"{day}T{s}" for s in segment.split("–")]
-            if a < end.strftime("%Y-%m-%dT%H:%M") and b > start.strftime("%Y-%m-%dT%H:%M"):
-                matches.append([a, b])
-        day += timedelta(days=1)
-    return matches
 
 
 def window_state(entries):
@@ -173,8 +166,28 @@ class City:
                     "address": p["ADREÇA"],
                     "zone": p["TIPUS_TRAM"],
                     "lines": lines,
-                    "conflict": bool(p["incidencias"] or season_mismatch(p)),
+                    "conflict": bool(
+                        p["incidencias"] or season_mismatch(p) or other_reservations(p, evidence)
+                    ),
                     "work": "work_intersection" in evidence.get("flags", []),
+                }
+            )
+        self.lots = {}
+        lots = []
+        for lot in free_records(self.sources):
+            if not lot["area"] or not lot["address"]:
+                continue
+            uid = "L-" + lot["id"]
+            self.lots[uid] = lot
+            lots.append(
+                {
+                    "id": uid,
+                    "area": lot["area"],
+                    "address": lot["address"],
+                    "zone": "L",
+                    "lines": [[screen(*xy) for xy in line] for line in lot["lines"]],
+                    "work": bool(lot["works"]),
+                    "conflict": assessment.lot_caution(lot),
                 }
             )
         self.parks, parking, meta_parks = catalog(parking_dir)
@@ -201,6 +214,7 @@ class City:
             "origin": ORIGIN,
             "scale": SCALE,
             "segments": segments,
+            "lots": lots,
             "roads": roads,
             "blocks": blocks,
             "attribution": layer["attribution"],
@@ -257,7 +271,8 @@ class City:
                 state = "conflict"
             result[uid] = {
                 "state": state,
-                "needs_loading": props["TIPUS_TRAM"] == "DUM" and not profile.authorized,
+                "needs_loading": props["TIPUS_TRAM"] == "DUM"
+                and not (profile.vehicle == "goods" and profile.authorized and profile.loading),
             }
             if uid in alerts:
                 result[uid]["alert"] = True
@@ -275,34 +290,36 @@ class City:
             raise ValueError("stale")
         ids = body["ids"].split(",")
         if not 1 <= len(ids) <= (1 if detail else 180) or any(
-            not re.fullmatch(r"(?:P-)?[0-9]{1,14}", i) for i in ids
+            not re.fullmatch(r"(?:[PL]-)?[0-9]{1,14}", i) for i in ids
         ):
             raise ValueError("ids")
-        if body.get("deliveryCar", "no") not in ("yes", "no"):
-            raise ValueError("vehicle")
         height = body.get("height", "")
         if height and (not re.fullmatch("[1-4][0-9]{2}", height)):
             raise ValueError("height")
         profile, start, end = params(body)
-        pricing_profile = (
-            Profile("car", badge=profile.badge) if body.get("deliveryCar") == "yes" else profile
-        )
+        book = evidence.current()
         paused = ledger.paused()
         alerts = ledger.alerts(ids)
         result = {}
         for uid in ids:
-            if uid in self.parks:
+            if uid in self.lots:
+                lot = self.lots[uid]
+                if lot["area"] in paused:
+                    continue
+                entry = assessment.lot_entry(lot, start, end, book, detail)
+            elif uid in self.parks:
                 park = self.parks[uid]
                 if park["area"] in paused:
                     continue
                 entry = garage_price(
                     park,
-                    pricing_profile,
+                    profile,
                     start,
                     end,
                     int(height) if height else None,
                     uid in alerts,
                 )
+                assessment.garage(entry)
                 budget = garage_budget(park, entry, start, end)
                 if budget:
                     entry["budget"] = budget
@@ -317,28 +334,67 @@ class City:
                 zone = props["TIPUS_TRAM"]
                 work = "work_intersection" in self.evidence.get(uid, {}).get("flags", [])
                 vh = vh_conflict(props, start, end)
-                blocked = uid in alerts or work
-                entry = street_price(props, pricing_profile, start, end, blocked or vh)
-                entry["timing"] = timing(
-                    props, schedules, entry, start, end, blocked=blocked, vh=vh, detail=detail
+                env = self.evidence.get(uid, {})
+                suspects = list(other_reservations(props, env))
+                if reservation_conflict(props, env):
+                    suspects.append(aligned_dum(env))
+                reservation = bool(suspects)
+                entry = assessment.assess(
+                    props,
+                    schedules,
+                    profile,
+                    start,
+                    end,
+                    blocked=uid in alerts or work or reservation,
+                    book=book,
+                    detail=detail,
+                    reservation=suspects,
                 )
-                if vh:
+                if reservation and detail:
+                    records = " · ".join(
+                        f"{r['id']} · {r['category']} · {r['schedule'] or '—'}" for r in suspects
+                    )
+                    entry["evidence"].insert(
+                        0,
+                        {
+                            "id": "reserveB07",
+                            "source": "B07",
+                            "url": self.sources["B07"]["url"],
+                            "name": "Ajuntament de Barcelona · B07",
+                            "locator": records,
+                            "reviewed": self.street_date,
+                            "es": "Una reserva próxima indica otro uso, horario o excepción. Falta confirmar la acera.",
+                            "ca": "Una reserva pròxima indica un altre ús, horari o excepció. Falta confirmar la vorera.",
+                        },
+                    )
+                if vh or reservation:
                     state = "conflict"
                 elif state == "outside" and entry["timing"]["state"] == "unknown":
                     state = "unreadable"
-                if detail and season_mismatch(props):
+                if detail and (mixed := mixed_context(props, self.sources)):
+                    entry["evidence"].insert(
+                        0,
+                        mixed
+                        | {
+                            "name": "Ajuntament de Barcelona · B04",
+                            "locator": mixed["id"],
+                            "reviewed": self.street_date,
+                        },
+                    )
+                if detail and season_mismatch(props, start.date()):
                     entry["season"] = SOURCES["BCN41187"]
-                reserved = zone in ("BUS", "VR") or (zone == "DUM" and not profile.authorized)
-                if reserved and state in ("overlaps", "conflict"):
+                needs = zone == "DUM" and not (
+                    profile.vehicle == "goods" and profile.authorized and profile.loading
+                )
+                if state == "conflict" and needs:
                     entry["group"] = "excluded"
-                else:
-                    entry["group"] = "check"
-                entry.update(state=state, needs_loading=zone == "DUM" and not profile.authorized)
+                entry.update(state=state, needs_loading=needs)
             if uid in alerts and not ledger.read_only:
                 entry["alerts"] = alerts[uid]
             if detail:
                 entry.update(
                     end=end.isoformat(),
+                    access_notice=assessment.access_notice(profile, start, end, book),
                     version=self.parking_version if uid in self.parks else self.version,
                 )
             result[uid] = entry
@@ -371,6 +427,13 @@ class City:
             return result
         issues = self.cases.get(uid, [])
         schedules = self.schedules(uid, start, end)
+        plan = (
+            self.compare(
+                ledger, body | {"ids": uid, "parking_version": self.parking_version}, detail=True
+            )[uid]
+            if ledger.latest(True)
+            else None
+        )
         tasks = (
             []
             if ledger.read_only
@@ -378,6 +441,7 @@ class City:
         )
         return {
             **result,
+            "plan": plan,
             "issues": issues,
             "schedules": schedules,
             "sources": self.sources,

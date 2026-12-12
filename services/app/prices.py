@@ -90,6 +90,25 @@ def meter(start, end, tariffs, day_cap=None):
     return {"cents": cents(total), "parts": parts}
 
 
+def ordinary_mapping(props):
+    """Keep both rate ids and both schedules paired, also for zero-fee hypotheses."""
+    zone = props["TIPUS_TRAM"]
+    key = (zone, props["ID_TARIFA"], props["tarifa"])
+    secondary = ("52", "RES") if zone == "VM" else ("", None)
+    if key not in GATES or (props.get("ID_TARIFA1"), props["tarifa1"]) != secondary:
+        return "noRate"
+    text = props.get("horario") or ""
+    hours = props.get("ID_HORARIO")
+    if (
+        WINDOWS.get(hours) != text
+        or hours != props.get("ID_HORARIO1")
+        or props.get("horario1") != text
+        or (hours in {"12", "13"}) != (zone == "VM")
+    ):
+        return "unreadable"
+    return None
+
+
 def street_price(props, profile, start, end, blocked=False):
     """Only estimate a single, fully covered non-resident window. Never infer free gaps."""
     zone = props["TIPUS_TRAM"]
@@ -100,12 +119,11 @@ def street_price(props, profile, start, end, blocked=False):
         return result | {"reason": "dispute"}
     if profile.vehicle != "car":
         return result | {"reason": "vehicleRate"}
-    if season_mismatch(props):
+    if season_mismatch(props, start.date()):
         return result | {"reason": "season"}
     key = (zone, props["ID_TARIFA"], props["tarifa"])
-    secondary = ("52", "RES") if zone == "VM" else ("", None)
-    if key not in GATES or (props.get("ID_TARIFA1"), props["tarifa1"]) != secondary:
-        return result | {"reason": "noRate"}
+    if invalid := ordinary_mapping(props):
+        return result | {"reason": invalid}
     letter, limit = GATES[key]
     result.update(limit=limit, letter=letter, tariff_id=key[1], code=key[2])
     if start.date().isoformat() < SOURCES["OF312"]["effective_at"]:
@@ -113,17 +131,10 @@ def street_price(props, profile, start, end, blocked=False):
     festive = holiday(start.date())
     if festive is None:
         return result | {"reason": "calendar"}
-    if start.date() != end.date():
-        return result | {"reason": "partial"}
     text = props["horario"] or ""
     hours = props.get("ID_HORARIO")
-    if (
-        WINDOWS.get(hours) != text
-        or hours != props.get("ID_HORARIO1")
-        or props.get("horario1") != text
-        or (hours in {"12", "13"}) != (zone == "VM")
-    ):
-        return result | {"reason": "unreadable"}
+    if start.date() != end.date():
+        return result | {"reason": "partial"}
     if festive and hours != "85":
         return result | {"reason": "holiday"}
     windows = parse(text.removesuffix(" - inclòs festius"))[start.weekday()]

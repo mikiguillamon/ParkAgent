@@ -52,3 +52,8 @@ CREATE TABLE IF NOT EXISTS field_evidence(
   recorded TEXT NOT NULL, day TEXT NOT NULL, hold INTEGER NOT NULL CHECK(hold IN (0,1))
 );
 CREATE INDEX IF NOT EXISTS field_case ON field_evidence(id);
+
+-- Complete documentary editions are independent of street and parking imports.
+CREATE TABLE IF NOT EXISTS policy_editions(
+  edition TEXT NOT NULL, digest TEXT NOT NULL, content TEXT NOT NULL
+);

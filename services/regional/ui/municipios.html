@@ -33,6 +33,29 @@
           <div id="filters" role="group"></div>
           <p id="description"></p>
           <p id="source"></p>
+          <div id="girona" hidden>
+            <button
+              type="button"
+              aria-expanded="false"
+              aria-controls="gironaForm"
+              id="gironaToggle"
+            ></button>
+            <form hidden id="gironaForm">
+              <small id="gironaScope"></small>
+              <div>
+                <label
+                  ><span id="gironaArrival"></span
+                  ><input id="gironaStart" type="datetime-local" required
+                /></label>
+                <label
+                  ><span id="gironaDeparture"></span
+                  ><input id="gironaEnd" type="datetime-local" required
+                /></label>
+                <button id="gironaCalc" type="submit"></button>
+              </div>
+              <div id="gironaResult" role="status"></div>
+            </form>
+          </div>
           <div hidden id="availability">
             <button id="refresh"></button>
             <label

@@ -21,16 +21,88 @@ const words = {
   balance: 'Equilibrio|Equilibri',
   report_sign: 'Señal pendiente de contraste|Senyal pendent de contrast',
   timingFilter: 'Filtrar por coste y horario|Filtra per cost i horari',
+  zoneFilter: 'Tipo de estacionamiento|Tipus d’estacionament',
   withPrice: 'Con precio|Amb preu',
+  freeStay: 'Gratis toda la estancia|Gratis tota l’estada',
+  discarded: 'Descartado|Descartat',
+  conditioned: 'Condicionado|Condicionat',
+  paid: 'De pago|De pagament',
+  noData: 'Sin datos suficientes|Sense prou dades',
+  noFree:
+    'Sin opciones con permiso y coste cero confirmados para toda la estancia.|Cap opció amb permís i cost zero confirmats per a tota l’estada.',
+  checkSign: 'Falta confirmar el uso en esta acera.|Cal confirmar l’ús en aquesta vorera.',
+  onlyInside:
+    'El horario lleva una marca especial. Falta confirmar el uso fuera de la franja.|L’horari té una marca especial. Cal confirmar l’ús fora de la franja.',
+  ticket: 'Si la señal confirma el uso, necesitas tique.|Si el senyal confirma l’ús, cal tiquet.',
+  resident:
+    'Confirma tu zona, la vigencia del distintivo y el pago de residente.|Confirma la teva zona, la vigència del distintiu i el pagament de resident.',
+  exclusive: 'Reserva para residentes de esta zona.|Reserva per a residents d’aquesta zona.',
+  loadingOnly: 'Reserva DUM para carga y descarga.|Reserva DUM per a càrrega i descàrrega.',
+  loadingVehicle:
+    'Comprueba que el vehículo esté admitido en la reserva DUM.|Comprova que el vehicle estigui admès a la reserva DUM.',
+  loadingActivity:
+    'Se requiere una operación de carga o descarga.|Cal fer una operació de càrrega o descàrrega.',
+  loadingPermit: 'Falta declarar la autorización DUM.|Falta declarar l’autorització DUM.',
+  validate:
+    'Comprueba el máximo y valida la operación DUM.|Comprova el màxim i valida l’operació DUM.',
+  loadingLimit:
+    'Se supera el máximo de carga y descarga.|Se supera el màxim de càrrega i descàrrega.',
+  bus: 'Reserva para autobuses.|Reserva per a autobusos.',
+  vh: 'Horario de Vall d’Hebron por confirmar.|Horari de la Vall d’Hebron per confirmar.',
+  withdrawn:
+    'Falta evidencia vigente para esta estancia.|Falta evidència vigent per a aquesta estada.',
+  garage:
+    'Confirma la entrada y las condiciones del parking.|Confirma l’entrada i les condicions del pàrquing.',
+  free: 'Sin coste de estacionamiento|Sense cost d’estacionament',
+  move: 'Retira el vehículo antes de la reserva.|Retira el vehicle abans de la reserva.',
+  why: 'Por qué|Per què',
+  nextWindow: 'Próxima franja con total|Propera franja amb total',
+  sameDuration: 'Misma duración|Mateixa durada',
+  subtotal: 'Parte calculada|Part calculada',
+  firstAction: 'Primera acción|Primera acció',
+  noAction: 'Sin acciones pendientes|Sense accions pendents',
+  outsideUse:
+    'El uso fuera de horario sigue por confirmar.|L’ús fora d’horari queda per confirmar.',
+  shortStayChoice: '¿Y si salgo 15 min antes?|I si surto 15 min abans?',
+  shiftChoice: '¿Y si llego 15 min después?|I si arribo 15 min després?',
+  extension: '¿Y si me quedo 30 min más?|I si em quedo 30 min més?',
+  tonight: 'Esta noche|Aquesta nit',
+  tomorrow: 'Hasta mañana a las 8|Fins demà a les 8',
+  timeZone:
+    'Hora de Barcelona. Los ajustes cambian solo la salida.|Hora de Barcelona. Els ajustos només canvien la sortida.',
+  earlier: 'Adelantar 15 min la llegada y la salida|Avança 15 min l’arribada i la sortida',
+  later: 'Retrasar 15 min la llegada y la salida|Endarrereix 15 min l’arribada i la sortida',
+  shorter: 'Salir 15 min antes|Surt 15 min abans',
+  longer: 'Salir 15 min después|Surt 15 min després',
+  minusMinute: 'Salir un minuto antes|Surt un minut abans',
+  plusMinute: 'Salir un minuto después|Surt un minut després',
+  noResidence: 'Sin derecho de residente|Sense dret de resident',
+  ownZone: 'En mi zona de residente|A la meva zona de resident',
+  otherZone: 'Fuera de mi zona de residente|Fora de la meva zona de resident',
+  residence: 'Residente del AREA|Resident de l’AREA',
+  residenceHelp:
+    'Comprueba los límites de tu zona en cada tramo.|Comprova els límits de la teva zona a cada tram.',
+  loadingGoods:
+    'Realizo una operación de carga o descarga.|Faig una operació de càrrega o descàrrega.',
+  reminderEdit: 'Editar estancia guardada|Edita l’estada desada',
+  noRefresh:
+    'No se ha podido actualizar el horario. Solo queda el aviso de salida.|No s’ha pogut actualitzar l’horari. Només queda l’avís de sortida.',
+  simulation: 'Simulación|Simulació',
+  updated: 'Hay una versión nueva de ParkAgent.|Hi ha una versió nova de ParkAgent.',
+  reload: 'Recargar|Torna a carregar',
+  retry: 'Reintentar|Torna-ho a provar',
+  offline:
+    'Sin conexión. Las consultas necesitan acceso al servidor.|Sense connexió. Les consultes necessiten accés al servidor.',
   possibleFree: 'Posible gratuidad|Possible gratuïtat',
   offHours: 'Fuera de horario|Fora d’horari',
   nearest: 'Más cerca|Més a prop',
-  cheapest: 'Menor coste|Menys cost',
+  cheapest: 'Más barato|Més barat',
   inside: 'En horario publicado|En horari publicat',
   timingLimit: 'Excede el límite del cálculo|Supera el límit del càlcul',
   timingUnknown: 'Horario por confirmar|Horari per confirmar',
   limitChange: 'Límite del cálculo|Límit del càlcul',
   startChange: 'Empieza el horario publicado|Comença l’horari publicat',
+  checkChange: 'Cambia la cobertura del horario|Canvia la cobertura de l’horari',
   endChange: 'Termina el horario publicado|Acaba l’horari publicat',
   alt: 'Ver alternativas para toda la estancia|Veure alternatives per a tota l’estada',
   expandRadius: 'Ampliar a |Amplia a ',
@@ -50,6 +122,10 @@ const words = {
   deliveryCar:
     'Voy en turismo. Usar su tarifa general en calle y parking.|Vaig en turisme. Fes servir la tarifa general al carrer i al pàrquing.',
   P: 'Parking|Pàrquing',
+  L: 'Libre según inventario|Lliure segons inventari',
+  lotsNote:
+    'B07 · El inventario municipal usa la etiqueta «Estacionament lliure». Falta confirmar el uso, la vigencia y la tasa para tu estancia.|B07 · L’inventari municipal fa servir l’etiqueta «Estacionament lliure». Cal confirmar l’ús, la vigència i la taxa per a la teva estada.',
+  lotsOffer: 'Ver indicios de «Estacionament lliure»|Veure indicis d’«Estacionament lliure»',
   street: 'Calle|Carrer',
   near: 'Cercanía|Proximitat',
   byPrice: 'Precio|Preu',
@@ -161,8 +237,7 @@ const words = {
   delivery: 'Reparto|Repartiment',
   badge: 'Distintivo ambiental|Distintiu ambiental',
   none: 'Sin distintivo|Sense distintiu',
-  authorized:
-    'Estoy haciendo carga o descarga y tengo autorización DUM.|Estic fent càrrega o descàrrega i tinc autorització DUM.',
+  authorized: 'Tengo autorización DUM.|Tinc autorització DUM.',
   remember: 'Recordar el perfil en este navegador|Recorda el perfil en aquest navegador',
   apply: 'Aplicar perfil|Aplica el perfil',
   close: 'Cerrar|Tanca',
@@ -245,7 +320,7 @@ const words = {
   noSession:
     'Todavía no has guardado dónde has aparcado. Elige una opción en el mapa para empezar.|Encara no has desat on has aparcat. Tria una opció al mapa per començar.',
   until: 'Salida prevista|Sortida prevista',
-  reminder: 'Recordarme antes de salir|Recorda-m’ho abans de sortir',
+  reminder: 'Avisarme con este margen|Avisa’m amb aquest marge',
   finish: 'He movido el vehículo|He mogut el vehicle',
   remaining: 'Tiempo restante|Temps restant',
   ended: 'Hora de salida alcanzada|Hora de sortida assolida',
@@ -262,6 +337,10 @@ export function t(key) {
   return ca && v.length > 1 ? v[1] : v[0];
 }
 const paths = {
+  moon: 'M20 14A9 9 0 0 1 10 4a9 9 0 1 0 10 10Z',
+  check: 'M4 13l5 5L20 6',
+  alert: 'M12 3 2 21h20L12 3z M12 9v5m0 3v.2',
+  coin: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M15 8a4.5 4.5 0 1 0 0 8 M7 11h6m-6 2h6',
   walk: 'M15 4a1.6 1.6 0 1 1-3.2 0A1.6 1.6 0 0 1 15 4 M5 13l1-4 6-2 4 5 4 1 M12 7l-2 7 5 2 1 6 M10 14l-2 5-4 2',
   map: 'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3z M9 2v17 M15 5v17',
   car: 'M3 13l3-7h12l3 7v6H3z M3 13h18 M6 16h2 M16 16h2 M5 19v2 M19 19v2',

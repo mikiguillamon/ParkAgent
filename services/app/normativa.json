@@ -1,0 +1,2953 @@
+{
+  "version": "2026-12-12.2",
+  "reviewed": "2026-12-12",
+  "review_before": "2027-01-01",
+  "municipality": "BCN",
+  "timezone": "Europe/Madrid",
+  "sources": {
+    "OF312": {
+      "name": "OF 3.12 · CVE 202610021075",
+      "publisher": "Ajuntament de Barcelona",
+      "url": "https://bop.diba.cat/anuncio/ver-pdf/3893255#page=13",
+      "id": "CVE 202610021075",
+      "reference": "2026-02-02",
+      "reference_kind": "Publicación en el BOPB",
+      "effective_at": "2026-02-02",
+      "retrieved_at": "2026-12-12T17:04:30.349582+00:00",
+      "sha256": "289044207085cade20e652d616e76493a4b3eda35e628ecea3168c60445f03ab",
+      "terms": "https://www.boe.es/buscar/act.php?id=BOE-A-1996-8930#a13",
+      "approved": "2026-01-30",
+      "effective_scope": "Inicio general salvo adaptaciones pendientes, hasta modificación o derogación. El máximo depende de la señal.",
+      "issuer": "Ajuntament de Barcelona",
+      "license": "Disposición normativa. Art. 13 TRLPI.",
+      "status": "active",
+      "corroboration": {
+        "url": "https://ajuntament.barcelona.cat/hisenda/sites/default/files/normativa/2026-11/3.12-taxa-estacionament-regulat-vehicles.pdf",
+        "sha256": "68422b3be8130139adb0460a2c34c6300a189db0cd3a906b3d2b7a230f868c9a",
+        "retrieved_at": "2026-12-12",
+        "scope": "Coinciden los textos de las páginas 13–23 del BOPB y las once páginas del extracto municipal, extraídos con pdftotext -layout."
+      },
+      "attribution": "Ajuntament de Barcelona · OF 3.12 · CVE 202610021075",
+      "observed": "2026-12-12"
+    },
+    "FEST": {
+      "name": "Calendari de festius",
+      "publisher": "Ajuntament de Barcelona",
+      "url": "https://ajuntament.barcelona.cat/calendarifestius/ca/index.html",
+      "id": "2026/2027",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta de calendarios 2026 y 2027, sin fecha de publicación",
+      "effective_at": null,
+      "retrieved_at": "2026-12-12T17:04:29.442870+00:00",
+      "sha256": "b7b648d613d3b280dbffb5ce4e39b5fee51ff61b608bc15b90786d4f28b93641",
+      "terms": "https://www.barcelona.cat/ca/avis-legal",
+      "issuer": "Ajuntament de Barcelona",
+      "license": "Hechos con atribución según aviso municipal, sin reproducir obras.",
+      "status": "active",
+      "calendar": {
+        "2026": {
+          "local": [
+            "05-25",
+            "09-24"
+          ],
+          "catalonia": [
+            "04-06",
+            "06-24",
+            "09-11",
+            "12-26"
+          ],
+          "state": [
+            "01-01",
+            "01-06",
+            "04-03",
+            "05-01",
+            "08-15",
+            "10-12",
+            "12-08",
+            "12-25"
+          ]
+        },
+        "2027": {
+          "local": [
+            "05-17",
+            "09-24"
+          ],
+          "catalonia": [
+            "03-29",
+            "06-24",
+            "09-11"
+          ],
+          "state": [
+            "01-01",
+            "01-06",
+            "03-26",
+            "05-01",
+            "10-12",
+            "11-01",
+            "12-06",
+            "12-08",
+            "12-25"
+          ]
+        }
+      },
+      "attribution": "Ajuntament de Barcelona · Calendari de festius",
+      "observed": "2026-12-12"
+    },
+    "BCN41187": {
+      "name": "Sant Martí · platges",
+      "publisher": "Ajuntament de Barcelona",
+      "url": "https://ajuntament.barcelona.cat/santmarti/ca/noticies/finalitza-la-regulacio-especial-d-estacionament-de-la-zona-de-platges-41187",
+      "id": "41187",
+      "reference": "2026-09-16",
+      "reference_kind": "Publicación municipal",
+      "effective_at": "2026-10-01",
+      "retrieved_at": "2026-12-12T17:09:21.591625+00:00",
+      "sha256": "53922d611ecc856cbd4c6388f719162acf062239011ea8ab51bd4a3c3aad16e1",
+      "terms": "https://www.barcelona.cat/ca/avis-legal",
+      "issuer": "Ajuntament de Barcelona",
+      "license": "Hechos con atribución según aviso municipal, sin reproducir obras.",
+      "status": "active",
+      "attribution": "Ajuntament de Barcelona · Sant Martí · platges",
+      "observed": "2026-12-12"
+    },
+    "AREA-AZL": {
+      "name": "AREA · azul",
+      "publisher": "BSM",
+      "url": "https://areaverda.cat/es/informacion/tipos-de-plazas/area-azul",
+      "id": "area-azul#tarifas",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta de la explicación de episodios, sin fecha de publicación",
+      "effective_at": null,
+      "retrieved_at": "2026-12-12T17:09:21.285444+00:00",
+      "sha256": "c320e9195115367e02af194208a182865558906350dbd6d2ee8758ebe3c2c241",
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "scope": "Consulta de criterios de horario y episodio. Sin reproducir ni importar tarifas de BSM.",
+      "issuer": "BSM",
+      "license": "Solo referencia. Sin autorización para redistribuir contenidos de BSM.",
+      "status": "active",
+      "attribution": "BSM · AREA · azul",
+      "observed": "2026-12-12",
+      "corroboration": "https://areaverda.cat/ca/informacio/tipus-de-places/area-blava"
+    },
+    "AREA-VM": {
+      "name": "AREA · verde",
+      "publisher": "BSM",
+      "url": "https://areaverda.cat/es/informacion/tipos-de-plazas/area-verde",
+      "id": "area-verde#tarifas",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta de la explicación de episodios, sin fecha de publicación",
+      "effective_at": null,
+      "retrieved_at": "2026-12-12T17:09:21.101461+00:00",
+      "sha256": "165aaa587e3a206455595844198884743569fa573a5faf05f062ed3bd972ac75",
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "scope": "Consulta de criterios de horario y episodio. Sin reproducir ni importar tarifas de BSM.",
+      "issuer": "BSM",
+      "license": "Solo referencia. Sin autorización para redistribuir contenidos de BSM.",
+      "status": "active",
+      "attribution": "BSM · AREA · verde",
+      "observed": "2026-12-12",
+      "corroboration": "https://areaverda.cat/ca/informacio/tipus-de-places/area-verda"
+    },
+    "AREA-VH": {
+      "name": "AREA · VH",
+      "publisher": "BSM",
+      "url": "https://areaverda.cat/es/noticias/nuevo-horario-de-regulacion-para-no-residentes-en-la-zona-vh",
+      "id": "VH/20250521",
+      "reference": "2025-05-21",
+      "reference_kind": "Publicación del anuncio del piloto",
+      "effective_at": "2025-06-02",
+      "effective_scope": "Inicio anunciado para el piloto de no residentes. Continuidad y aceras por confirmar.",
+      "retrieved_at": "2026-12-12T18:19:24Z",
+      "sha256": "6f3c9b59a9bb1a11b1c3d655f2a8d390b2fea3c120141f60e9d0085efed0d395",
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "scope": "Solo enlace y observación propia para revisión. La coincidencia de barrio no delimita VH.",
+      "corroboration": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/141858/6/Butlleti-Barcelona-Mobilitat_2025-06__06.pdf#page=1",
+      "issuer": "BSM",
+      "license": "Solo referencia. Sin autorización para redistribuir contenidos de BSM.",
+      "status": "active",
+      "attribution": "BSM · AREA · VH",
+      "observed": "2026-12-12",
+      "map_url": "https://areaverda.cat/sites/default/files/2025-05/Zona%20VH_2024_web.pdf"
+    },
+    "LSV": {
+      "name": "Ley de tráfico",
+      "id": "BOE-A-2015-11722",
+      "publisher": "Agencia Estatal Boletín Oficial del Estado",
+      "issuer": "Agencia Estatal Boletín Oficial del Estado",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2015-11722",
+      "reference": "2026-06-26",
+      "reference_kind": "Última actualización publicada del texto consolidado informativo",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://www.boe.es/informacion/aviso_legal/",
+      "license": "Licencia tipo AEBOE. Texto consolidado de carácter meramente informativo.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "Basado en datos de la Agencia Estatal Boletín Oficial del Estado. Texto consolidado de carácter meramente informativo.",
+      "observed": "2026-12-12"
+    },
+    "RGC": {
+      "name": "Reglamento General de Circulación",
+      "id": "BOE-A-2003-23514",
+      "publisher": "Agencia Estatal Boletín Oficial del Estado",
+      "issuer": "Agencia Estatal Boletín Oficial del Estado",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2003-23514",
+      "reference": "2026-06-26",
+      "reference_kind": "Última actualización publicada del texto consolidado informativo",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://www.boe.es/informacion/aviso_legal/",
+      "license": "Licencia tipo AEBOE. Texto consolidado de carácter meramente informativo.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "Basado en datos de la Agencia Estatal Boletín Oficial del Estado. Texto consolidado de carácter meramente informativo.",
+      "observed": "2026-12-12"
+    },
+    "OCVV": {
+      "name": "Ordenança de circulació de vianants i de vehicles",
+      "id": "11703/138594/17",
+      "publisher": "Ajuntament de Barcelona",
+      "issuer": "Ajuntament de Barcelona",
+      "url": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/138594/17/OCVV%20TEXT%20CONSOLIDAT.pdf",
+      "reference": "2024-12-13",
+      "reference_kind": "Publicación BOPB de la reforma incorporada al consolidado",
+      "effective_at": "2025-02-01",
+      "sha256": null,
+      "terms": "https://www.boe.es/buscar/act.php?id=BOE-A-1996-8930#a13",
+      "license": "Disposición normativa. Art. 13 TRLPI.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "effective_scope": "Fecha de aplicación de la reforma según CVE 202410192021. El consolidado es informativo. No se asigna esta fecha como alta original de cada precepto.",
+      "attribution": "Ajuntament de Barcelona · Ordenança de circulació de vianants i de vehicles",
+      "observed": "2026-12-12",
+      "corroboration": "https://cido.diba.cat/normativa_local/3925/ordenanca-de-circulacio-de-vianants-i-de-vehicles-ajuntament-de-barcelona"
+    },
+    "OCVV-MOD": {
+      "name": "Modificación de la ordenanza de circulación",
+      "id": "CVE 202410192021",
+      "publisher": "Ajuntament de Barcelona",
+      "issuer": "Ajuntament de Barcelona",
+      "url": "https://bop.diba.cat/anuncio/ver-pdf/3709347",
+      "reference": "2024-12-13",
+      "reference_kind": "Publicación BOPB",
+      "effective_at": "2025-02-01",
+      "sha256": "80e3bf447b8cf0c4252165f9b371126b7dc578d4d9417596329971a787c05491",
+      "terms": "https://www.boe.es/buscar/act.php?id=BOE-A-1996-8930#a13",
+      "license": "Disposición normativa. Art. 13 TRLPI.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "Ajuntament de Barcelona · Modificación de la ordenanza de circulación",
+      "observed": "2026-12-12"
+    },
+    "DECRET": {
+      "name": "Gaseta Municipal · 25SD0076NT",
+      "id": "S5D/2025-0367",
+      "publisher": "Ajuntament de Barcelona",
+      "issuer": "Ajuntament de Barcelona",
+      "url": "https://w123.bcn.cat/APPS/egaseta/home.do?publicacionsId=31322&reqCode=downloadFile",
+      "reference": "2025-05-14",
+      "reference_kind": "Publicación en la Gaseta",
+      "effective_at": "2025-05-14",
+      "sha256": "90d6aeaab20cd6a139a96570cc89d60668aefdda13b1764963a636a023c8077c",
+      "terms": "https://www.boe.es/buscar/act.php?id=BOE-A-1996-8930#a13",
+      "license": "Disposición normativa. Art. 13 TRLPI.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "effective_scope": "Efecto general salvo adaptaciones materiales o de gestión y comunicaciones aún pendientes. Disposición final del anexo.",
+      "attribution": "Ajuntament de Barcelona · Gaseta Municipal · 25SD0076NT",
+      "observed": "2026-12-12"
+    },
+    "ANNEX": {
+      "name": "Gaseta Municipal · Anexo de delimitación",
+      "id": "36bd6e6d32e3da83",
+      "publisher": "Ajuntament de Barcelona",
+      "issuer": "Ajuntament de Barcelona",
+      "url": "https://w123.bcn.cat/APPS/egaseta/home.do?documentAdjunt=1&idDocumentum=09otzc228b993d1a&publicacionsId=31322&reqCode=downloadFile",
+      "reference": "2025-05-14",
+      "reference_kind": "Publicación en la Gaseta",
+      "effective_at": "2025-05-14",
+      "sha256": "8c9a30b18bf1527373e3522d59e59055817ce995988dc9c2031d118b442bdae7",
+      "terms": "https://www.boe.es/buscar/act.php?id=BOE-A-1996-8930#a13",
+      "license": "Disposición normativa. Art. 13 TRLPI.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "effective_scope": "Efecto general salvo adaptaciones materiales o de gestión y comunicaciones aún pendientes. Disposición final del anexo.",
+      "attribution": "Ajuntament de Barcelona · Gaseta Municipal · Anexo de delimitación",
+      "observed": "2026-12-12"
+    },
+    "AREA-EX": {
+      "name": "AREA · exclusivas",
+      "id": "area-exclusiva",
+      "publisher": "BSM",
+      "issuer": "BSM",
+      "url": "https://areaverda.cat/es/tipo-de-plazas/exclusivas-para-residentes",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "license": "Solo referencia. Sin autorización para redistribuir contenidos de BSM.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "BSM · AREA · exclusivas",
+      "observed": "2026-12-12",
+      "corroboration": "https://areaverda.cat/ca/informacio/tipus-de-places/area-verda-exclusiva-residents"
+    },
+    "AREA-DUM": {
+      "name": "AREA · DUM",
+      "id": "area-dum",
+      "publisher": "BSM",
+      "issuer": "BSM",
+      "url": "https://areaverda.cat/es/informacion/tipos-de-plazas/area-de-distribucion-urbana-de-mercancias",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "license": "Solo referencia. Sin autorización para redistribuir contenidos de BSM.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "BSM · AREA · DUM",
+      "observed": "2026-12-12"
+    },
+    "SPRO": {
+      "name": "AREA · FAQ SPRO",
+      "id": "faq-spro-dum-zb",
+      "publisher": "BSM",
+      "issuer": "BSM",
+      "url": "https://areaverda.cat/es/mobiSP/operar-amb-mobil-SP/faqsspro-dum-zb",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "license": "Solo referencia. Sin autorización para redistribuir contenidos de BSM.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "BSM · AREA · FAQ SPRO",
+      "observed": "2026-12-12"
+    },
+    "APPS": {
+      "name": "AREA · aplicaciones",
+      "id": "apps",
+      "publisher": "BSM",
+      "issuer": "BSM",
+      "url": "https://areaverda.cat/es/apps",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "license": "Solo referencia. Sin autorización para redistribuir contenidos de BSM.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "BSM · AREA · aplicaciones",
+      "observed": "2026-12-12"
+    },
+    "SMOU": {
+      "name": "SMOU · Condiciones de uso",
+      "id": "smou-condiciones",
+      "publisher": "BSM",
+      "issuer": "BSM",
+      "url": "https://www.smou.cat/es/condiciones-de-uso",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "license": "Solo referencia. Sin autorización para redistribuir contenidos de BSM.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "BSM · SMOU · Condiciones de uso",
+      "observed": "2026-12-12"
+    },
+    "DUM-BCN": {
+      "name": "Movilidad · DUM",
+      "id": "dum-practica",
+      "publisher": "Ajuntament de Barcelona",
+      "issuer": "Ajuntament de Barcelona",
+      "url": "https://www.barcelona.cat/mobilitat/es/servicios/distribucion-urbana-de-mercancias-dum/informacion-practica-de-la-dum",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://www.barcelona.cat/ca/avis-legal",
+      "license": "Hechos con atribución según aviso municipal, sin reproducir obras.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "Ajuntament de Barcelona · Movilidad · DUM",
+      "observed": "2026-12-12",
+      "corroboration": "https://www.barcelona.cat/mobilitat/ca/serveis/distribucio-urbana-de-mercaderies-dum/informacio-practica-de-la-dum"
+    },
+    "CAC": {
+      "name": "Codi d’accessibilitat de Catalunya",
+      "id": "DOGC 9052 · Decret 209/2023",
+      "publisher": "Generalitat de Catalunya",
+      "issuer": "Generalitat de Catalunya",
+      "url": "https://dretssocials.gencat.cat/web/.content/03ambits_tematics/accessibilitat/codi-accessibilitat-catalunya-2023/codi-accessibilitat-2023.pdf",
+      "reference": "2023-11-30",
+      "reference_kind": "Publicación en el DOGC, entrada a los tres meses según disposición final",
+      "effective_at": null,
+      "sha256": "8ce9bf18ed28a123ddd02ef06901eab007eec33a3519f63194a1958eba5e36f2",
+      "terms": "https://www.boe.es/buscar/act.php?id=BOE-A-1996-8930#a13",
+      "license": "Disposición normativa. Art. 13 TRLPI.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "Generalitat de Catalunya · Codi d’accessibilitat de Catalunya",
+      "observed": "2026-12-12"
+    },
+    "SPRO-USE": {
+      "id": "condicionsusspro-dum-zb",
+      "name": "SPRO · Condiciones de uso",
+      "publisher": "BSM",
+      "issuer": "BSM",
+      "url": "https://areaverda.cat/es/mobiSP/operar-con-movil-sp/condicionsusspro-dum-zb",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta, sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "license": "Solo referencia. Sin autorización para redistribuir contenidos de BSM.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "BSM · SPRO · Condiciones de uso",
+      "observed": "2026-12-12"
+    },
+    "AREA-FAQ": {
+      "id": "area-residentes",
+      "name": "AREA · FAQ residentes",
+      "publisher": "BSM",
+      "issuer": "BSM",
+      "url": "https://areaverda.cat/es/informacion/preguntas-frecuentes",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta, sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "license": "Solo referencia. Sin autorización para redistribuir contenidos de BSM.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "BSM · AREA · FAQ residentes",
+      "observed": "2026-12-12",
+      "corroboration": "https://areaverda.cat/ca/informacio/preguntes-frequents"
+    },
+    "AREA-APPARKB": {
+      "id": "ApparkB",
+      "name": "AREA · ApparkB",
+      "publisher": "BSM",
+      "issuer": "BSM",
+      "url": "https://areaverda.cat/es/mobi/operar-amb-mobil/preguntesfreqents0",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta, sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "license": "Solo referencia. Sin autorización para redistribuir contenidos de BSM.",
+      "status": "reference",
+      "retrieved_at": "2026-12-12",
+      "scope": "Antecedente del cobro en horario de servicio. No usar como condiciones de SMOU.",
+      "attribution": "BSM · AREA · ApparkB",
+      "observed": "2026-12-12"
+    },
+    "AREA-BEACH": {
+      "id": "platges-20260320",
+      "name": "AREA · Inicio de temporada",
+      "publisher": "BSM",
+      "issuer": "BSM",
+      "url": "https://areaverda.cat/es/noticias/el-estacionamiento-regulado-en-las-playas-inicia-temporada-2026",
+      "reference": "2026-03-20",
+      "reference_kind": "Publicación operativa",
+      "effective_at": "2026-04-01",
+      "sha256": null,
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "license": "Solo referencia. Sin autorización para redistribuir contenidos de BSM.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "effective_before": "2026-10-01",
+      "effective_scope": "Calendario anunciado en 316 plazas en tres ámbitos de Sant Martí.",
+      "attribution": "BSM · AREA · Inicio de temporada",
+      "observed": "2026-12-12",
+      "corroboration": "https://areaverda.cat/ca/noticies/lestacionament-regulat-les-platges-inicia-la-temporada-2026"
+    },
+    "AREA-AUTUMN": {
+      "id": "platges-20260914",
+      "name": "AREA · Fin de temporada",
+      "publisher": "BSM",
+      "issuer": "BSM",
+      "url": "https://areaverda.cat/es/noticias/el-estacionamiento-regulado-playas-finaliza-2026",
+      "reference": "2026-09-14",
+      "reference_kind": "Publicación operativa",
+      "effective_at": "2026-10-01",
+      "sha256": null,
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "license": "Solo referencia. Sin autorización para redistribuir contenidos de BSM.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "effective_scope": "Cambio anunciado al terminar la temporada de 2026.",
+      "attribution": "BSM · AREA · Fin de temporada",
+      "observed": "2026-12-12",
+      "corroboration": "https://areaverda.cat/ca/noticies/l-estacionament-regulat-a-les-platges-finalitza-2026"
+    },
+    "RAVAL": {
+      "id": "Raval 02/06/2022",
+      "name": "Consell de Barri del Raval",
+      "publisher": "Ajuntament de Barcelona",
+      "issuer": "Ajuntament de Barcelona",
+      "url": "https://ajuntament.barcelona.cat/ciutatvella/sites/default/files/plenari/fitxers/22_06_02_cdb_raval_1.pdf#page=49",
+      "reference": "2022-06-02",
+      "reference_kind": "Fecha de la sesión, sin vigencia por plaza",
+      "effective_at": null,
+      "sha256": "fd0113749b8f600d58368b611e65a9e80ba088e2bc88727cf12c8a85a35ac1f7",
+      "terms": "https://www.barcelona.cat/ca/avis-legal",
+      "license": "Hechos con atribución según aviso municipal, sin reproducir obras.",
+      "status": "reference",
+      "retrieved_at": "2026-12-12",
+      "attribution": "Ajuntament de Barcelona · Consell de Barri del Raval",
+      "observed": "2026-12-12"
+    },
+    "PMR-RD": {
+      "id": "BOE-A-2014-13362",
+      "name": "RD 1056/2014 · Tarjeta de estacionamiento",
+      "publisher": "Agencia Estatal Boletín Oficial del Estado",
+      "issuer": "Agencia Estatal Boletín Oficial del Estado",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2014-13362#a7",
+      "reference": "2017-03-10",
+      "reference_kind": "Actualización publicada del consolidado informativo",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://www.boe.es/informacion/aviso_legal/",
+      "license": "Licencia tipo AEBOE. Texto consolidado de carácter meramente informativo.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "Basado en datos de la Agencia Estatal Boletín Oficial del Estado. Texto consolidado de carácter meramente informativo.",
+      "observed": "2026-12-12"
+    },
+    "PMR-BCN": {
+      "id": "IMPD_targeta_aparcament_individual_cat_ok_acc2",
+      "name": "IMPD · Tarjeta individual",
+      "publisher": "Ajuntament de Barcelona",
+      "issuer": "Ajuntament de Barcelona",
+      "url": "https://ajuntament.barcelona.cat/accessible/sites/default/files/2025-07/IMPD_targeta_aparcament_individual_cat_ok_acc2.pdf#page=2",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta, sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": "6c91858a495f66023e1762c8582589865401a51a332ecc98c9a7801c171bf958",
+      "terms": "https://www.barcelona.cat/ca/avis-legal",
+      "license": "Hechos con atribución según aviso municipal, sin reproducir obras.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "Ajuntament de Barcelona · IMPD · Tarjeta individual",
+      "observed": "2026-12-12"
+    },
+    "ZBE": {
+      "id": "vehicles-afectats",
+      "name": "AMB · ZBE Rondas de Barcelona",
+      "publisher": "Àrea Metropolitana de Barcelona",
+      "issuer": "Àrea Metropolitana de Barcelona",
+      "url": "https://www.zbe.barcelona/es/zones-baixes-emissions/vehicles-afectats.html",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta, sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://www.amb.cat/es/web/amb/avis-legal",
+      "license": "CC BY 4.0 según aviso de AMB, salvo indicación contraria. Síntesis propia y enlace.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "Àrea Metropolitana de Barcelona · AMB · ZBE Rondas de Barcelona",
+      "observed": "2026-12-12"
+    },
+    "ZBE-BCN": {
+      "id": "CVE 202310032045",
+      "name": "Ordenanza de la ZBE de Barcelona",
+      "publisher": "Ajuntament de Barcelona",
+      "issuer": "Ajuntament de Barcelona",
+      "url": "https://ajuntament.barcelona.cat/hisenda/sites/default/files/normativa/2023-03/ordenanca-fiscal-zbe_0.pdf?profile=1",
+      "reference": "2023-02-21",
+      "reference_kind": "Publicación en el BOPB",
+      "effective_at": "2023-02-22",
+      "sha256": "2bd8c9bd6dfcedf4f121593bc0e53dc7d7660577014b180a3e259ed94efc076a",
+      "terms": "https://www.boe.es/buscar/act.php?id=BOE-A-1996-8930#a13",
+      "license": "Disposición normativa. Art. 13 TRLPI.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "effective_scope": "DF tercera del texto publicado, efecto al día siguiente de la publicación en BOPB. No se resuelve la fecha histórica de inicio indicada en la FAQ municipal.",
+      "attribution": "Ajuntament de Barcelona · Ordenanza de la ZBE de Barcelona",
+      "observed": "2026-12-12"
+    },
+    "AIR": {
+      "id": "Pla horitzó 2027 · Annex II",
+      "name": "Pla d’actuacions per alts nivells de contaminació",
+      "publisher": "Generalitat de Catalunya",
+      "issuer": "Generalitat de Catalunya",
+      "url": "https://mediambient.gencat.cat/web/.content/home/ambits_dactuacio/atmosfera/qualitat_de_laire/horitzo-2027/1-objectius-pla/ANNEX-2.pdf#page=13",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta, sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": "3af860493cc5ea8ff1e3cb8728f4e74a60b174a1b9fe3ef293c68f7168d50e2a",
+      "terms": "https://www.boe.es/buscar/act.php?id=BOE-A-1996-8930#a13",
+      "license": "Disposición normativa. Art. 13 TRLPI.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "effective_scope": "Plan autonómico. Pendiente identificar decreto y activación local por episodio.",
+      "attribution": "Generalitat de Catalunya · Pla d’actuacions per alts nivells de contaminació",
+      "observed": "2026-12-12"
+    },
+    "EVENT": {
+      "id": "mobilitat-tornada-fc-barcelona",
+      "name": "Movilidad en días de partido",
+      "publisher": "Ajuntament de Barcelona",
+      "issuer": "Ajuntament de Barcelona",
+      "url": "https://www.barcelona.cat/mobilitat/es/mobilitat-tornada-fc-barcelona-spotify-camp-nou",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta, sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://www.barcelona.cat/ca/avis-legal",
+      "license": "Hechos con atribución según aviso municipal, sin reproducir obras.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "Ajuntament de Barcelona · Movilidad en días de partido",
+      "observed": "2026-12-12"
+    },
+    "ZBE-FAQ": {
+      "id": "qualitataire-faq",
+      "name": "Qualitat de l’aire · Preguntas frecuentes",
+      "publisher": "Ajuntament de Barcelona",
+      "issuer": "Ajuntament de Barcelona",
+      "url": "https://ajuntament.barcelona.cat/qualitataire/ca/actualitat-i-recursos/preguntes-frequents",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta, sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://www.barcelona.cat/ca/avis-legal",
+      "license": "Hechos con atribución según aviso municipal, sin reproducir obras.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "Ajuntament de Barcelona · Qualitat de l’aire",
+      "observed": "2026-12-12"
+    }
+  },
+  "claims": {
+    "general": {
+      "source": "DECRET",
+      "requires": [
+        "DECRET",
+        "ANNEX"
+      ],
+      "locator": "p. 1",
+      "municipality": "BCN",
+      "zones": [
+        "AREA"
+      ],
+      "phase": "all",
+      "dimension": "time",
+      "result": "conditional",
+      "action": "check",
+      "es": "El horario de cada tramo lo fija la señal. El horario general de 08 a 20 h admite excepciones.",
+      "ca": "L’horari de cada tram el fixa el senyal. L’horari general de 8 a 20 h admet excepcions.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Señal específica y decreto de delimitación, con adaptación acreditada",
+      "pending": "Fijar tipo, lado y franja particular",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "azl_in": {
+      "source": "OF312",
+      "requires": [
+        "OF312",
+        "DECRET"
+      ],
+      "locator": "arts. 2.3.a, 5 y anexo A",
+      "municipality": "BCN",
+      "zones": [
+        "AZL"
+      ],
+      "phase": "inside",
+      "dimension": "use",
+      "result": "conditional",
+      "action": "ticket",
+      "es": "En azul hace falta tique y respetar el máximo de la señal.",
+      "ca": "A la blava cal tiquet i respectar el màxim del senyal.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Azul señalizada",
+      "needed": "Señal de inicio, horario y límite por acera",
+      "pending": "Sábado, festivos, fútbol, playa y uso alternativo",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only"
+    },
+    "azl_out": {
+      "source": "OF312",
+      "requires": [
+        "OF312",
+        "DECRET",
+        "AREA-AZL",
+        "ANNEX"
+      ],
+      "locator": "arts. 2.1.a y 6.1.a",
+      "municipality": "BCN",
+      "zones": [
+        "AZL"
+      ],
+      "phase": "outside",
+      "dimension": "fee",
+      "result": "conditional",
+      "action": "check",
+      "es": "Fuera del horario de azul cesa la tasa de esa franja. Puede cambiar el uso de la plaza.",
+      "ca": "Fora de l’horari de blava s’acaba la taxa d’aquella franja. Pot canviar l’ús de la plaça.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Azul señalizada",
+      "needed": "Señal de inicio, horario y límite por acera",
+      "pending": "Sábado, festivos, fútbol, playa y uso alternativo",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only"
+    },
+    "vm_in": {
+      "source": "OF312",
+      "requires": [
+        "OF312",
+        "DECRET"
+      ],
+      "locator": "arts. 2.3.c y 5.2.c",
+      "municipality": "BCN",
+      "zones": [
+        "VM"
+      ],
+      "phase": "inside",
+      "dimension": "use",
+      "result": "conditional",
+      "action": "ticket",
+      "es": "En verde mixta hace falta tique. La tarifa depende de si tienes derecho de residente en esta zona.",
+      "ca": "A la verda mixta cal tiquet. La tarifa depèn de si tens dret de resident en aquesta zona.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Verde mixta señalizada",
+      "needed": "Señal completa, delimitación y horario para el perfil",
+      "pending": "Extensión hasta las 22 h, sábados, festivos y derecho en zona",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only"
+    },
+    "vm_out": {
+      "source": "AREA-VM",
+      "requires": [
+        "AREA-VM",
+        "DECRET",
+        "ANNEX"
+      ],
+      "locator": "Horarios",
+      "municipality": "BCN",
+      "zones": [
+        "VM"
+      ],
+      "phase": "outside",
+      "dimension": "use",
+      "result": "hint",
+      "action": "check",
+      "es": "AREA describe la verde mixta como libre fuera de regulación. Hay horarios especiales por zona.",
+      "ca": "AREA descriu la verda mixta com a lliure fora de regulació. Hi ha horaris especials per zona.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Verde mixta señalizada",
+      "needed": "Señal completa, delimitación y horario para el perfil",
+      "pending": "Extensión hasta las 22 h, sábados, festivos y derecho en zona",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only"
+    },
+    "resident": {
+      "source": "OF312",
+      "requires": [
+        "OF312"
+      ],
+      "locator": "arts. 2.2, 4.2, 6.2 y 8.4",
+      "municipality": "BCN",
+      "zones": [
+        "VM",
+        "VR"
+      ],
+      "phase": "inside",
+      "dimension": "use",
+      "result": "conditional",
+      "action": "ticket",
+      "es": "Hace falta autorización de residente para la zona y matrícula, con tique que cubra el periodo.",
+      "ca": "Cal autorització de resident per a la zona i matrícula, amb tiquet que cobreixi el període.",
+      "profile": "resident",
+      "activity": "parking",
+      "residency": "authorized_zone_and_plate",
+      "physical_scope": "Exclusiva parcial, 24 h o compartida con DUM",
+      "needed": "Autorización en vigor por matrícula y ámbito, periodo ya pagado, tique y calendario",
+      "pending": "Derecho aplicable, días liquidables y máximo semanal consumido",
+      "exceptions": [
+        "Solapamiento aprobado, reasignación comercial o periodo ya pagado"
+      ],
+      "review": "documentary_only"
+    },
+    "resident_out": {
+      "source": "OF312",
+      "requires": [
+        "OF312",
+        "AREA-FAQ"
+      ],
+      "locator": "art. 5.2.c.2",
+      "municipality": "BCN",
+      "zones": [
+        "VM"
+      ],
+      "phase": "inside",
+      "dimension": "fee",
+      "result": "ordinary",
+      "action": "ticket",
+      "es": "En verde mixta fuera de tu zona se aplica la tarifa de no residente, salvo que también tengas derecho aquí por solape.",
+      "ca": "En verda mixta fora de la teva zona s’aplica la tarifa de no resident, llevat que també hi tinguis dret per solapament.",
+      "profile": "resident",
+      "activity": "parking",
+      "residency": "outside_authorized_zone",
+      "physical_scope": "Verde mixta señalizada",
+      "needed": "Señal completa, delimitación y horario para el perfil",
+      "pending": "Extensión hasta las 22 h, sábados, festivos y derecho en zona",
+      "exceptions": [
+        "Comprobar solapes y posibles cambios de zona de comercio"
+      ],
+      "review": "documentary_only"
+    },
+    "exclusive": {
+      "source": "OF312",
+      "requires": [
+        "OF312",
+        "AREA-EX",
+        "AREA-FAQ"
+      ],
+      "locator": "art. 2.3.b y FAQ residentes 17",
+      "municipality": "BCN",
+      "zones": [
+        "VR"
+      ],
+      "phase": "inside",
+      "dimension": "use",
+      "result": "reserved",
+      "action": "check",
+      "es": "Durante la reserva se exige ser residente autorizado de la zona. Hay dudas sobre los días de tique.",
+      "ca": "Durant la reserva cal ser resident autoritzat de la zona. Hi ha dubtes sobre els dies de tiquet.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "authorized_zone_and_plate",
+      "physical_scope": "Exclusiva parcial, 24 h o compartida con DUM",
+      "needed": "Delimitación de la reserva por tramo y aclaración oficial de los días de tique",
+      "pending": "Vigencia de la exclusividad y acreditación del vehículo en la zona",
+      "exceptions": [
+        "Comprobar modalidad y días de tique por separado"
+      ],
+      "review": "documentary_only"
+    },
+    "exclusive_out": {
+      "source": "AREA-EX",
+      "requires": [
+        "AREA-EX"
+      ],
+      "locator": "No residentes y Horarios",
+      "municipality": "BCN",
+      "zones": [
+        "VR"
+      ],
+      "phase": "outside",
+      "dimension": "use",
+      "result": "conditional",
+      "action": "check",
+      "es": "AREA contempla el uso libre de 20 a 08 h en exclusivas parciales. Falta confirmar que esta lo sea.",
+      "ca": "AREA preveu l’ús lliure de 20 a 8 h en exclusives parcials. Falta confirmar que aquesta ho sigui.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "nonresident",
+      "physical_scope": "Exclusiva parcial, 24 h o compartida con DUM",
+      "needed": "Delimitación de la reserva por tramo y aclaración oficial de los días de tique",
+      "pending": "Vigencia de la exclusividad y acreditación del vehículo en la zona",
+      "exceptions": [
+        "La reserva puede durar 24 h o alternar con DUM"
+      ],
+      "review": "documentary_only"
+    },
+    "exclusive_allday": {
+      "source": "AREA-EX",
+      "requires": [
+        "AREA-EX"
+      ],
+      "locator": "Horarios",
+      "municipality": "BCN",
+      "zones": [
+        "VR"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "reserved",
+      "action": "check",
+      "es": "En exclusivas de 24 horas, la reserva sigue aunque termine el horario de tique. Hay que confirmar la modalidad.",
+      "ca": "En exclusives de 24 hores, la reserva continua encara que acabi l’horari de tiquet. Cal confirmar la modalitat.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "authorized_zone_and_plate",
+      "physical_scope": "Exclusiva parcial, 24 h o compartida con DUM",
+      "needed": "Delimitación de la reserva por tramo y aclaración oficial de los días de tique",
+      "pending": "Vigencia de la exclusividad y acreditación del vehículo en la zona",
+      "exceptions": [
+        "Comprobar modalidad y días de tique por separado"
+      ],
+      "review": "documentary_only"
+    },
+    "exclusive_dum": {
+      "source": "RAVAL",
+      "requires": [
+        "RAVAL",
+        "OCVV",
+        "OF312"
+      ],
+      "locator": "p. 49 · Raval, 02/06/2022",
+      "municipality": "BCN",
+      "zones": [
+        "VR",
+        "DUM"
+      ],
+      "phase": "outside",
+      "dimension": "use",
+      "result": "unknown",
+      "action": "check",
+      "es": "En el Raval se documentaron reservas de residentes al acabar la DUM. Falta confirmar qué uso tiene este tramo.",
+      "ca": "Al Raval es van documentar reserves de residents en acabar la DUM. Falta confirmar quin ús té aquest tram.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Ejemplo histórico del Raval, sin efectos actuales por tramo",
+      "needed": "Señal completa de alternancia y reserva vigente en ese tramo",
+      "pending": "Fijar tipo, lado y franja particular",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "dum_in": {
+      "source": "OF312",
+      "requires": [
+        "OF312",
+        "AREA-DUM",
+        "SPRO-USE"
+      ],
+      "locator": "art. 2.3.d",
+      "municipality": "BCN",
+      "zones": [
+        "DUM"
+      ],
+      "phase": "inside",
+      "dimension": "use",
+      "result": "reserved",
+      "action": "validate",
+      "es": "DUM exige vehículo autorizado, carga o descarga real y validación previa.",
+      "ca": "DUM exigeix vehicle autoritzat, càrrega o descàrrega real i validació prèvia.",
+      "profile": "authorized_goods",
+      "activity": "loading",
+      "residency": "any",
+      "physical_scope": "Reserva DUM con código de la señal",
+      "needed": "Panel completo de usos y límite, código DUM y validación aceptada",
+      "pending": "Tramo, categoría, operación y posibles usos sucesivos",
+      "exceptions": [
+        "Supuestos PMR, convenios y prórroga de vehículo 0 se tratan aparte"
+      ],
+      "review": "documentary_only"
+    },
+    "dum_out": {
+      "source": "SPRO",
+      "requires": [
+        "SPRO",
+        "OCVV"
+      ],
+      "locator": "FAQ 22",
+      "municipality": "BCN",
+      "zones": [
+        "DUM"
+      ],
+      "phase": "outside",
+      "dimension": "use",
+      "result": "unknown",
+      "action": "check",
+      "es": "Aunque SPRO acepte un tique anticipado, fuera de horario puede estar prohibido aparcar.",
+      "ca": "Encara que SPRO accepti un tiquet anticipat, fora d’horari pot estar prohibit aparcar.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Reserva DUM con código de la señal",
+      "needed": "Panel completo de usos y límite, código DUM y validación aceptada",
+      "pending": "Tramo, categoría, operación y posibles usos sucesivos",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "dum_vehicle": {
+      "source": "SPRO",
+      "requires": [
+        "SPRO",
+        "DUM-BCN"
+      ],
+      "locator": "FAQ 20",
+      "municipality": "BCN",
+      "zones": [
+        "DUM"
+      ],
+      "phase": "inside",
+      "dimension": "use",
+      "result": "reserved",
+      "action": "check",
+      "es": "En reparto se admiten camiones, furgones, furgonetas, derivados de turismo y mixtos de dos asientos. Se excluye al turismo ordinario.",
+      "ca": "En repartiment s’admeten camions, furgons, furgonetes, derivats de turisme i mixtos de dos seients. Se n’exclou el turisme ordinari.",
+      "profile": "car",
+      "activity": "ordinary",
+      "residency": "any",
+      "physical_scope": "Reserva DUM con código de la señal",
+      "needed": "Panel completo de usos y límite, código DUM y validación aceptada",
+      "pending": "Tramo, categoría, operación y posibles usos sucesivos",
+      "exceptions": [
+        "Turismo derivado es otra categoría. Revisar separadamente derechos PMR."
+      ],
+      "review": "documentary_only"
+    },
+    "dum_limit": {
+      "source": "OF312",
+      "requires": [
+        "OF312",
+        "SPRO",
+        "AREA-DUM"
+      ],
+      "locator": "anexo D y AREA DUM · Condiciones",
+      "municipality": "BCN",
+      "zones": [
+        "DUM"
+      ],
+      "phase": "inside",
+      "dimension": "time",
+      "result": "conditional",
+      "action": "move",
+      "es": "La señal fija el máximo. El plazo general es de 30 min. Un vehículo DUM autorizado con distintivo 0 suma 30 min al límite señalado.",
+      "ca": "El senyal fixa el màxim. El termini general és de 30 min. Un vehicle DUM autoritzat amb distintiu 0 suma 30 min al límit indicat.",
+      "profile": "authorized_goods",
+      "activity": "loading",
+      "residency": "any",
+      "physical_scope": "Reserva DUM con código de la señal",
+      "needed": "Panel completo de usos y límite, código DUM y validación aceptada",
+      "pending": "Tramo, categoría, operación y posibles usos sucesivos",
+      "exceptions": [
+        "Supuestos PMR, convenios y prórroga de vehículo 0 se tratan aparte"
+      ],
+      "review": "documentary_only",
+      "conditions": {
+        "ordinary_minutes": 30,
+        "signed_limit_required": true,
+        "extra_minutes_dgt_zero": 30
+      }
+    },
+    "dum_fee": {
+      "source": "OF312",
+      "requires": [
+        "OF312"
+      ],
+      "locator": "arts. 2.3.d, 5.3 y anexo D",
+      "municipality": "BCN",
+      "zones": [
+        "DUM"
+      ],
+      "phase": "inside",
+      "dimension": "fee",
+      "result": "conditional_zero",
+      "action": "validate",
+      "es": "La tasa DUM es de 0 € solo por el tiempo autorizado. La validación sigue siendo obligatoria.",
+      "ca": "La taxa DUM és de 0 € només pel temps autoritzat. La validació continua sent obligatòria.",
+      "profile": "authorized_goods",
+      "activity": "loading",
+      "residency": "any",
+      "physical_scope": "Reserva DUM con código de la señal",
+      "needed": "Panel completo de usos y límite, código DUM y validación aceptada",
+      "pending": "Tramo, categoría, operación y posibles usos sucesivos",
+      "exceptions": [
+        "Supuestos PMR, convenios y prórroga de vehículo 0 se tratan aparte"
+      ],
+      "review": "documentary_only",
+      "conditions": {
+        "cents": 0,
+        "per": "authorized_period",
+        "validation_required": true
+      }
+    },
+    "dum_guild": {
+      "source": "OF312",
+      "requires": [
+        "OF312"
+      ],
+      "locator": "arts. 4.4, 8.7 y anexo D",
+      "municipality": "BCN",
+      "zones": [
+        "DUM"
+      ],
+      "phase": "inside",
+      "dimension": "time",
+      "result": "conditional",
+      "action": "check",
+      "es": "Algunos convenios permiten hasta dos horas de 08 a 10 h o de 14 a 20 h dentro de la reserva señalizada.",
+      "ca": "Alguns convenis permeten fins a dues hores de 8 a 10 h o de 14 a 20 h dins la reserva senyalitzada.",
+      "profile": "guild",
+      "activity": "loading",
+      "residency": "any",
+      "physical_scope": "Reserva DUM con código de la señal",
+      "needed": "Convenio, acreditación y autorización de la operación concreta",
+      "pending": "No asumir cumulabilidad de prórrogas o permisos",
+      "exceptions": [
+        "Supuestos PMR, convenios y prórroga de vehículo 0 se tratan aparte"
+      ],
+      "review": "documentary_only",
+      "conditions": {
+        "max_minutes": 120,
+        "windows": [
+          [
+            "08:00",
+            "10:00"
+          ],
+          [
+            "14:00",
+            "20:00"
+          ]
+        ]
+      }
+    },
+    "reserve": {
+      "source": "OCVV",
+      "requires": [
+        "OCVV"
+      ],
+      "locator": "arts. 34 a 39",
+      "municipality": "BCN",
+      "zones": [
+        "RESERVE"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "unknown",
+      "action": "check",
+      "es": "Hay que identificar los extremos, la vigencia y los beneficiarios de la reserva.",
+      "ca": "Cal identificar els extrems, la vigència i els beneficiaris de la reserva.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Reserva acotada",
+      "needed": "Licencia municipal y señalización de extremos, beneficiario y horario",
+      "pending": "Tipo de reserva y vigencia por plaza",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "pmr": {
+      "source": "CAC",
+      "requires": [
+        "CAC",
+        "OCVV",
+        "PMR-RD",
+        "PMR-BCN"
+      ],
+      "locator": "arts. 165 y 167",
+      "municipality": "BCN",
+      "zones": [
+        "PMR"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "reserved",
+      "action": "check",
+      "es": "Se necesita tarjeta válida y que viaje su titular. Una plaza con matrícula requiere verificarla.",
+      "ca": "Cal una targeta vàlida i que hi viatgi la persona titular. Una plaça amb matrícula requereix verificar-la.",
+      "profile": "pmr_individual",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Reserva de movilidad reducida",
+      "needed": "Criterio municipal vigente sobre registro y compatibilidad con el Codi, tarjeta válida y señal",
+      "pending": "Control del tiempo, acreditación del uso y registro telemático",
+      "exceptions": [
+        "Tarjeta colectiva y matrícula reservada tienen requisitos propios"
+      ],
+      "review": "documentary_only"
+    },
+    "bus": {
+      "source": "OF312",
+      "requires": [
+        "OF312"
+      ],
+      "locator": "arts. 1.2, 2.3.e y anexo C",
+      "municipality": "BCN",
+      "zones": [
+        "BUS"
+      ],
+      "phase": "inside",
+      "dimension": "use",
+      "result": "reserved",
+      "action": "check",
+      "es": "Zona Bus es para autocares. El permiso diario, la operación y la reserva pueden tener tasas distintas.",
+      "ca": "Zona Bus és per a autocars. El permís diari, l’operació i la reserva poden tenir taxes diferents.",
+      "profile": "coach",
+      "activity": "coach_service",
+      "residency": "any",
+      "physical_scope": "Zona Bus señalizada para autocares",
+      "needed": "Señal de Zona Bus, permiso diario y reserva si se exige",
+      "pending": "Intermodal, parada breve, entorno singular o Font Màgica",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "taxi": {
+      "source": "OCVV",
+      "requires": [
+        "OCVV"
+      ],
+      "locator": "arts. 24.4 y 25.3",
+      "municipality": "BCN",
+      "zones": [
+        "TAXI"
+      ],
+      "phase": "inside",
+      "dimension": "use",
+      "result": "reserved",
+      "action": "check",
+      "es": "En una parada de taxi solo pueden esperar taxis en servicio.",
+      "ca": "En una parada de taxi només hi poden esperar taxis en servei.",
+      "profile": "taxi",
+      "activity": "waiting_for_passengers",
+      "residency": "any",
+      "physical_scope": "Parada de taxi",
+      "needed": "Delimitación, capacidad y horario de la parada",
+      "pending": "Uso exclusivo y alcance",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "moto": {
+      "source": "OCVV",
+      "requires": [
+        "OCVV",
+        "OCVV-MOD"
+      ],
+      "locator": "art. 40",
+      "municipality": "BCN",
+      "zones": [
+        "MOTO"
+      ],
+      "phase": "inside",
+      "dimension": "use",
+      "result": "reserved",
+      "action": "check",
+      "es": "Las motos de dos ruedas tienen plazas específicas. No pueden ocupar plazas delimitadas para otros vehículos.",
+      "ca": "Les motos de dues rodes tenen places específiques. No poden ocupar places delimitades per a altres vehicles.",
+      "profile": "motorcycle",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Plaza para moto",
+      "needed": "Señal, dimensiones y estado urbanístico del entorno",
+      "pending": "Número de ruedas, uso asignado y obstáculos",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "charge": {
+      "source": "SMOU",
+      "requires": [
+        "SMOU"
+      ],
+      "locator": "4.4.5 y 4.4.6",
+      "municipality": "BCN",
+      "zones": [
+        "EV"
+      ],
+      "phase": "inside",
+      "dimension": "use",
+      "result": "reserved",
+      "action": "check",
+      "es": "Endolla reserva sus plazas de calle para recargar durante el tiempo que indique la señal.",
+      "ca": "Endolla reserva les places de carrer per recarregar durant el temps que indiqui el senyal.",
+      "profile": "electric",
+      "activity": "charging",
+      "residency": "any",
+      "physical_scope": "Punto de calle de Endolla",
+      "needed": "Identificador del punto, señal y condiciones vigentes del operador",
+      "pending": "Tiempo máximo de recarga y fin de la sesión",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "temporal": {
+      "source": "OCVV",
+      "requires": [
+        "OCVV"
+      ],
+      "locator": "arts. 29.17 y 65",
+      "municipality": "BCN",
+      "zones": [
+        "ALL"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "conditional",
+      "action": "check",
+      "es": "Una obra, limpieza o acto autorizado puede cambiar el uso. Falta comprobar la afectación exacta.",
+      "ca": "Una obra, neteja o acte autoritzat pot canviar l’ús. Falta comprovar l’afectació exacta.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Vía urbana de Barcelona",
+      "needed": "Señal y ordenación vigentes de la vía",
+      "pending": "Ámbito, excepciones y restricciones concurrentes",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "uncovered": {
+      "source": "OCVV",
+      "requires": [
+        "OCVV",
+        "LSV"
+      ],
+      "locator": "arts. 24, 28 y 29",
+      "municipality": "BCN",
+      "zones": [
+        "OTHER"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "unknown",
+      "action": "check",
+      "es": "Sin un tramo identificado faltan datos sobre el bordillo y las restricciones.",
+      "ca": "Sense un tram identificat falten dades sobre la vorada i les restriccions.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Fuera del catálogo operativo",
+      "needed": "Inventario de plazas autorizadas y régimen actual por acera",
+      "pending": "Existencia y uso del espacio, restricciones generales",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "ticket": {
+      "source": "OF312",
+      "requires": [
+        "OF312",
+        "OCVV"
+      ],
+      "locator": "arts. 1.2 y 8.2",
+      "municipality": "BCN",
+      "zones": [
+        "AREA"
+      ],
+      "phase": "inside",
+      "dimension": "ticket",
+      "result": "conditional",
+      "action": "ticket",
+      "es": "En regulación se exige justificante previo incluso sin tasa, salvo excepción acreditada.",
+      "ca": "En regulació cal un justificant previ fins i tot sense taxa, llevat d’una excepció acreditada.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Señal específica y decreto de delimitación, con adaptación acreditada",
+      "pending": "Fijar tipo, lado y franja particular",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "price": {
+      "source": "OF312",
+      "requires": [
+        "OF312",
+        "APPS"
+      ],
+      "locator": "art. 5 y anexos A y E",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "inside",
+      "dimension": "fee",
+      "result": "ordinary",
+      "action": "pay",
+      "es": "La tarifa ordinaria depende de la zona y del distintivo. No incluye episodios ni convenios.",
+      "ca": "La tarifa ordinària depèn de la zona i del distintiu. No inclou episodis ni convenis.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Tarifa y límite aplicables, horario efectivo, identidad del tramo y condiciones de cada operación",
+      "pending": "Importe efectivo sin episodio ni convenio y tratamiento de interrupciones",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only"
+    },
+    "outside_fee": {
+      "source": "OF312",
+      "requires": [
+        "OF312",
+        "DECRET",
+        "ANNEX"
+      ],
+      "locator": "arts. 2.1.a y 6.1.a",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "outside",
+      "dimension": "fee",
+      "result": "conditional_zero",
+      "action": "check",
+      "es": "La tasa AREA solo se devenga en el horario establecido. Que acabe el cobro no acredita el permiso.",
+      "ca": "La taxa AREA només es merita en l’horari establert. Que acabi el cobrament no acredita el permís.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Tarifa y límite aplicables, horario efectivo, identidad del tramo y condiciones de cada operación",
+      "pending": "Importe efectivo sin episodio ni convenio y tratamiento de interrupciones",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only",
+      "conditions": {
+        "cents": 0,
+        "per": "outside_effective_regulation_only",
+        "proves_permission": false
+      }
+    },
+    "resident_fee": {
+      "source": "OF312",
+      "requires": [
+        "OF312"
+      ],
+      "locator": "art. 6.2 y anexo B",
+      "municipality": "BCN",
+      "zones": [
+        "VM",
+        "VR"
+      ],
+      "phase": "inside",
+      "dimension": "fee",
+      "result": "conditional",
+      "action": "ticket",
+      "es": "En tu zona, la tarifa es de 0,20 € por día o fracción, con tope de 1 € semanal. Puedes tener ya pagado el periodo. Máximo de siete días naturales en la misma plaza.",
+      "ca": "A la teva zona, la tarifa és de 0,20 € per dia o fracció, amb un topall d’1 € setmanal. Pots tenir el període ja pagat. Màxim de set dies naturals a la mateixa plaça.",
+      "profile": "resident",
+      "activity": "parking",
+      "residency": "authorized_zone_and_plate",
+      "physical_scope": "Exclusiva parcial, 24 h o compartida con DUM",
+      "needed": "Autorización en vigor por matrícula y ámbito, periodo ya pagado, tique y calendario",
+      "pending": "Derecho aplicable, días liquidables y máximo semanal consumido",
+      "exceptions": [
+        "Solapamiento aprobado, reasignación comercial o periodo ya pagado"
+      ],
+      "review": "documentary_only",
+      "conditions": {
+        "cents_per_day_or_fraction": 20,
+        "weekly_cap_cents": 100,
+        "max_calendar_days": 7
+      }
+    },
+    "zero_badge": {
+      "source": "OF312",
+      "requires": [
+        "OF312"
+      ],
+      "locator": "arts. 7.1, 8.5 y anexo E",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "inside",
+      "dimension": "fee",
+      "result": "conditional",
+      "action": "ticket",
+      "es": "La tarifa 0 emisiones requiere identificación del vehículo. Es de pago y conserva el máximo de la señal.",
+      "ca": "La tarifa 0 emissions requereix identificar el vehicle. És de pagament i manté el màxim del senyal.",
+      "profile": "dgt_zero",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Señal específica y decreto de delimitación, con adaptación acreditada",
+      "pending": "Fijar tipo, lado y franja particular",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only"
+    },
+    "rounding": {
+      "source": "OF312",
+      "requires": [
+        "OF312"
+      ],
+      "locator": "anexo G",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "inside",
+      "dimension": "fee",
+      "result": "ordinary",
+      "action": "pay",
+      "es": "El cobro se redondea hacia abajo a múltiplos de cinco céntimos.",
+      "ca": "El cobrament s’arrodoneix a la baixa a múltiples de cinc cèntims.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Tarifa y límite aplicables, horario efectivo, identidad del tramo y condiciones de cada operación",
+      "pending": "Importe efectivo sin episodio ni convenio y tratamiento de interrupciones",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only",
+      "conditions": {
+        "mode": "floor",
+        "step_cents": 5
+      }
+    },
+    "maximum": {
+      "source": "OF312",
+      "requires": [
+        "OF312",
+        "DECRET"
+      ],
+      "locator": "anexos A y E",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "inside",
+      "dimension": "time",
+      "result": "conditional",
+      "action": "check",
+      "es": "El máximo lo marca la señal. El límite del cálculo no determina por sí solo cuándo mover el coche.",
+      "ca": "El màxim el marca el senyal. El límit del càlcul no determina per si sol quan cal moure el cotxe.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Señal específica y decreto de delimitación, con adaptación acreditada",
+      "pending": "Fijar tipo, lado y franja particular",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only"
+    },
+    "sessions": {
+      "source": "OF312",
+      "requires": [
+        "OF312"
+      ],
+      "locator": "art. 8.3",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "mixed",
+      "dimension": "time",
+      "result": "unknown",
+      "action": "check",
+      "es": "Los tiques contiguos no amplían el máximo. Falta confirmar cómo se computan las pausas.",
+      "ca": "Els tiquets consecutius no amplien el màxim. Falta confirmar com es compten les pauses.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Tarifa y límite aplicables, horario efectivo, identidad del tramo y condiciones de cada operación",
+      "pending": "Importe efectivo sin episodio ni convenio y tratamiento de interrupciones",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only"
+    },
+    "holiday": {
+      "source": "FEST",
+      "requires": [
+        "FEST",
+        "DECRET"
+      ],
+      "locator": "2026 y 2027",
+      "municipality": "BCN",
+      "zones": [
+        "AREA"
+      ],
+      "phase": "all",
+      "dimension": "time",
+      "result": "unknown",
+      "action": "check",
+      "es": "Un festivo no determina por sí solo si se cobra. Hace falta conocer el horario festivo del tramo.",
+      "ca": "Un festiu no determina per si sol si es cobra. Cal conèixer l’horari festiu del tram.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Calendario municipal del ejercicio y horario festivo expreso en la señal",
+      "pending": "Régimen festivo del tramo",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "season": {
+      "source": "BCN41187",
+      "requires": [
+        "BCN41187",
+        "AREA-AUTUMN"
+      ],
+      "locator": "Sant Martí · 41187",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "all",
+      "dimension": "time",
+      "result": "conditional",
+      "action": "check",
+      "es": "En octubre cambian horarios y usos en parte de Icària y Salvador Espriu. El Litoral conserva regulación diaria en el ámbito anunciado.",
+      "ca": "A l’octubre canvien horaris i usos en part d’Icària i Salvador Espriu. El Litoral manté regulació diària en l’àmbit anunciat.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Parte de Icària, Salvador Espriu y Litoral en Sant Martí",
+      "needed": "Corte posterior enlazado por tramo con la señalización efectiva de octubre",
+      "pending": "Correspondencia de acera con los límites de los tres ámbitos",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only",
+      "window": {
+        "from": "2026-10-01"
+      }
+    },
+    "vh": {
+      "source": "AREA-VH",
+      "requires": [
+        "AREA-VH",
+        "ANNEX"
+      ],
+      "locator": "VH · 02/06/2025",
+      "municipality": "BCN",
+      "zones": [
+        "VM"
+      ],
+      "phase": "all",
+      "dimension": "time",
+      "result": "conditional",
+      "action": "check",
+      "es": "El piloto VH amplía hasta las 22 h de lunes a viernes laborables para no residentes. Falta confirmar si afecta a este tramo.",
+      "ca": "La prova VH amplia fins a les 22 h de dilluns a divendres feiners per a no residents. Falta confirmar si afecta aquest tram.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "VH, anexo del decreto p. 8. Pg. Vall d’Hebron delimitado por eje.",
+      "needed": "Continuidad del piloto y señal en la acera interior de VH",
+      "pending": "Identidad de las aceras y fin efectivo del piloto",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only",
+      "window": {
+        "from": "2025-06-02",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "working_days_only": true,
+        "start": "08:00",
+        "end": "22:00"
+      }
+    },
+    "episode": {
+      "source": "OF312",
+      "requires": [
+        "OF312"
+      ],
+      "locator": "anexo A.2.1 y A.4–6",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "inside",
+      "dimension": "fee",
+      "result": "conditional",
+      "action": "check",
+      "es": "Un episodio activo puede cambiar el precio y limitar operaciones. El aviso preventivo no activa el recargo.",
+      "ca": "Un episodi actiu pot canviar el preu i limitar operacions. L’avís preventiu no activa el recàrrec.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Activación y cese oficiales, difusión y criterio ECO vigente",
+      "pending": "Fecha y hora efectiva del episodio y límites operativos",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only",
+      "conditions": {
+        "extra_cents_per_hour": {
+          "0": 0,
+          "ECO": 0,
+          "C": 200,
+          "B": 200,
+          "none": 200
+        },
+        "official_activation_required": true
+      }
+    },
+    "zbe": {
+      "source": "ZBE",
+      "requires": [
+        "ZBE",
+        "ZBE-BCN",
+        "FEST",
+        "ZBE-FAQ"
+      ],
+      "locator": "Vehículos afectados · ZBE Rondas",
+      "municipality": "BCN",
+      "zones": [
+        "ALL"
+      ],
+      "phase": "all",
+      "dimension": "access",
+      "result": "conditional",
+      "action": "check",
+      "es": "Si no te corresponde distintivo, la ZBE restringe la circulación de lunes a viernes laborables de 07 a 20 h. Revisa la ruta y las excepciones.",
+      "ca": "Si no et correspon distintiu, la ZBE restringeix la circulació de dilluns a divendres feiners de 7 a 20 h. Revisa la ruta i les excepcions.",
+      "profile": "no_environmental_class",
+      "activity": "driving",
+      "residency": "any",
+      "physical_scope": "ZBE de Barcelona, anexo 1 de CVE 202310032045",
+      "needed": "Ruta real y hora de circulación, categoría, registro, autorizaciones y decreto local si hay episodio",
+      "pending": "Tránsito por vía afectada, permisos y activaciones",
+      "exceptions": [
+        "Ámbitos excluidos, matrículas extranjeras, exenciones y permisos de circulación"
+      ],
+      "review": "documentary_only",
+      "window": {
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "working_days_only": true,
+        "start": "07:00",
+        "end": "20:00",
+        "boundary": "check"
+      }
+    },
+    "zbe_b": {
+      "source": "AIR",
+      "requires": [
+        "AIR",
+        "ZBE-BCN"
+      ],
+      "locator": "anexo II, D.1.b, pp. 12–13",
+      "municipality": "BCN",
+      "zones": [
+        "ALL"
+      ],
+      "phase": "all",
+      "dimension": "access",
+      "result": "conditional",
+      "action": "check",
+      "es": "Si es diésel con etiqueta B, comprueba los avisos por NO₂ antes de circular. Falta confirmar si hay restricciones activas.",
+      "ca": "Si és dièsel amb etiqueta B, comprova els avisos per NO₂ abans de circular. Falta confirmar si hi ha restriccions actives.",
+      "profile": "diesel_B",
+      "activity": "driving",
+      "residency": "any",
+      "physical_scope": "ZBE de Barcelona, anexo 1 de CVE 202310032045",
+      "needed": "Ruta real y hora de circulación, categoría, registro, autorizaciones y decreto local si hay episodio",
+      "pending": "Tránsito por vía afectada, permisos y activaciones",
+      "exceptions": [
+        "NO₂, nivel 1 reforzado o 2, salvo transporte público. Aplicación municipal por comprobar."
+      ],
+      "review": "documentary_only"
+    },
+    "zbe_area": {
+      "source": "ZBE-BCN",
+      "requires": [
+        "ZBE-BCN",
+        "ZBE-FAQ"
+      ],
+      "locator": "arts. 10–15, anexos 1–3",
+      "municipality": "BCN",
+      "zones": [
+        "ALL"
+      ],
+      "phase": "all",
+      "dimension": "access",
+      "result": "unknown",
+      "action": "check",
+      "es": "La ruta, el vehículo, la matrícula extranjera y las autorizaciones pueden cambiar el acceso. El permiso de aparcamiento se evalúa aparte.",
+      "ca": "La ruta, el vehicle, la matrícula estrangera i les autoritzacions poden canviar l’accés. El permís d’aparcament s’avalua a part.",
+      "profile": "any",
+      "activity": "driving",
+      "residency": "any",
+      "physical_scope": "ZBE de Barcelona, anexo 1 de CVE 202310032045",
+      "needed": "Ruta real y hora de circulación, categoría, registro, autorizaciones y decreto local si hay episodio",
+      "pending": "Tránsito por vía afectada, permisos y activaciones",
+      "exceptions": [
+        "Ámbitos excluidos, matrículas extranjeras, exenciones y permisos de circulación"
+      ],
+      "review": "documentary_only"
+    },
+    "priority": {
+      "source": "RGC",
+      "requires": [
+        "RGC",
+        "LSV"
+      ],
+      "locator": "art. 133 y LSV art. 54",
+      "municipality": "BCN",
+      "zones": [
+        "ALL"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "conditional",
+      "action": "check",
+      "es": "Prevalecen las órdenes de los agentes y las señales temporales sobre la señalización ordinaria. A igual tipo, rige la más restrictiva.",
+      "ca": "Prevalen les ordres dels agents i els senyals temporals sobre la senyalització ordinària. A igual tipus, regeix el més restrictiu.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Vía urbana de Barcelona",
+      "needed": "Señal y ordenación vigentes de la vía",
+      "pending": "Ámbito, excepciones y restricciones concurrentes",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only",
+      "conditions": {
+        "order": [
+          "agent",
+          "temporary",
+          "traffic_light",
+          "vertical",
+          "marking"
+        ],
+        "same_kind": "more_restrictive"
+      }
+    },
+    "panel": {
+      "source": "RGC",
+      "requires": [
+        "RGC"
+      ],
+      "locator": "art. 146.2.e y anexo I.5.2.2–3",
+      "municipality": "BCN",
+      "zones": [
+        "ALL"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "conditional",
+      "action": "check",
+      "es": "Los paneles pueden limitar horas, usuarios y distancias. Una excepción cambia a quién se aplica la señal.",
+      "ca": "Els panells poden limitar hores, usuaris i distàncies. Una excepció canvia a qui s’aplica el senyal.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Vía urbana de Barcelona",
+      "needed": "Señal y ordenación vigentes de la vía",
+      "pending": "Ámbito, excepciones y restricciones concurrentes",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "side": {
+      "source": "ANNEX",
+      "requires": [
+        "ANNEX"
+      ],
+      "locator": "pp. 1–8 · leyenda y delimitaciones",
+      "municipality": "BCN",
+      "zones": [
+        "AREA"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "unknown",
+      "action": "check",
+      "es": "En una calle de límite puede entrar solo el lado interior de la zona. La dirección por sí sola no identifica el lado.",
+      "ca": "En un carrer de límit pot entrar només el costat interior de la zona. L’adreça per si sola no identifica el costat.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Señal específica y decreto de delimitación, con adaptación acreditada",
+      "pending": "Fijar tipo, lado y franja particular",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "stop": {
+      "source": "LSV",
+      "requires": [
+        "LSV",
+        "OCVV"
+      ],
+      "locator": "anexo I.80–82 y OCVV art. 22",
+      "municipality": "BCN",
+      "zones": [
+        "ALL"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "conditional",
+      "action": "check",
+      "es": "Una parada exige menos de dos minutos y que el conductor permanezca en el vehículo. También hay lugares donde parar está prohibido.",
+      "ca": "Una parada exigeix menys de dos minuts i que el conductor es quedi al vehicle. També hi ha llocs on aturar-se està prohibit.",
+      "profile": "any",
+      "activity": "stop",
+      "residency": "any",
+      "physical_scope": "Vía urbana de Barcelona",
+      "needed": "Señal y ordenación vigentes de la vía",
+      "pending": "Ámbito, excepciones y restricciones concurrentes",
+      "exceptions": [
+        "Menos de dos minutos con conductor. No aplicar el umbral fiscal como autorización."
+      ],
+      "review": "documentary_only"
+    },
+    "short_fee": {
+      "source": "OF312",
+      "requires": [
+        "OF312"
+      ],
+      "locator": "art. 2.2",
+      "municipality": "BCN",
+      "zones": [
+        "AREA"
+      ],
+      "phase": "inside",
+      "dimension": "fee",
+      "result": "unknown",
+      "action": "check",
+      "es": "El umbral fiscal de dos minutos no autoriza a dejar el coche. Una fracción mínima sin importe comprobado queda pendiente.",
+      "ca": "El llindar fiscal de dos minuts no autoritza a deixar el cotxe. Una fracció mínima sense import comprovat queda pendent.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Señal específica y decreto de delimitación, con adaptación acreditada",
+      "pending": "Fijar tipo, lado y franja particular",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only",
+      "conditions": {
+        "taxable_over_minutes": 2,
+        "exceptions": [
+          "Circulación",
+          "Fuerza mayor"
+        ]
+      }
+    },
+    "municipal": {
+      "source": "LSV",
+      "requires": [
+        "LSV",
+        "RGC"
+      ],
+      "locator": "arts. 7 y 39, RGC art. 93",
+      "municipality": "BCN",
+      "zones": [
+        "ALL"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "conditional",
+      "action": "check",
+      "es": "La ordenanza municipal fija condiciones locales de uso y duración dentro de la normativa de tráfico.",
+      "ca": "L’ordenança municipal fixa condicions locals d’ús i durada dins la normativa de trànsit.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Vía urbana de Barcelona",
+      "needed": "Señal y ordenación vigentes de la vía",
+      "pending": "Ámbito, excepciones y restricciones concurrentes",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "prohibition": {
+      "source": "LSV",
+      "requires": [
+        "LSV",
+        "RGC",
+        "OCVV"
+      ],
+      "locator": "art. 40, RGC art. 94 y OCVV arts. 24 y 29",
+      "municipality": "BCN",
+      "zones": [
+        "ALL"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "reserved",
+      "action": "check",
+      "es": "Entre las prohibiciones están la doble fila, los vados señalizados y las reservas activas que no te correspondan.",
+      "ca": "Entre les prohibicions hi ha la doble fila, els guals senyalitzats i les reserves actives que no et corresponguin.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Vía urbana de Barcelona",
+      "needed": "Señal y ordenación vigentes de la vía",
+      "pending": "Ámbito, excepciones y restricciones concurrentes",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "corner": {
+      "source": "OCVV",
+      "requires": [
+        "OCVV"
+      ],
+      "locator": "art. 29.8",
+      "municipality": "BCN",
+      "zones": [
+        "ALL"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "conditional",
+      "action": "check",
+      "es": "En calles de menos de tres carriles se exigen cinco metros hasta la alineación del bordillo transversal, salvo señal que permita aparcar.",
+      "ca": "En carrers de menys de tres carrils calen cinc metres fins a l’alineació de la vorada transversal, llevat de senyal que permeti aparcar.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Vía urbana de Barcelona",
+      "needed": "Señal y ordenación vigentes de la vía",
+      "pending": "Ámbito, excepciones y restricciones concurrentes",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "alternation": {
+      "source": "OCVV",
+      "requires": [
+        "OCVV",
+        "FEST"
+      ],
+      "locator": "art. 30",
+      "municipality": "BCN",
+      "zones": [
+        "ALL"
+      ],
+      "phase": "all",
+      "dimension": "time",
+      "result": "conditional",
+      "action": "move",
+      "es": "En calles de alternancia trimestral el cambio es hasta las 08 h del primer día, aplazado al siguiente laborable si es festivo.",
+      "ca": "En carrers d’alternança trimestral el canvi és fins a les 8 h del primer dia, ajornat al següent laborable si és festiu.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Calles de sentido único con capacidad máxima para dos filas",
+      "needed": "Lado habilitado para el trimestre, calendario y señal del cambio",
+      "pending": "Ámbito, excepciones y restricciones concurrentes",
+      "exceptions": [
+        "Traslado en festivo aplazado al siguiente laborable, sin dificultar la circulación"
+      ],
+      "review": "documentary_only"
+    },
+    "multiuse": {
+      "source": "OCVV",
+      "requires": [
+        "OCVV"
+      ],
+      "locator": "art. 15.3",
+      "municipality": "BCN",
+      "zones": [
+        "ALL"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "conditional",
+      "action": "move",
+      "es": "En un carril multiuso, cada uso se limita a su franja. Puede pasar a circulación o bus.",
+      "ca": "En un carril multiús, cada ús es limita a la seva franja. Pot passar a circulació o bus.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Vía urbana de Barcelona",
+      "needed": "Señal y ordenación vigentes de la vía",
+      "pending": "Ámbito, excepciones y restricciones concurrentes",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "removal": {
+      "source": "OCVV",
+      "requires": [
+        "OCVV"
+      ],
+      "locator": "arts. 29.12 y 64.6",
+      "municipality": "BCN",
+      "zones": [
+        "DUM"
+      ],
+      "phase": "outside",
+      "dimension": "use",
+      "result": "unknown",
+      "action": "check",
+      "es": "Las condiciones de retirada de un vehículo en zona de carga no acreditan el permiso al terminar la reserva.",
+      "ca": "Les condicions de retirada d’un vehicle en zona de càrrega no acrediten el permís en acabar la reserva.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Reserva DUM con código de la señal",
+      "needed": "Panel completo de usos y límite, código DUM y validación aceptada",
+      "pending": "Tramo, categoría, operación y posibles usos sucesivos",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "dum_sessions": {
+      "source": "SPRO-USE",
+      "requires": [
+        "SPRO-USE",
+        "SPRO"
+      ],
+      "locator": "4.2.1.1 y FAQ 23",
+      "municipality": "BCN",
+      "zones": [
+        "DUM"
+      ],
+      "phase": "inside",
+      "dimension": "time",
+      "result": "reserved",
+      "action": "move",
+      "es": "SPRO impide encadenar sesiones en el mismo código DUM. Al agotar el máximo autorizado hay que dejar la plaza.",
+      "ca": "SPRO impedeix encadenar sessions al mateix codi DUM. En esgotar el màxim autoritzat cal deixar la plaça.",
+      "profile": "authorized_goods",
+      "activity": "loading",
+      "residency": "any",
+      "physical_scope": "Reserva DUM con código de la señal",
+      "needed": "Panel completo de usos y límite, código DUM y validación aceptada",
+      "pending": "Tramo, categoría, operación y posibles usos sucesivos",
+      "exceptions": [
+        "Supuestos PMR, convenios y prórroga de vehículo 0 se tratan aparte"
+      ],
+      "review": "documentary_only"
+    },
+    "dum_service": {
+      "source": "SPRO",
+      "requires": [
+        "SPRO",
+        "DUM-BCN"
+      ],
+      "locator": "FAQ 21–22",
+      "municipality": "BCN",
+      "zones": [
+        "DUM"
+      ],
+      "phase": "inside",
+      "dimension": "fee",
+      "result": "conditional",
+      "action": "validate",
+      "es": "Usar SPRO es gratuito. Si la señal admite SMS, el operador puede cobrar el mensaje.",
+      "ca": "Fer servir SPRO és gratuït. Si el senyal admet SMS, l’operador pot cobrar el missatge.",
+      "profile": "authorized_goods",
+      "activity": "loading",
+      "residency": "any",
+      "physical_scope": "Reserva DUM con código de la señal",
+      "needed": "Panel completo de usos y límite, código DUM y validación aceptada",
+      "pending": "Tramo, categoría, operación y posibles usos sucesivos",
+      "exceptions": [
+        "Supuestos PMR, convenios y prórroga de vehículo 0 se tratan aparte"
+      ],
+      "review": "documentary_only"
+    },
+    "loading_other": {
+      "source": "DUM-BCN",
+      "requires": [
+        "DUM-BCN",
+        "OCVV"
+      ],
+      "locator": "Plazas de carga y descarga y OCVV art. 26",
+      "municipality": "BCN",
+      "zones": [
+        "RESERVE"
+      ],
+      "phase": "inside",
+      "dimension": "ticket",
+      "result": "unknown",
+      "action": "check",
+      "es": "Hay reservas de carga fuera de la red DUM. Identifica el régimen antes de exigir SPRO.",
+      "ca": "Hi ha reserves de càrrega fora de la xarxa DUM. Identifica el règim abans d’exigir SPRO.",
+      "profile": "authorized_goods",
+      "activity": "loading",
+      "residency": "any",
+      "physical_scope": "Reserva acotada",
+      "needed": "Licencia municipal y señalización de extremos, beneficiario y horario",
+      "pending": "Tipo de reserva y vigencia por plaza",
+      "exceptions": [
+        "Supuestos PMR, convenios y prórroga de vehículo 0 se tratan aparte"
+      ],
+      "review": "documentary_only"
+    },
+    "dum_special": {
+      "source": "OF312",
+      "requires": [
+        "OF312"
+      ],
+      "locator": "art. 4.4 y anexo D",
+      "municipality": "BCN",
+      "zones": [
+        "DUM"
+      ],
+      "phase": "inside",
+      "dimension": "time",
+      "result": "conditional",
+      "action": "check",
+      "es": "Con convenio y permiso especial, hasta seis horas de 14 a 20 h dentro de regulación. Máximo de seis permisos al mes.",
+      "ca": "Amb conveni i permís especial, fins a sis hores de 14 a 20 h dins la regulació. Màxim de sis permisos al mes.",
+      "profile": "guild",
+      "activity": "loading",
+      "residency": "any",
+      "physical_scope": "Reserva DUM con código de la señal",
+      "needed": "Convenio, acreditación y autorización de la operación concreta",
+      "pending": "No asumir cumulabilidad de prórrogas o permisos",
+      "exceptions": [
+        "Supuestos PMR, convenios y prórroga de vehículo 0 se tratan aparte"
+      ],
+      "review": "documentary_only",
+      "conditions": {
+        "max_minutes": 360,
+        "max_permits_per_month": 6,
+        "windows": [
+          [
+            "14:00",
+            "20:00"
+          ]
+        ]
+      }
+    },
+    "guild_price": {
+      "source": "OF312",
+      "requires": [
+        "OF312"
+      ],
+      "locator": "art. 8.7 y anexos E y F",
+      "municipality": "BCN",
+      "zones": [
+        "VM"
+      ],
+      "phase": "inside",
+      "dimension": "fee",
+      "result": "conditional",
+      "action": "ticket",
+      "es": "Con convenio y tarjeta profesional hay una tarifa especial en verde de no residente.",
+      "ca": "Amb conveni i targeta professional hi ha una tarifa especial a la verda de no resident.",
+      "profile": "guild",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Verde mixta señalizada",
+      "needed": "Convenio, acreditación y autorización de la operación concreta",
+      "pending": "No asumir cumulabilidad de prórrogas o permisos",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "zero_fleet": {
+      "source": "OF312",
+      "requires": [
+        "OF312"
+      ],
+      "locator": "art. 8.6",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "inside",
+      "dimension": "time",
+      "result": "conditional",
+      "action": "check",
+      "es": "Algunas flotas de seis o más vehículos 0 tienen convenio específico sobre duración.",
+      "ca": "Algunes flotes de sis o més vehicles 0 tenen conveni específic sobre durada.",
+      "profile": "dgt_zero",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Señal específica y decreto de delimitación, con adaptación acreditada",
+      "pending": "Fijar tipo, lado y franja particular",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "resident_shop": {
+      "source": "OF312",
+      "requires": [
+        "OF312"
+      ],
+      "locator": "art. 8.4.6",
+      "municipality": "BCN",
+      "zones": [
+        "VM",
+        "VR"
+      ],
+      "phase": "inside",
+      "dimension": "use",
+      "result": "conditional",
+      "action": "ticket",
+      "es": "El cambio autorizado a la zona del comercio sustituye el derecho de la zona del domicilio y solo sirve de lunes a viernes.",
+      "ca": "El canvi autoritzat a la zona del comerç substitueix el dret de la zona del domicili i només serveix de dilluns a divendres.",
+      "profile": "resident",
+      "activity": "parking",
+      "residency": "authorized_zone_and_plate",
+      "physical_scope": "Exclusiva parcial, 24 h o compartida con DUM",
+      "needed": "Autorización en vigor por matrícula y ámbito, periodo ya pagado, tique y calendario",
+      "pending": "Derecho aplicable, días liquidables y máximo semanal consumido",
+      "exceptions": [
+        "Solapamiento aprobado, reasignación comercial o periodo ya pagado"
+      ],
+      "review": "documentary_only"
+    },
+    "resident_overlap": {
+      "source": "AREA-FAQ",
+      "requires": [
+        "AREA-FAQ",
+        "ANNEX"
+      ],
+      "locator": "FAQ 24",
+      "municipality": "BCN",
+      "zones": [
+        "VM",
+        "VR"
+      ],
+      "phase": "inside",
+      "dimension": "use",
+      "result": "conditional",
+      "action": "check",
+      "es": "En un solape documentado pueden coincidir dos zonas de residente. Hace falta la delimitación aplicable.",
+      "ca": "En un solapament documentat poden coincidir dues zones de resident. Cal la delimitació aplicable.",
+      "profile": "resident",
+      "activity": "parking",
+      "residency": "authorized_zone_and_plate",
+      "physical_scope": "Exclusiva parcial, 24 h o compartida con DUM",
+      "needed": "Autorización en vigor por matrícula y ámbito, periodo ya pagado, tique y calendario",
+      "pending": "Derecho aplicable, días liquidables y máximo semanal consumido",
+      "exceptions": [
+        "Solapamiento aprobado, reasignación comercial o periodo ya pagado"
+      ],
+      "review": "documentary_only"
+    },
+    "overflow": {
+      "source": "AREA-FAQ",
+      "requires": [
+        "AREA-FAQ"
+      ],
+      "locator": "FAQ 25",
+      "municipality": "BCN",
+      "zones": [
+        "OTHER"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "hint",
+      "action": "check",
+      "es": "AREA describe como libre el estacionamiento en zonas de desborde identificadas en sus mapas. Faltan plazas y excepciones concretas.",
+      "ca": "AREA descriu com a lliure l’estacionament en zones de desbordament identificades als seus mapes. Falten places i excepcions concretes.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Fuera del catálogo operativo",
+      "needed": "Inventario de plazas autorizadas y régimen actual por acera",
+      "pending": "Existencia y uso del espacio, restricciones generales",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "resident_prepaid": {
+      "source": "AREA-FAQ",
+      "requires": [
+        "AREA-FAQ",
+        "OF312"
+      ],
+      "locator": "FAQ 9–13 y OF 8.4.3",
+      "municipality": "BCN",
+      "zones": [
+        "VM",
+        "VR"
+      ],
+      "phase": "inside",
+      "dimension": "ticket",
+      "result": "conditional",
+      "action": "ticket",
+      "es": "El prepago puede cubrir más días que la estancia máxima en una sola plaza. Un tique vigente en la zona puede cubrir nuevas estancias.",
+      "ca": "El prepagament pot cobrir més dies que l’estada màxima en una sola plaça. Un tiquet vigent a la zona pot cobrir noves estades.",
+      "profile": "resident",
+      "activity": "parking",
+      "residency": "authorized_zone_and_plate",
+      "physical_scope": "Exclusiva parcial, 24 h o compartida con DUM",
+      "needed": "Autorización en vigor por matrícula y ámbito, periodo ya pagado, tique y calendario",
+      "pending": "Derecho aplicable, días liquidables y máximo semanal consumido",
+      "exceptions": [
+        "Solapamiento aprobado, reasignación comercial o periodo ya pagado"
+      ],
+      "review": "documentary_only"
+    },
+    "resident_august": {
+      "source": "AREA-VM",
+      "requires": [
+        "AREA-VM",
+        "AREA-EX",
+        "OF312"
+      ],
+      "locator": "Tarifas de residente y OF anexo B",
+      "municipality": "BCN",
+      "zones": [
+        "VM",
+        "VR"
+      ],
+      "phase": "inside",
+      "dimension": "fee",
+      "result": "conditional",
+      "action": "ticket",
+      "es": "La tarifa de residente también se aplica en agosto.",
+      "ca": "La tarifa de resident també s’aplica a l’agost.",
+      "profile": "resident",
+      "activity": "parking",
+      "residency": "authorized_zone_and_plate",
+      "physical_scope": "Exclusiva parcial, 24 h o compartida con DUM",
+      "needed": "Autorización en vigor por matrícula y ámbito, periodo ya pagado, tique y calendario",
+      "pending": "Derecho aplicable, días liquidables y máximo semanal consumido",
+      "exceptions": [
+        "Solapamiento aprobado, reasignación comercial o periodo ya pagado"
+      ],
+      "review": "documentary_only"
+    },
+    "app_start": {
+      "source": "AREA-APPARKB",
+      "requires": [
+        "AREA-APPARKB",
+        "OF312"
+      ],
+      "locator": "FAQ ApparkB 23",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "outside",
+      "dimension": "fee",
+      "result": "conditional",
+      "action": "check",
+      "es": "La guía de ApparkB contemplaba iniciar el tique antes del cobro. Falta verificar las condiciones de la aplicación actual.",
+      "ca": "La guia d’ApparkB preveia iniciar el tiquet abans del cobrament. Falta verificar les condicions de l’aplicació actual.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Reglas operativas actuales para tique anticipado SMOU",
+      "pending": "Aplicabilidad actual del antecedente ApparkB",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only"
+    },
+    "app_minutes": {
+      "source": "APPS",
+      "requires": [
+        "APPS",
+        "SMOU"
+      ],
+      "locator": "SMOU · Parquímetro y condiciones 4.1.5",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "inside",
+      "dimension": "fee",
+      "result": "ordinary",
+      "action": "pay",
+      "es": "La modalidad por minutos requiere iniciar y finalizar la operación junto al vehículo y comprobar su aceptación.",
+      "ca": "La modalitat per minuts requereix iniciar i acabar l’operació al costat del vehicle i comprovar-ne l’acceptació.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Tarifa y límite aplicables, horario efectivo, identidad del tramo y condiciones de cada operación",
+      "pending": "Importe efectivo sin episodio ni convenio y tratamiento de interrupciones",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only"
+    },
+    "azl_schedule": {
+      "source": "AREA-AZL",
+      "requires": [
+        "AREA-AZL",
+        "DECRET"
+      ],
+      "locator": "Horarios",
+      "municipality": "BCN",
+      "zones": [
+        "AZL"
+      ],
+      "phase": "all",
+      "dimension": "time",
+      "result": "conditional",
+      "action": "check",
+      "es": "La guía sitúa el horario habitual de azul de 09 a 20 h en días de semana. Puede incluir sábados en el centro y festivos en playas.",
+      "ca": "La guia situa l’horari habitual de blava de 9 a 20 h entre setmana. Pot incloure dissabtes al centre i festius a platges.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Azul señalizada",
+      "needed": "Señal de inicio, horario y límite por acera",
+      "pending": "Sábado, festivos, fútbol, playa y uso alternativo",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only"
+    },
+    "vm_schedule": {
+      "source": "AREA-VM",
+      "requires": [
+        "AREA-VM",
+        "DECRET"
+      ],
+      "locator": "Horarios",
+      "municipality": "BCN",
+      "zones": [
+        "VM"
+      ],
+      "phase": "all",
+      "dimension": "time",
+      "result": "conditional",
+      "action": "check",
+      "es": "Para no residentes hay verdes que incluyen sábados y otras que llegan a las 22 h.",
+      "ca": "Per a no residents hi ha verdes que inclouen dissabtes i d’altres que arriben a les 22 h.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Verde mixta señalizada",
+      "needed": "Señal completa, delimitación y horario para el perfil",
+      "pending": "Extensión hasta las 22 h, sábados, festivos y derecho en zona",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only"
+    },
+    "beach": {
+      "source": "AREA-BEACH",
+      "requires": [
+        "AREA-BEACH"
+      ],
+      "locator": "Sant Martí · 20/03/2026",
+      "municipality": "BCN",
+      "zones": [
+        "AZL"
+      ],
+      "phase": "inside",
+      "dimension": "time",
+      "result": "conditional",
+      "action": "ticket",
+      "es": "En los ámbitos de playa anunciados para abril a septiembre de 2026 se regulan domingos y festivos, de 09 a 20 h.",
+      "ca": "Als àmbits de platja anunciats per a l’abril al setembre de 2026 es regulen diumenges i festius, de 9 a 20 h.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Sant Martí, 85 plazas de Icària, 89 de Salvador Espriu y 142 del Litoral",
+      "needed": "Vínculo de la plaza señalizada con el ámbito del anuncio de temporada",
+      "pending": "Asignación por lado y cambios temporales",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only",
+      "window": {
+        "from": "2026-04-01",
+        "before": "2026-10-01",
+        "start": "09:00",
+        "end": "20:00",
+        "holidays": true
+      }
+    },
+    "litoral": {
+      "source": "AREA-AUTUMN",
+      "requires": [
+        "AREA-AUTUMN",
+        "BCN41187"
+      ],
+      "locator": "Sant Martí · Litoral",
+      "municipality": "BCN",
+      "zones": [
+        "AZL"
+      ],
+      "phase": "inside",
+      "dimension": "time",
+      "result": "conditional",
+      "action": "ticket",
+      "es": "En el ámbito anunciado del Litoral sigue la azul B de 09 a 20 h a diario, incluidos festivos.",
+      "ca": "A l’àmbit anunciat del Litoral continua la blava B de 9 a 20 h cada dia, inclosos festius.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Av. Litoral, Joan Miró a Jonquera, sobre la avenida",
+      "needed": "Señal de inicio, horario y límite por acera",
+      "pending": "Sábado, festivos, fútbol, playa y uso alternativo",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only",
+      "window": {
+        "from": "2026-10-01",
+        "start": "09:00",
+        "end": "20:00",
+        "holidays": true
+      }
+    },
+    "football": {
+      "source": "EVENT",
+      "requires": [
+        "EVENT"
+      ],
+      "locator": "Restricciones en días de partido",
+      "municipality": "BCN",
+      "zones": [
+        "AZL"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "unknown",
+      "action": "check",
+      "es": "Hay cambios en días de partido junto al Camp Nou. Las horas de los cortes de tráfico no fijan las de aparcamiento.",
+      "ca": "Hi ha canvis els dies de partit al costat del Camp Nou. Les hores dels talls de trànsit no fixen les d’aparcament.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Entorno del Camp Nou con dispositivo de partido",
+      "needed": "Resolución y delimitación de reservas de cada partido",
+      "pending": "Intervalo y bordillo de aparcamiento afectados por el dispositivo",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only"
+    },
+    "pmr_plate": {
+      "source": "OCVV",
+      "requires": [
+        "OCVV"
+      ],
+      "locator": "art. 39.2",
+      "municipality": "BCN",
+      "zones": [
+        "PMR"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "reserved",
+      "action": "check",
+      "es": "En una reserva nominativa hace falta que coincida una de las matrículas de la señal.",
+      "ca": "En una reserva nominativa cal que coincideixi una de les matrícules del senyal.",
+      "profile": "pmr_individual",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Reserva de movilidad reducida",
+      "needed": "Criterio municipal vigente sobre registro y compatibilidad con el Codi, tarjeta válida y señal",
+      "pending": "Control del tiempo, acreditación del uso y registro telemático",
+      "exceptions": [
+        "Tarjeta colectiva y matrícula reservada tienen requisitos propios"
+      ],
+      "review": "documentary_only"
+    },
+    "pmr_dum": {
+      "source": "CAC",
+      "requires": [
+        "CAC",
+        "OCVV-MOD",
+        "PMR-RD"
+      ],
+      "locator": "arts. 165.1.c y 167.4–6, OCVV art. 33",
+      "municipality": "BCN",
+      "zones": [
+        "DUM"
+      ],
+      "phase": "inside",
+      "dimension": "time",
+      "result": "unknown",
+      "action": "check",
+      "es": "Para tarjeta individual, el código catalán indica hasta una hora y la ordenanza municipal no fija límite. Pendiente de revisión.",
+      "ca": "Per a targeta individual, el codi català indica fins a una hora i l’ordenança municipal no fixa límit. Pendent de revisió.",
+      "profile": "pmr_individual",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Reserva DUM con código de la señal",
+      "needed": "Criterio municipal vigente sobre registro y compatibilidad con el Codi, tarjeta válida y señal",
+      "pending": "Control del tiempo, acreditación del uso y registro telemático",
+      "exceptions": [
+        "Tarjeta colectiva y matrícula reservada tienen requisitos propios"
+      ],
+      "review": "documentary_only"
+    },
+    "pmr_fee": {
+      "source": "OF312",
+      "requires": [
+        "OF312",
+        "CAC",
+        "OCVV-MOD"
+      ],
+      "locator": "art. 3.3",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "inside",
+      "dimension": "fee",
+      "result": "conditional",
+      "action": "check",
+      "es": "La no sujeción de titulares de tarjeta exige verificar documentación y registro de inicio y fin. Falta confirmar el procedimiento.",
+      "ca": "La no subjecció de titulars de targeta exigeix verificar documentació i registre d’inici i fi. Falta confirmar el procediment.",
+      "profile": "pmr_individual",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Criterio municipal vigente sobre registro y compatibilidad con el Codi, tarjeta válida y señal",
+      "pending": "Control del tiempo, acreditación del uso y registro telemático",
+      "exceptions": [
+        "Tarjeta colectiva y matrícula reservada tienen requisitos propios"
+      ],
+      "review": "documentary_only"
+    },
+    "service": {
+      "source": "OF312",
+      "requires": [
+        "OF312"
+      ],
+      "locator": "art. 3.1–2 y 3.4",
+      "municipality": "BCN",
+      "zones": [
+        "AREA"
+      ],
+      "phase": "inside",
+      "dimension": "fee",
+      "result": "conditional",
+      "action": "check",
+      "es": "Ciertos vehículos oficiales, sanitarios y diplomáticos tienen supuestos de no sujeción con requisitos de identificación y registro.",
+      "ca": "Alguns vehicles oficials, sanitaris i diplomàtics tenen supòsits de no subjecció amb requisits d’identificació i registre.",
+      "profile": "public_service",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Identificación del vehículo, titularidad, servicio, reciprocidad si procede y registro efectivo",
+      "pending": "No sujeción por cada supuesto del artículo 3. No implica autorización de plaza.",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    },
+    "hotel": {
+      "source": "OCVV",
+      "requires": [
+        "OCVV"
+      ],
+      "locator": "arts. 34 y 39.3",
+      "municipality": "BCN",
+      "zones": [
+        "RESERVE"
+      ],
+      "phase": "inside",
+      "dimension": "time",
+      "result": "conditional",
+      "action": "check",
+      "es": "Las reservas de hotel se señalizan para un máximo de veinte minutos. Hay que comprobar el uso autorizado.",
+      "ca": "Les reserves d’hotel se senyalitzen per a un màxim de vint minuts. Cal comprovar l’ús autoritzat.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Reserva acotada",
+      "needed": "Licencia municipal y señalización de extremos, beneficiario y horario",
+      "pending": "Tipo de reserva y vigencia por plaza",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only"
+    }
+  },
+  "conflicts": {
+    "pmr-dum": {
+      "title": "PMR en carga y descarga · revisar tiempo y acreditación",
+      "left": {
+        "source": "OCVV-MOD",
+        "id": "202410192021/33.1",
+        "value": "Sin límite de tiempo y sin comprobante con tarjeta visible."
+      },
+      "right": {
+        "source": "CAC",
+        "id": "209/2023/165.1.c+167.4",
+        "value": "Solo tiempo imprescindible hasta una hora en horario limitado, acreditando la llegada."
+      },
+      "newest_reference": "OCVV-MOD",
+      "review": "pending_review"
+    },
+    "pmr-registro": {
+      "title": "PMR · distinguir registro de la operación y justificante de pago",
+      "left": {
+        "source": "OF312",
+        "id": "202610021075/3.3",
+        "value": "Tarjeta original visible y registro de inicio y fin en la aplicación que determine el Ayuntamiento. Remisión al Decret 97/2002."
+      },
+      "right": {
+        "source": "CAC",
+        "id": "209/2023/derogatoria.b+165.1.b",
+        "value": "Deroga el Decret 97/2002 y permite usar zonas de tiempo limitado sin comprobante de pago. Verificar procedimiento vigente."
+      },
+      "newest_reference": "OF312",
+      "review": "pending_review"
+    },
+    "exclusiva-dia": {
+      "title": "Exclusivas de 08 a 20 h · tique de fin de semana",
+      "left": {
+        "source": "AREA-EX",
+        "id": "area-exclusiva/número-de-plazas",
+        "value": "Sarrià, Camp de l’Arpa y Gràcia, tique de lunes a domingo de 08 a 20 h."
+      },
+      "right": {
+        "source": "AREA-FAQ",
+        "id": "area-residentes/17",
+        "value": "La guía indica que no se denuncia al residente autorizado sin comprobante en sábado, domingo o festivo. Falta confirmar exigencia de tique."
+      },
+      "newest_reference": null,
+      "review": "pending_review"
+    },
+    "exclusiva-24": {
+      "title": "Exclusivas · régimen de El Carmel y el Raval",
+      "left": {
+        "source": "AREA-EX",
+        "id": "area-exclusiva/número-de-plazas",
+        "value": "Incluye el Raval y El Carmel (Turó de la Rovira) en el modelo de día completo."
+      },
+      "right": {
+        "source": "AREA-EX",
+        "id": "area-exclusiva/horarios",
+        "value": "Atribuye 08–20 a El Carmel y Ciutat Vella excepto la Barceloneta, y 24 h a la Barceloneta y el Born."
+      },
+      "newest_reference": null,
+      "review": "pending_review"
+    },
+    "zbe-dias": {
+      "title": "ZBE · permisos diarios para acceso ocasional",
+      "left": {
+        "source": "DUM-BCN",
+        "id": "dum-practica/restricciones",
+        "value": "La guía de reparto indica hasta 10 permisos diarios por año."
+      },
+      "right": {
+        "source": "ZBE-BCN",
+        "id": "202310032045/15.1.a+anexo3",
+        "value": "Hasta 24 autorizaciones diarias al año para accesos esporádicos. AMB también indica 24."
+      },
+      "newest_reference": null,
+      "review": "pending_review"
+    },
+    "ocvv-acuerdo": {
+      "title": "OCVV · año del acuerdo inicial",
+      "left": {
+        "source": "OCVV",
+        "id": "11703/138594/17/portada",
+        "value": "El encabezado fecha el acuerdo el 27/11/1999."
+      },
+      "right": {
+        "source": "OCVV-MOD",
+        "id": "202410192021/art-unic",
+        "value": "La publicación de la modificación identifica la ordenanza de 27/11/1998."
+      },
+      "newest_reference": null,
+      "review": "pending_review"
+    },
+    "zbe-inicio": {
+      "title": "ZBE de Barcelona · fecha inicial de la ordenanza nueva",
+      "left": {
+        "source": "ZBE-BCN",
+        "id": "202310032045/DF3",
+        "value": "Entrada al día siguiente de la publicación en BOPB del 21/02/2023."
+      },
+      "right": {
+        "source": "ZBE-FAQ",
+        "id": "qualitataire-faq/inici",
+        "value": "La guía municipal identifica el 28/01/2023 como inicio de la nueva regulación."
+      },
+      "newest_reference": null,
+      "review": "pending_review"
+    }
+  },
+  "review_policy": "Revisión documental de ParkAgent. Volver a contrastar antes de la fecha exclusiva de mantenimiento y ante cualquier modificación, pérdida de correspondencia, licencia o fuente. Ninguna fila acredita un bordillo o un permiso. Cada afirmación hereda reviewed y review_before de la edición y las fechas documentales de cada entrada de requires.",
+  "scope_confirmed": false
+}

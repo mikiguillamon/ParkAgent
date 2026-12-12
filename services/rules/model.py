@@ -19,6 +19,7 @@ class Use(StrEnum):
     RESIDENT = "resident_only"
     BAN = "no_parking"
     TEMPORARY_BAN = "confirmed_temporary_ban"
+    BUS = "bus_only"
 
 
 def instant(value: datetime) -> datetime:
@@ -112,9 +113,15 @@ class Rule:
     # Synthetic hourly model. Each price must match the vehicle badge explicitly.
     hourly_cents: tuple[tuple[str, int], ...] = ()
     sector: str | None = None
+    available: bool = True
 
     def __post_init__(self):
-        if not self.evidence or not self.windows or not isinstance(self.use, Use):
+        if (
+            not self.evidence
+            or not self.windows
+            or not isinstance(self.use, Use)
+            or type(self.available) is not bool
+        ):
             raise ValueError("Regla sin evidencia, uso o ventanas")
         if instant(self.valid_from) >= instant(self.valid_until):
             raise ValueError("Vigencia inválida")
@@ -166,6 +173,7 @@ class Interval:
     reason: str
     evidence: tuple[str, ...] = ()
     action: str | None = None
+    cents: int | None = None
 
 
 @dataclass(frozen=True)
@@ -181,4 +189,8 @@ class Decision:
     warnings: tuple[str, ...]
     occupancy: str = "unknown"
     access: str = "unknown"
-    engine_version: str = "0.1.0"
+    engine_version: str = "0.2.0"
+    first_action_at: datetime | None = None
+    first_action: str | None = None
+    known_cents: int | None = None
+    free_verified: bool = False

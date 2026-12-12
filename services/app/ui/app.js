@@ -4,15 +4,18 @@ import {
   walks,
   balanced,
   hasTotal,
+  decision,
+  difference,
+  excluded,
   matchesFilter,
   picks,
   nextRadius,
   walkingWeight,
 } from './choices.js';
-import { due, calendar } from './reminders.js';
+import { due, calendar, actionLabel, nextAction } from './reminders.js';
 import { Atlas } from './map.js';
 import { calculator } from './calculator.js';
-import { wall, addMin, routes, coordinateText } from './locations.js';
+import { wall, addMin, adjust, overnight, routes, coordinateText } from './locations.js';
 
 const publicView = document.body.hasAttribute('data-public');
 const incoming = new URLSearchParams(location.search);
@@ -36,7 +39,9 @@ let atlas,
 let profile = get('vehicle') || { profile: 'visitor', badge: 'C', authorized: false };
 let parked = get('parked');
 let previewId = 0,
-  simulationState;
+  simulationState,
+  editingSession,
+  editRequest = 0;
 const stamp = (v) => date(v) + ' · ' + v.slice(11, 16);
 const stay = () => ({ ...profile, start: el('arrival').value, end: el('departure').value });
 const distance = (n) => Math.round(n) + ' m';
@@ -48,7 +53,11 @@ function tell(text, delay = 6000) {
   if (delay) toastTimer = setTimeout(() => (el('toast').hidden = true), delay);
 }
 function fail(err) {
-  tell(['dst', 'duration', 'date', 'stale'].includes(err.message) ? t(err.message) : t('error'));
+  tell(problem(err));
+}
+function problem(err) {
+  if (!navigator.onLine) return t('offline');
+  return t(['dst', 'duration', 'date', 'stale'].includes(err.message) ? err.message : 'error');
 }
 function btn(parent, text, fn, cls = '', ic) {
   const b = add(parent, 'button', text, cls);
@@ -65,9 +74,21 @@ function link(parent, text, url, cls = '') {
 function internalLink(...args) {
   if (!publicView) link(...args);
 }
+function vehicleText(p) {
+  return (
+    t(p.profile) +
+    ' · ' +
+    (p.badge === 'none' ? t('none') : p.badge) +
+    (p.residence === 'local'
+      ? tr(' · Mi zona', ' · La meva zona')
+      : p.residence === 'other'
+        ? tr(' · Otra zona', ' · Altra zona')
+        : '')
+  );
+}
 function summary() {
   const key = profile.profile;
-  const label = t(key) + ' · ' + (profile.badge === 'none' ? t('none') : profile.badge);
+  const label = vehicleText(profile);
   el('vehicle').replaceChildren(icon(key === 'visitor' ? 'car' : 'van'), label);
   const { start, end } = stay();
   el('compact').replaceChildren(
@@ -83,7 +104,7 @@ function summary() {
         : '') +
       end.slice(11) +
       ' · ' +
-      t(key),
+      label,
     icon('up'),
   );
   for (const b of document.querySelectorAll('[data-duration]'))
@@ -98,8 +119,10 @@ function setDates(start = wall(), end = addMin(start, 60)) {
 function profileDialog() {
   const form = el('profileForm');
   form.elements.profile.value = profile.profile;
-  el('permission').hidden = el('deliveryVehicle').hidden = profile.profile !== 'delivery';
+  deliveryFields(profile.profile);
   el('deliveryCar').checked = profile.deliveryCar === 'yes';
+  el('loadingGoods').checked = profile.loading ?? profile.authorized;
+  el('residence').value = profile.residence || 'none';
   el('authorized').checked = profile.authorized;
   el('badge').value = profile.badge;
   el('height').value = profile.height || '';
@@ -108,9 +131,12 @@ function profileDialog() {
 }
 el('vehicle').onclick = profileDialog;
 el('close').onclick = () => el('settings').close();
+function deliveryFields(value) {
+  for (const id of ['permission', 'deliveryVehicle', 'operation'])
+    el(id).hidden = value !== 'delivery';
+}
 el('profileForm').onchange = (e) => {
-  if (e.target.name === 'profile')
-    el('permission').hidden = el('deliveryVehicle').hidden = e.target.value !== 'delivery';
+  if (e.target.name === 'profile') deliveryFields(e.target.value);
 };
 el('profileForm').onsubmit = (e) => {
   e.preventDefault();
@@ -120,7 +146,9 @@ el('profileForm').onsubmit = (e) => {
     badge: el('badge').value,
     height: String(el('height').valueAsNumber || ''),
     deliveryCar: kind === 'delivery' && el('deliveryCar').checked ? 'yes' : 'no',
+    loading: kind === 'delivery' && el('loadingGoods').checked,
     authorized: kind === 'delivery' && el('authorized').checked,
+    residence: el('residence').value,
   };
   if (!save('vehicle', el('remember').checked ? profile : null)) tell(t('storage'));
   el('settings').close();
@@ -128,7 +156,20 @@ el('profileForm').onsubmit = (e) => {
   if (route === 'simulate') simulation();
   else if (route === 'detail') detail(atlas.active);
 };
-setDates();
+// Optional local times in the fragment stay out of request URLs and saved preferences.
+const periodLink = new URLSearchParams(location.hash.slice(1));
+const linkedStart = periodLink.get('llegada');
+const linkedEnd = periodLink.get('salida');
+if (
+  incoming.has('tramo') &&
+  linkedStart &&
+  linkedEnd &&
+  linkedStart < linkedEnd &&
+  addMin(linkedStart, 0) === linkedStart &&
+  addMin(linkedEnd, 0) === linkedEnd
+)
+  setDates(linkedStart, linkedEnd);
+else setDates();
 el('arrival').onchange = () => {
   const { start, end } = stay();
   if (start && start >= end) el('departure').value = addMin(start, 60);
@@ -136,6 +177,34 @@ el('arrival').onchange = () => {
 };
 el('departure').onchange = summary;
 el('now').onclick = () => setDates();
+for (const id of ['tonight', 'tomorrow'])
+  el(id).onclick = () => {
+    const { start, end } = overnight(stay().start, id === 'tonight');
+    setDates(start, end);
+  };
+for (const b of document.querySelectorAll('[data-shift], [data-end]')) {
+  b.onclick = () => {
+    const modal = b.form.id === 'changeForm';
+    const values = modal
+      ? { start: el('editArrival').value, end: el('editDeparture').value }
+      : stay();
+    try {
+      const { start, end } = adjust(
+        values,
+        Number(b.dataset.shift || b.dataset.end),
+        !!b.dataset.shift,
+      );
+      if (modal) {
+        el('editDeparture').value = end;
+        el('badTime').textContent = '';
+        ++editRequest;
+      } else setDates(start, end);
+    } catch (e) {
+      if (modal) el('badTime').textContent = problem(e);
+      else fail(e);
+    }
+  };
+}
 for (const b of document.querySelectorAll('[data-duration]'))
   b.onclick = () => {
     const v = stay().start || wall();
@@ -173,7 +242,7 @@ el('language').onclick = () => {
   else if (route === 'sources') el('sources').click();
   else if (route === 'session') session();
   else if (route === 'simulate') simulation();
-  else if (atlas) renderList();
+  else if (atlas && !el('rows').hasAttribute('aria-busy')) renderList();
 };
 function config(open) {
   document.body.classList.toggle('editing', open);
@@ -254,15 +323,32 @@ function view(mode, heading) {
   return box;
 }
 function back() {
+  const keyboard =
+    el('panel').contains(document.activeElement) &&
+    document.activeElement.matches(':focus-visible');
   view('');
   if (atlas) {
     atlas.active = null;
     atlas.focus(atlas.dest);
     atlas.candidates(Number(el('radius').value));
-    preview();
+    preview().then(() => {
+      if (!route && keyboard && document.activeElement === document.body) {
+        const row = el('rows').querySelector('[aria-current=true]');
+        (row || el('query')).focus();
+      }
+    });
   }
 }
 el('explore').onclick = back;
+document.addEventListener('keydown', (event) => {
+  if (
+    event.key === 'Escape' &&
+    route &&
+    !event.target.matches('input,select') &&
+    !document.querySelector('dialog[open]')
+  )
+    back();
+});
 function showChoices() {
   const list = el('choices');
   list.replaceChildren();
@@ -346,14 +432,19 @@ el('planning').onsubmit = (e) => {
     refresh();
   }
 };
-function go(place) {
+function go(place, retain = false) {
   if (!atlas) return;
   if (!atlas.inCity(place.point)) {
     tell(t('outsideCity'));
     return;
   }
   if (route) view('');
-  selected = null;
+  if (place.zone === 'L' && atlas.filter !== 'L') {
+    atlas.filter = 'L';
+    filter('all');
+    areaFilter();
+  }
+  if (!retain) selected = null;
   choice = place;
   describeDestination();
   dirty = false;
@@ -391,7 +482,10 @@ const euro = (c) =>
         c / 100,
       );
 const total = (q) =>
-  q.cents == null ? t('noTotal') : (q.reason === 'publishedHour' ? '' : '≈ ') + euro(q.cents);
+  q.cents == null
+    ? t('noTotal')
+    : (q.reason === 'publishedHour' || q.cents === 0 || q.cost_state === 'verified' ? '' : '≈ ') +
+      euro(q.cents);
 const openness = (value) => t(value == null ? 'unknownLimit' : value ? 'open' : 'closed');
 const batch = (ids, params = stay()) => ({
   ...params,
@@ -400,9 +494,9 @@ const batch = (ids, params = stay()) => ({
   parking_version: atlas.data.parking_version,
 });
 function group(s) {
-  if (s.quote?.group === 'excluded') return 2;
+  if (excluded(s.quote)) return 2;
   if (el('sort').value === 'near') return 0;
-  return s.quote?.cents == null ? 1 : 0;
+  return hasTotal(s) ? 0 : 1;
 }
 function walkText(s) {
   return s.walk === 0
@@ -446,12 +540,13 @@ function recommendations(box, usable, balance) {
       t('walkEstimate');
     if (ref) add(desc, 'small', budgetTitle(ref), 'budgetCaption');
   }
-  if (closest && cheapest && cheapest.quote.cents < closest.quote.cents) {
+  const delta = closest && cheapest && difference(closest, cheapest);
+  if (delta > 0) {
     const extra =
       cheapest.walk != null && closest.walk != null ? cheapest.walk - closest.walk : null;
     const note =
-      tr('Ahorro estimado de ', 'Estalvi estimat de ') +
-      euro(closest.quote.cents - cheapest.quote.cents) +
+      tr('Diferencia estimada de ', 'Diferència estimada de ') +
+      euro(delta) +
       (extra > 0
         ? tr(' por ', ' per ') + extra + tr(' min más a pie', ' min més a peu')
         : tr(' frente a la más cercana', ' respecte de la més propera'));
@@ -464,13 +559,15 @@ function fallback(box, usable) {
   const message = usable.length
     ? tr('Sin total para toda la estancia.', 'Sense total per a tota l’estada.')
     : tr('Sin resultados con estos filtros.', 'Sense resultats amb aquests filtres.');
-  add(note, 'strong', message);
+  add(note, 'strong', timingMode === 'verified' ? t('noFree') : message);
   const defaultScope = atlas.filter === 'all' && timingMode === 'all';
-  const has = (test) => atlas.results.some((s) => s.quote?.group !== 'excluded' && test(s.quote));
+  const has = (test) => atlas.results.some((s) => !excluded(s.quote) && test(s.quote));
   if (timingMode !== 'free' && has((q) => q?.timing?.free_hint))
     btn(note, t('possibleFree'), () =>
       el('timingFilter').querySelector('[data-mode=free]').click(),
     );
+  if (timingMode === 'verified' && atlas.data.lots?.length)
+    btn(note, t('lotsOffer'), () => el('categories').querySelector('.L').click(), 'lotsOffer');
   if (!defaultScope)
     btn(note, tr('Ver todas', 'Veure-les totes'), () => {
       filter('all');
@@ -506,24 +603,253 @@ function fallback(box, usable) {
       el('departure').focus();
     });
 }
+const shortDate = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+const clock = (iso) => iso.slice(11, 16);
+const localClock = (iso, ref) =>
+  (iso.slice(0, 10) === ref.slice(0, 10) ? '' : shortDate(iso) + ' · ') + clock(iso);
+const interval = (from, to) => shortDate(from) + ' · ' + clock(from) + ' – ' + localClock(to, from);
+
+function stateTag(box, s) {
+  const name = decision(s);
+  const mark = add(box, 'span', t(name), 'status ' + name);
+  mark.prepend(
+    icon(
+      {
+        freeStay: 'check',
+        paid: 'coin',
+        possibleFree: 'moon',
+        conditioned: 'alert',
+        discarded: 'x',
+      }[name] || 'info',
+    ),
+  );
+  return mark;
+}
+
+function condition(key) {
+  if (key === 'outside') return t('outsideUse');
+  return key && t(key) !== key ? t(key) : '';
+}
+
+function feeBlock(box, q) {
+  if (q.fee_cents == null || !q.fee_kind) return;
+  const label = {
+    resident: tr(
+      'Si la matrícula está autorizada en esta zona y el día está pendiente de pago.',
+      'Si la matrícula està autoritzada en aquesta zona i el dia està pendent de pagament.',
+    ),
+    outside: tr(
+      'Si rige el horario publicado y no hay otra regulación.',
+      'Si regeix l’horari publicat i no hi ha cap altra regulació.',
+    ),
+    dum: tr(
+      'Solo para una operación DUM válida. Hay que activarla.',
+      'Només per a una operació DUM vàlida. Cal activar-la.',
+    ),
+    mixed: tr(
+      'Si se confirman los usos y tarifas de todas las franjas.',
+      'Si es confirmen els usos i les tarifes de totes les franges.',
+    ),
+  }[q.fee_kind];
+  if (!label) return;
+  const note = add(box, 'div', '', 'fee');
+  add(
+    note,
+    'strong',
+    tr('Tasa AREA condicionada', 'Taxa AREA condicionada') + ' · ' + euro(q.fee_cents),
+  );
+  add(note, 'small', label + ' ' + tr('El permiso sigue pendiente.', 'El permís queda pendent.'));
+}
+
+function decisionBlock(box, s, q, params) {
+  const summary = add(box, 'div', '', 'decision');
+  summary.setAttribute('role', 'status');
+  const status = stateTag(summary, { ...s, quote: q });
+  if (q.timing?.free_hint) status.classList.add('possible');
+  if (q.cost_state === 'simulation') add(summary, 'small', t('fiction'), 'difference');
+  if (q.first_action) {
+    const action = q.first_action;
+    const label = add(
+      summary,
+      'strong',
+      localClock(action.at, params.start) +
+        ' · ' +
+        actionLabel(q.synthetic ? { ...action, conditional: false } : action, ca),
+      'firstAction',
+    );
+    label.prepend(icon('clock'));
+    label.title = t('firstAction');
+  } else if (q.use === 'compatible_known_rules') add(summary, 'strong', t('noAction'));
+  const detail = condition(q.condition);
+  if (detail && !['ticket', 'free'].includes(q.condition)) add(summary, 'small', detail);
+  if (q.horizon) {
+    const label =
+      q.synthetic && q.free_verified
+        ? tr('Gratis hasta', 'Gratis fins a')
+        : {
+            checked: tr('Horario comprobado hasta', 'Horari comprovat fins a'),
+            dumLimit: tr('Fin previsto de la operación DUM', 'Fi previst de l’operació DUM'),
+            estimateLimit: tr('Límite del cálculo si alargas', 'Límit del càlcul si allargues'),
+            start: t('startChange'),
+            end: t('endChange'),
+          }[q.horizon.kind];
+    add(summary, 'small', label + ' · ' + stamp(q.horizon.until), 'horizon');
+  }
+  if (q.deadline)
+    add(
+      summary,
+      'small',
+      (q.deadline.kind === 'move'
+        ? tr(
+            'Si se confirma el máximo DUM, deja la plaza a las',
+            'Si es confirma el màxim DUM, deixa la plaça a les',
+          )
+        : tr('Comprueba el límite', 'Comprova el límit')) +
+        ' · ' +
+        localClock(q.deadline.at, params.start),
+      'deadline',
+    );
+  if (q.cents == null && q.known_cents != null) {
+    add(
+      summary,
+      'strong',
+      t('subtotal') + (q.known_cents === 0 ? ' · ' : ' ≈ ') + euro(q.known_cents),
+      'subtotal',
+    );
+  }
+  const pending = q.timing?.parts?.filter(
+    (p) => p.reason === 'ticket' && p.cents == null && p.reference_cents == null,
+  );
+  if (pending?.length) {
+    const minutes = pending.reduce((total, row) => total + row.minutes, 0);
+    add(
+      summary,
+      'small',
+      minutes +
+        tr(
+          ' min en horario regulado sin importe confirmado.',
+          ' min en horari regulat sense import confirmat.',
+        ),
+      'pendingMinutes',
+    );
+  }
+}
+
+function evidenceBlock(box, q, d) {
+  if (q.synthetic) {
+    const why = fold(box, t('why'));
+    why.classList.add('why');
+    add(why, 'p', t('fiction'));
+    for (const part of q.timing.parts) {
+      add(
+        why,
+        'small',
+        interval(part.start, part.end) + ' · ' + (part.evidence?.join(', ') || t('unknownLimit')),
+      );
+    }
+    return;
+  }
+  const claims = q.evidence || [];
+  const schedules = d?.schedules || [];
+  if (!claims.length && !schedules.length) return;
+  const why = fold(box, t('why'));
+  why.classList.add('why');
+  for (const [index, item] of claims.entries()) {
+    const row = add(why, 'article');
+    const label = item.name + ' · ' + item.locator;
+    add(row, 'strong', index + 1 + '. ' + (ca ? item.ca : item.es));
+    if (item.url) external(row, label, item.url);
+    else add(row, 'small', label);
+    add(
+      row,
+      'small',
+      item.id +
+        (item.reviewed
+          ? ' · ' + tr('Revisión documental', 'Revisió documental') + ' ' + date(item.reviewed)
+          : ''),
+    );
+    if (item.effective_at)
+      add(row, 'small', tr('Vigencia desde ', 'Vigència des del ') + date(item.effective_at));
+    const affected = q.timing?.parts?.filter((p) => p.evidence?.includes(item.id));
+    if (affected?.length && affected.length < q.timing.parts.length)
+      add(row, 'small', affected.map((p) => interval(p.start, p.end)).join(' · '));
+  }
+  for (const entry of schedules) {
+    const row = add(why, 'article');
+    add(row, 'strong', (entry.text || '—') + ' · ID ' + (entry.id || '—'));
+    official(row, entry.source, d.sources[entry.source]);
+  }
+  if (q.observations) {
+    const obs = q.observations;
+    add(why, 'small', 'B01/' + obs.B01 + ' · B02/' + obs.B02 + ' · B03/' + obs.B03);
+    if (obs.only_inside != null)
+      add(
+        why,
+        'small',
+        tr('Indicador «solo en horario»', 'Indicador «només en horari»') + ' · ' + obs.only_inside,
+      );
+  }
+  if (schedules.length) add(why, 'small', t('notValid'));
+}
+
+function disagreements(box, d) {
+  for (const issue of d.issues || []) {
+    if (!['dum_text', 'dum_hours_only'].includes(issue.issue)) continue;
+    const text = issue.issue === 'dum_text';
+    const saturday =
+      text &&
+      d.schedules.some((e) =>
+        e.windows?.some(([day]) => new Date(day.slice(0, 10) + 'T12:00Z').getUTCDay() === 6),
+      ) &&
+      d.schedules.some((e) => e.windows?.length === 0);
+    const heading = saturday
+      ? tr('Las fuentes discrepan sobre el sábado.', 'Les fonts discrepen sobre el dissabte.')
+      : text
+        ? tr('Los horarios publicados difieren.', 'Els horaris publicats difereixen.')
+        : tr(
+            'Difiere el indicador «solo en horario».',
+            'L’indicador «només en horari» és diferent.',
+          );
+    const note = add(box, 'div', '', 'conflictData');
+    add(note, 'strong', heading);
+    for (const ref of [issue.left, issue.right]) {
+      const meta = d.sources[ref.source];
+      external(note, ref.source + ' · ' + ref.record_id + ' · ' + ref.value, meta.url);
+      add(
+        note,
+        'small',
+        (ref.source === 'B08'
+          ? tr('Observación', 'Observació')
+          : tr('Alta en catálogo', 'Alta al catàleg')) +
+          ' · ' +
+          date(meta.reference),
+      );
+    }
+    if (issue.newest_reference)
+      add(
+        note,
+        'small',
+        t('latest') +
+          ' · ' +
+          issue.newest_reference +
+          tr('. Vigencia sin acreditar.', '. Vigència sense acreditar.'),
+      );
+  }
+}
+
 function timingBlock(box, q, params) {
   const timing = q.timing;
   if (!timing) return;
   const parts = timing.parts || [];
-  const time = (iso) =>
-    params.start.slice(0, 10) === params.end.slice(0, 10) ? iso.slice(11, 16) : stamp(iso);
-  if (timing.free_hint) {
-    add(box, 'strong', t('freeCheck'), 'possible');
-    const src = timing.free_source;
-    if (src)
-      external(
-        box,
-        tr('BSM · AREA Verde · consulta ', 'BSM · AREA Verda · consulta ') + date(src.reference),
-        src.url,
-      );
-  } else if (['mixed', 'outside'].includes(timing.state)) add(box, 'p', t('noAssumption'), 'hint');
+  if (
+    ['mixed', 'outside'].includes(timing.state) &&
+    !q.synthetic &&
+    q.use !== 'compatible_known_rules' &&
+    q.condition !== 'outside'
+  )
+    add(box, 'p', t('noAssumption'), 'hint');
   if (timing.vh_source) {
-    add(
+    const warning = add(
       box,
       'p',
       tr(
@@ -532,26 +858,66 @@ function timingBlock(box, q, params) {
       ),
       'difference',
     );
-    external(box, 'BSM · 21/05/2025', timing.vh_source.url);
+    external(warning, ' BSM · 21/05/2025', timing.vh_source.url);
   }
   if (!parts.length) return;
   const track = add(box, 'div', '', 'timing');
   add(
     track,
     'strong',
-    timing.first ? changeText(timing.first) : tr('Horario de tu estancia', 'Horari de l’estada'),
+    timing.first && timing.first.at !== q.first_action?.at
+      ? changeText(timing.first)
+      : timing.basis === 'reservation'
+        ? tr('Horario de reserva', 'Horari de reserva')
+        : tr('Horario de tu estancia', 'Horari de l’estada'),
   );
   const line = add(track, 'div', '', 'track');
   line.setAttribute('aria-hidden', 'true');
+  const multiDay = params.start.slice(0, 10) !== params.end.slice(0, 10);
   for (const p of parts) {
     add(line, 'span', '', p.state).style.flexGrow = String(p.minutes);
     const row = add(track, 'div', '', 'timePart ' + p.state);
-    add(row, 'span', time(p.start) + ' – ' + time(p.end));
-    add(row, 'span', t({ limit: 'timingLimit', unknown: 'timingUnknown' }[p.state] || p.state));
+    const time = add(
+      row,
+      'span',
+      multiDay ? interval(p.start, p.end) : clock(p.start) + ' – ' + clock(p.end),
+    );
+    const dst = p.start.slice(19) !== p.end.slice(19);
+    add(
+      time,
+      'small',
+      p.minutes + ' min' + (dst ? ' · UTC' + p.start.slice(19) + ' → ' + p.end.slice(19) : ''),
+    );
+    const desc = add(
+      row,
+      'span',
+      t({ limit: 'timingLimit', unknown: 'timingUnknown' }[p.state] || p.state),
+    );
+    const notes = [];
+    if (p.cents != null)
+      notes.push((p.cents > 0 && q.cost_state !== 'verified' ? '≈ ' : '') + euro(p.cents));
+    else if (p.reference_cents != null)
+      notes.push(tr('Por separado ≈ ', 'Per separat ≈ ') + euro(p.reference_cents));
+    else if (p.fee_cents != null)
+      notes.push(tr('Posible tasa ', 'Possible taxa ') + euro(p.fee_cents));
+    if (p.action)
+      notes.push(actionLabel(q.synthetic ? { ...p.action, conditional: false } : p.action, ca));
+    else if (condition(p.reason) && parts.length > 1) notes.push(condition(p.reason));
+    if (notes.length) add(desc, 'small', notes.join(' · '));
   }
+  if (parts.some((p) => p.reference_cents != null))
+    add(
+      track,
+      'small',
+      tr(
+        'La estimación por separado requiere confirmar si se puede iniciar una nueva sesión.',
+        'L’estimació per separat requereix confirmar si es pot iniciar una nova sessió.',
+      ),
+    );
 }
 function renderList() {
   const box = el('rows');
+  if (!route) atlas.active = null;
   box.replaceChildren();
   const matches = atlas.results.filter((s) => matchesFilter(s, timingMode));
   const balance = el('sort').value === 'balance';
@@ -566,10 +932,13 @@ function renderList() {
   );
   const usable = matches.filter((s) => group(s) !== 2);
   el('count').textContent = usable.length + ' ' + t('results').toLowerCase();
-  const priced = usable.filter((s) => s.quote?.cents != null);
+  const priced = usable.filter(hasTotal);
   const scope = el('scope');
-  scope.textContent = t('scope');
-  if (priced.some((s) => s.zone !== 'P')) add(scope, 'span', t('streetWarning'), 'streetWarning');
+  scope.textContent = t(atlas.filter === 'L' ? 'lotsNote' : 'scope');
+  if (priced.some((s) => s.zone !== 'P' && s.quote.cost_state !== 'simulation'))
+    add(scope, 'span', t('streetWarning'), 'streetWarning');
+  if (priced.some((s) => s.quote.cost_state === 'simulation'))
+    add(scope, 'span', t('fiction'), 'streetWarning');
   if (timingMode === 'outside' || timingMode === 'free')
     add(scope, 'span', t(timingMode === 'free' ? 'freeCheck' : 'noAssumption'), 'streetWarning');
   if (balance)
@@ -587,6 +956,15 @@ function renderList() {
   let previous, section;
   atlas.visibleResults = matches;
   atlas.matching = timingMode === 'all' ? null : new Set(matches.map((s) => s.id));
+  const retained = atlas.byId.get(selected);
+  if (retained && !matches.some((s) => s.id === selected))
+    btn(
+      box,
+      tr('Selección anterior', 'Selecció anterior') + ' · ' + retained.name,
+      () => detail(retained),
+      'plain retained',
+      'pin',
+    );
   recommendations(box, usable, balance);
   if (!usable.length || (!priced.length && !['free', 'outside'].includes(timingMode)))
     fallback(box, usable);
@@ -600,9 +978,10 @@ function renderList() {
     const b = btn(parent, '', () => detail(s), 'result');
     b.dataset.id = s.id;
     b.setAttribute('aria-current', String(s.id === selected));
-    add(b, 'span', (s.zone === 'P' ? 'P ' : '') + (i + 1), 'number ' + s.zone);
+    add(b, 'span', (['P', 'L'].includes(s.zone) ? s.zone + ' ' : '') + (i + 1), 'number ' + s.zone);
     const desc = add(b, 'div');
     add(desc, 'strong', s.name);
+    stateTag(desc, s);
     const info = add(desc, 'small');
     add(info, 'span', t(s.zone), 'ink ' + s.zone);
     const lines = [];
@@ -612,10 +991,14 @@ function renderList() {
     } else if (q?.state) lines.push(t(q.state));
     if (lines.length) info.append(' · ' + lines.join(' · '));
     let reason = q ? t(q.reason) : '…';
-    if (q?.cents != null && s.zone !== 'P') reason = t('verifySign');
-    if (q?.timing?.free_hint) reason = t('freeCheck');
-    if (q?.timing?.first) reason += ' · ' + changeText(q.timing.first);
-    if (q?.needs_loading) reason = t('noDUM');
+    if (q?.cents != null && s.zone !== 'P')
+      reason = t(q.use === 'compatible_known_rules' ? 'compatible_known_rules' : 'verifySign');
+    if (q?.timing?.free_hint) reason = t('verifySign');
+    if (q?.needs_loading) reason = condition(q.condition) || t('noDUM');
+    if (q?.first_action && q.first_action.kind !== 'check' && !excluded(q))
+      reason =
+        localClock(q.first_action.at, stay().start) + ' · ' + actionLabel(q.first_action, ca);
+    else if (q?.timing?.first) reason += ' · ' + changeText(q.timing.first);
     if (q?.alerts) reason = t('reported');
     if (s.work) reason = t('work') + ' · ' + reason;
     if (q?.review) reason += ' · ' + t('dispute');
@@ -633,11 +1016,12 @@ function renderList() {
     add(metrics, 'strong', q ? total(q) : '…', q?.cents == null ? 'muted' : '');
     add(metrics, 'small', distance(s.distance));
     if (s.walk != null) add(metrics, 'small', walkText(s), 'walkTime').title = t('walkEstimate');
-    b.onmouseenter = () => {
+    b.onfocus = b.onmouseenter = () => {
+      if (route) return;
       atlas.active = s;
       atlas.paint();
     };
-    b.onmouseleave = () => {
+    b.onblur = b.onmouseleave = () => {
       if (!route) {
         atlas.active = null;
         atlas.paint();
@@ -690,8 +1074,10 @@ async function preview() {
   atlas.matching = timingMode === 'all' ? null : new Set();
   atlas.paint();
   for (const s of matches) delete s.quote;
+  if (atlas.active) delete atlas.active.quote;
   if (!params.start || params.start >= params.end) {
     box.removeAttribute('aria-busy');
+    box.inert = false;
     box.replaceChildren();
     add(box, 'p', t('duration'), 'empty');
     el('count').textContent = '—';
@@ -699,8 +1085,12 @@ async function preview() {
   }
   el('count').textContent = tr('Calculando…', 'Calculant…');
   box.setAttribute('aria-busy', 'true');
+  box.inert = true;
   try {
     const data = {};
+    // Let rapid key presses coalesce before starting the next batch.
+    await new Promise((resolve) => setTimeout(resolve, 55));
+    if (seq !== previewId) return;
     for (let i = 0; i < Math.max(1, matches.length); i += 180) {
       const ids =
         matches
@@ -734,14 +1124,22 @@ async function preview() {
     if (seq !== previewId) return;
     el('count').textContent = '—';
     box.replaceChildren();
-    add(box, 'p', t(e.message) == e.message ? t('error') : t(e.message), 'empty');
-    if (!route) fail(e);
+    add(box, 'p', problem(e), 'empty');
+    btn(
+      box,
+      t(e.message === 'stale' ? 'reload' : 'retry'),
+      e.message === 'stale' ? () => location.reload() : refresh,
+      'plain',
+    );
   } finally {
-    if (seq === previewId) box.removeAttribute('aria-busy');
+    if (seq === previewId) {
+      box.inert = false;
+      box.removeAttribute('aria-busy');
+    }
   }
 }
 el('sort').onchange = () => {
-  if (atlas) renderList();
+  if (atlas && !el('rows').hasAttribute('aria-busy')) renderList();
 };
 el('radius').onchange = () => {
   if (atlas) refresh();
@@ -775,13 +1173,16 @@ el('locate').onclick = () => {
 };
 function areaFilter() {
   el('categories').replaceChildren();
-  for (const key of ['all', 'P', 'street', 'AZL', 'VM', 'DUM', 'VR', 'BUS']) {
+  const keys = ['all', 'P', 'street', 'AZL', 'VM', 'DUM', 'VR', 'BUS'];
+  if (atlas.data.lots?.length) keys.splice(3, 0, 'L');
+  for (const key of keys) {
     const b = btn(
       el('categories'),
       t(key),
       () => {
         if (route) view('');
         selected = null;
+        if (key === 'L') filter('all');
         if (key === 'P' && ['free', 'outside'].includes(timingMode)) filter('all');
         atlas.filter = key;
         for (const opt of el('categories').children)
@@ -791,6 +1192,7 @@ function areaFilter() {
       key,
     );
     b.setAttribute('aria-pressed', String(key === atlas.filter));
+    if (key === 'L') b.title = t('lotsNote');
   }
 }
 async function boot() {
@@ -805,10 +1207,11 @@ async function boot() {
       (show) => (el('searchHere').hidden = !show),
     );
     atlas.paused = coverage.paused;
+    if (parked) await recheckSession();
     el('plus').onclick = () => atlas.zoom(1.45);
     el('minus').onclick = () => atlas.zoom(1 / 1.45);
     el('target').onclick = () => atlas.focus(atlas.dest);
-    el('searchHere').onclick = () => go({ point: atlas.center, name: t('point') });
+    el('searchHere').onclick = () => go({ point: atlas.center, name: t('point') }, true);
     el('loading').hidden = true;
     areaFilter();
     const id = new URLSearchParams(location.search).get('tramo');
@@ -841,11 +1244,11 @@ async function boot() {
     else if (!dirty && id) tell(t('out_of_coverage'));
     tick();
   } catch (e) {
-    el('loading').textContent = t('error');
-    btn(el('loading'), tr('Reintentar', 'Torna-ho a provar'), () => location.reload());
+    el('loading').textContent = problem(e);
+    btn(el('loading'), t('retry'), () => location.reload());
   }
 }
-document.addEventListener('visibilitychange', async () => {
+async function restore() {
   if (!document.hidden && atlas) {
     try {
       const coverage = await api('coverage');
@@ -853,20 +1256,52 @@ document.addEventListener('visibilitychange', async () => {
         coverage.version !== atlas.data.version ||
         coverage.parking_version !== atlas.data.parking_version
       ) {
-        tell(t('stale'), 0);
+        invalidate('stale');
         return;
       }
       const changed = JSON.stringify(atlas.paused) !== JSON.stringify(coverage.paused);
       atlas.paused = coverage.paused;
+      if (parked) await recheckSession();
       if (changed && !route) refresh();
       else if (!route) preview();
       if (route === 'detail' && atlas.active) detail(atlas.active);
       if (changed && route === 'session') session();
     } catch (e) {
-      fail(e);
+      invalidate(navigator.onLine ? 'error' : 'offline');
     }
     tick();
   }
+}
+function invalidate(message) {
+  ++request;
+  ++previewId;
+  ++recheckId;
+  if (parked?.params && parked.end > Date.now()) updateRecord(parked, null, parked.params);
+  if (atlas) {
+    atlas.results = [];
+    atlas.visibleResults = [];
+    atlas.active = null;
+    atlas.matching = new Set();
+    atlas.paint();
+    const box = el('rows');
+    box.removeAttribute('aria-busy');
+    box.inert = false;
+    box.replaceChildren();
+    el('count').textContent = '—';
+    add(box, 'p', t(message), 'empty');
+    btn(box, t('reload'), () => location.reload(), 'plain');
+    if (route === 'detail') view('');
+    if (route === 'session') session();
+  }
+  tell(t(message), 0);
+}
+document.addEventListener('visibilitychange', restore);
+window.addEventListener('offline', () => invalidate('offline'));
+window.addEventListener('online', () => {
+  if (!atlas) return location.reload();
+  el('toast').hidden = true;
+  atlas.candidates(Number(el('radius').value));
+  restore();
 });
 
 function facts(box, items) {
@@ -1066,8 +1501,12 @@ function priceBlock(box, s, q) {
   const header = add(box, 'div', '', 'quote');
   const left = add(header, 'span');
   add(left, 'strong', q.budget ? tr('Tarifa por confirmar', 'Tarifa per confirmar') : total(q));
-  if (q.budget) header.classList.add('pendingQuote');
-  add(left, 'small', t(q.reason));
+  if (!hasTotal({ quote: q })) header.classList.add('pendingQuote');
+  add(
+    left,
+    'small',
+    q.synthetic ? t('simulation') : t(q.reason) === q.reason ? t('verifySign') : t(q.reason),
+  );
   const right = add(header, 'span');
   add(right, 'strong', q.minutes + ' min');
   add(
@@ -1077,6 +1516,7 @@ function priceBlock(box, s, q) {
       ' · ' +
       t('straight'),
   );
+  decisionBlock(box, s, q, stay());
   if (q.cents == null) {
     if (q.budget) budgetBlock(box, q);
     if (q.reason === 'overLimit')
@@ -1090,17 +1530,6 @@ function priceBlock(box, s, q) {
           tr(
             'Prueba una salida anterior y confirma el máximo de la señal.',
             'Prova una sortida anterior i confirma el màxim del senyal.',
-          ),
-        'difference',
-      );
-    if (q.reason === 'partial')
-      add(
-        box,
-        'p',
-        (q.windows?.length ? q.windows.join(' · ') + '. ' : '') +
-          tr(
-            'No hay una franja que cubra toda la estancia. El resto del tiempo podría tener otro coste.',
-            'No hi ha una franja que cobreixi tota l’estada. La resta del temps podria tenir un altre cost.',
           ),
         'difference',
       );
@@ -1145,6 +1574,7 @@ function priceBlock(box, s, q) {
       );
     return;
   }
+  if (!q.park && q.hour_cents == null) return;
   if (!q.park)
     add(
       box,
@@ -1291,7 +1721,7 @@ function garage(box, s, q) {
         tr('Confirma el gálibo', 'Confirma el gàlib'),
     );
   drive(box, s, q);
-  btn(box, t('identify'), () => park(s, null, q), 'primary wide', 'car');
+  parkControl(box, () => park(s, null, q));
   calculator(fold(box, t('manual')), stay(), euro);
   external(
     box,
@@ -1387,29 +1817,206 @@ function garage(box, s, q) {
     );
   internalLink(box, t('report'), '/comunidad?aviso=1&tramo=' + s.id, 'actionLink wide');
 }
-function editStay() {
-  el('editArrival').value = stay().start;
-  el('editDeparture').value = stay().end;
+function editStay(session = null) {
+  ++editRequest;
+  editingSession = session;
+  const params = session?.params || stay();
+  el('editArrival').value = params.start;
+  el('editDeparture').value = params.end;
   el('badTime').textContent = '';
   el('changeTime').showModal();
 }
 el('dismiss').onclick = () => el('changeTime').close();
+el('changeForm').oninput = () => {
+  ++editRequest;
+  el('badTime').textContent = '';
+};
 el('changeForm').onsubmit = async (e) => {
   e.preventDefault();
   const start = el('editArrival').value,
     end = el('editDeparture').value,
-    current = atlas.active;
+    record = editingSession,
+    current = record ? atlas.byId.get(record.id) : atlas.active,
+    value = { ...(record?.params || profile), start, end },
+    seq = ++editRequest;
   try {
-    await api('option', batch(current.id, { ...profile, start, end }));
-    if (!el('changeTime').open) return;
+    const quote = (await api('option', batch(current.id, value)))[current.id];
+    if (seq !== editRequest || !el('changeTime').open) return;
+    if (!quote || (record && (record !== parked || quote.version !== record.version)))
+      throw Error('stale');
+    if (record) {
+      if (Date.parse(quote.end) <= Date.now()) {
+        el('badTime').textContent = t('ended');
+        return;
+      }
+      if (!updateRecord(record, quote, value)) {
+        el('badTime').textContent = t('storage');
+        return;
+      }
+      if (selected === record.id && JSON.stringify(record.params) === JSON.stringify(stay()))
+        setDates(start, end);
+      el('changeTime').close();
+      session();
+      return;
+    }
     el('changeTime').close();
     setDates(start, end);
     detail(current);
   } catch (e) {
-    el('badTime').textContent = t(e.message) === e.message ? t('error') : t(e.message);
+    if (seq === editRequest) el('badTime').textContent = problem(e);
   }
 };
 
+function alternatives(box, s, q, params, seq, walking) {
+  const panel = add(box, 'div', '', 'scenarios');
+  const feedback = add(panel, 'div', '', 'scenarioAnswer');
+  feedback.setAttribute('role', 'status');
+  let attempt = 0;
+  function show(option, quote) {
+    feedback.replaceChildren();
+    const has = hasTotal({ quote });
+    const message = has ? total(quote) : t(quote.reason);
+    add(feedback, 'strong', interval(option.start, option.end) + ' · ' + message);
+    const notes = [quote.minutes === q.minutes ? t('sameDuration') : quote.minutes + ' min'];
+    if (walking != null) notes.push(walkText({ walk: walking }));
+    // Do not subtract prices for different durations or for different evidence.
+    const delta = q.minutes === quote.minutes && difference({ ...s, quote: q }, { ...s, quote });
+    if (delta > 0) notes.push(tr('Diferencia estimada ', 'Diferència estimada ') + euro(delta));
+    add(feedback, 'small', notes.join(' · '));
+    if (quote.first_action)
+      add(
+        feedback,
+        'small',
+        localClock(quote.first_action.at, option.start) +
+          ' · ' +
+          actionLabel(
+            quote.synthetic ? { ...quote.first_action, conditional: false } : quote.first_action,
+            ca,
+          ),
+      );
+    if (quote.timing?.first) add(feedback, 'small', changeText(quote.timing.first));
+    if (quote.use !== 'compatible_known_rules')
+      add(feedback, 'small', excluded(quote) ? t('discarded') : t('verifySign'));
+    btn(
+      feedback,
+      t('update'),
+      () => {
+        setDates(option.start, option.end);
+        detail(s);
+      },
+      'plain',
+    );
+  }
+  function scenario(label, build, cls = '') {
+    const button = btn(
+      panel,
+      label,
+      async () => {
+        const index = ++attempt;
+        feedback.className = 'scenarioAnswer';
+        feedback.textContent = tr('Calculando…', 'Calculant…');
+        button.disabled = true;
+        try {
+          const times = build();
+          const option = { ...params, ...times };
+          const quote = (await api('option', batch(s.id, option)))[s.id];
+          if (seq !== request || index !== attempt) return;
+          if (!quote) throw Error('stale');
+          show(option, quote);
+          if (cls === 'extension') feedback.classList.add('extension');
+        } catch (e) {
+          if (seq === request && index === attempt) feedback.textContent = problem(e);
+        } finally {
+          button.disabled = false;
+        }
+      },
+      'plain ' + cls,
+      'clock',
+    );
+    panel.insertBefore(button, feedback);
+  }
+  if (q.next_window && q.next_window.cents != null) {
+    const { start, end } = q.next_window;
+    scenario(
+      t('nextWindow') + ' · ' + interval(start, end),
+      () => ({ start: start.slice(0, 16), end: end.slice(0, 16) }),
+      'nextWindow',
+    );
+  }
+  scenario(t('shiftChoice'), () => adjust(params, 15, true), 'shift');
+  if (q.minutes > 15) scenario(t('shortStayChoice'), () => adjust(params, -15, false), 'shorten');
+  if (q.minutes <= 7 * 24 * 60 - 30)
+    scenario(t('extension'), () => adjust(params, 30, false), 'extension');
+}
+function accessNotice(box, notice) {
+  if (!notice) return;
+  const note = add(box, 'div', '', 'conflictData accessNotice');
+  add(note, 'strong', tr('Acceso en coche', 'Accés en cotxe'));
+  add(note, 'small', ca ? notice.ca : notice.es);
+  if (notice.check_at?.length) add(note, 'small', notice.check_at.map(stamp).join(' · '));
+  external(note, 'ZBE · ' + tr('Consulta', 'Consulta') + ' ' + date(notice.reviewed), notice.url);
+}
+function lot(box, s, q) {
+  const record = q.lot;
+  const note = add(box, 'div', t('lotsNote'), 'warning');
+  note.prepend(icon('info'));
+  stateTag(box, { ...s, quote: q });
+  if (q.reason === 'dispute' || s.work || s.conflict)
+    add(box, 'p', s.work ? t('work') : t('dispute'), 'difference');
+  if (record.near_area || record.near_reservations || record.works)
+    add(
+      box,
+      'small',
+      tr(
+        'La proximidad a un tramo regulado, reserva u obra requiere comprobar la acera.',
+        'La proximitat a un tram regulat, reserva o obra requereix comprovar la vorera.',
+      ),
+    );
+  accessNotice(box, q.access_notice);
+  facts(box, [
+    [t('cost'), t('noTotal')],
+    [t('stay'), q.minutes + ' min'],
+    [t('source'), record.hours || t('unknownLimit')],
+    [t('capacity'), record.capacity ?? t('unknownLimit')],
+    [t('occupancy'), t('unknownOccupancy')],
+    [
+      t('straight'),
+      distance(s.distance ?? Math.hypot(s.point[0] - atlas.dest[0], s.point[1] - atlas.dest[1])),
+    ],
+  ]);
+  if (s.walk != null) add(box, 'small', walkText(s) + ' · ' + t('walkEstimate'));
+  external(box, 'Open Data BCN · B07/' + record.id, record.url);
+  add(
+    box,
+    'small',
+    'Ajuntament de Barcelona · B:SM · CC BY 4.0 · ' +
+      tr(
+        'Selección y cruces espaciales de ParkAgent',
+        'Selecció i encreuaments espacials de ParkAgent',
+      ),
+  );
+  if (record.registered)
+    add(
+      box,
+      'small',
+      tr('Alta en el inventario', 'Alta a l’inventari') + ' · ' + date(record.registered),
+    );
+  evidenceBlock(box, q);
+  btn(
+    box,
+    t('alt'),
+    () => {
+      selected = null;
+      atlas.filter = 'all';
+      areaFilter();
+      filter('total');
+      back();
+      expand(true);
+    },
+    'wide alternative',
+    'search',
+  );
+}
 function detail(s) {
   if (!valid()) {
     back();
@@ -1419,32 +2026,68 @@ function detail(s) {
   const box = view('detail');
   selected = s.id;
   const seq = request;
-  atlas.active = s;
+  atlas.active = { ...s, quote: undefined };
   atlas.focus(s.point);
   add(box, 'span', t(s.zone), 'tag ' + s.zone);
   add(box, 'h1', s.name);
-  if (s.zone !== 'P') add(box, 'small', s.area + ' · ' + t('segment') + ' ' + s.id);
+  if (s.zone !== 'P')
+    add(box, 'small', s.area + ' · ' + (s.zone === 'L' ? 'B07' : t('segment')) + ' ' + s.id);
   const params = stay();
-  const edit = btn(box, '', editStay, 'summary detailTime', 'clock');
+  if (choice?.name && choice.name !== s.name)
+    add(box, 'small', tr('Destino', 'Destinació') + ' · ' + choice.name, 'currentDestination');
+  const bar = add(box, 'div', '', 'detailControls');
+  const edit = btn(bar, '', () => editStay(), 'summary detailTime', 'clock');
   edit.title = t('update');
-  edit.append(
-    stamp(params.start) +
-      ' – ' +
-      (params.end.slice(0, 10) === params.start.slice(0, 10)
-        ? params.end.slice(11)
-        : stamp(params.end)),
+  edit.append(interval(params.start, params.end));
+  edit.setAttribute(
+    'aria-label',
+    t('update') + ' · ' + stamp(params.start) + ' – ' + stamp(params.end),
   );
+  btn(
+    bar,
+    vehicleText(params),
+    profileDialog,
+    'summary detailVehicle',
+    params.profile === 'visitor' ? 'car' : 'van',
+  );
+  const adjustExit = add(box, 'div', '', 'adjustExit');
+  add(adjustExit, 'small', t('departure') + ' · ' + clock(params.end));
+  for (const delta of [-15, -1, 1, 15]) {
+    const b = btn(adjustExit, (delta > 0 ? '+' : '−') + Math.abs(delta) + ' min', () => {
+      try {
+        const { start, end } = adjust(params, delta, false);
+        setDates(start, end);
+        detail(s);
+        box.querySelector('[data-delta="' + delta + '"]').focus({ preventScroll: true });
+      } catch (e) {
+        fail(e);
+      }
+    });
+    b.dataset.delta = String(delta);
+    b.setAttribute(
+      'aria-label',
+      t({ '-15': 'shorter', '-1': 'minusMinute', 1: 'plusMinute', 15: 'longer' }[delta]),
+    );
+  }
   const pending = add(box, 'p', t('loading'));
-  Promise.all([
-    api('option', batch(s.id, params)),
-    s.zone === 'P' ? null : api('stay', { ...params, segment: s.id, version: atlas.data.version }),
-  ])
-    .then(([quotes, d]) => {
+  const load = ['P', 'L'].includes(s.zone)
+    ? api('option', batch(s.id, params)).then((quotes) => ({ q: quotes[s.id] }))
+    : api('stay', { ...params, segment: s.id, version: atlas.data.version }).then((d) => ({
+        q: d.plan,
+        d,
+      }));
+  load
+    .then(({ q, d }) => {
       if (seq !== request) return;
       pending.remove();
-      const q = quotes[s.id];
       if (!q) {
         add(box, 'p', t(atlas.paused.includes(s.area) ? 'pause' : 'out_of_coverage'), 'warning');
+        return;
+      }
+      atlas.active.quote = q;
+      atlas.paint();
+      if (s.zone === 'L') {
+        lot(box, s, q);
         return;
       }
       priceBlock(box, s, q);
@@ -1459,45 +2102,12 @@ function detail(s) {
         walk.prepend(icon('walk'));
       }
       timingBlock(box, q, params);
-      if (q.cents != null && q.group !== 'excluded') {
-        const longer = addMin(params.end, 30);
-        if (longer) {
-          const extra = btn(
-            box,
-            tr('¿Y si me quedo 30 min más?', 'I si em quedo 30 min més?'),
-            async () => {
-              extra.disabled = true;
-              try {
-                const next = (await api('option', batch(s.id, { ...params, end: longer })))[s.id];
-                if (seq !== request || !next) return;
-                const text =
-                  stamp(longer) +
-                  ' · ' +
-                  (hasTotal({ quote: next }) ? total(next) : t(next.reason));
-                const result = add(box, 'div', '', 'extension');
-                extra.replaceWith(result);
-                add(result, 'strong', text);
-                if (next.timing?.first) add(result, 'small', changeText(next.timing.first));
-                btn(
-                  result,
-                  t('update'),
-                  () => {
-                    setDates(params.start, longer);
-                    detail(s);
-                  },
-                  'plain',
-                );
-              } catch (e) {
-                if (seq === request) fail(e);
-              } finally {
-                extra.disabled = false;
-              }
-            },
-            'plain extension',
-          );
-        }
-      }
-      if (q.cents == null || q.group === 'excluded') {
+      feeBlock(box, q);
+      if (d) disagreements(box, d);
+      accessNotice(box, q.access_notice);
+      evidenceBlock(box, q, d);
+      alternatives(box, s, q, params, seq, walking);
+      if (!hasTotal({ quote: q })) {
         btn(
           box,
           t('alt'),
@@ -1513,6 +2123,10 @@ function detail(s) {
           'search',
         );
       }
+      if (q.synthetic) {
+        parkControl(box, () => park(s, null, q));
+        return;
+      }
       if (!q.park && document.body.hasAttribute('data-signs'))
         internalLink(
           box,
@@ -1524,9 +2138,10 @@ function detail(s) {
         garage(box, s, q);
         return;
       }
+      const simulated = q.cost_state === 'simulation';
       const banner = add(box, 'div', '', 'warning');
       banner.append(icon('info'));
-      add(banner, 'strong', d.paused ? t('pause') : t(d.status));
+      add(banner, 'strong', d.paused ? t('pause') : simulated ? t('fiction') : t(d.status));
       if (d.status === 'out_of_coverage') {
         add(box, 'p', t('noResults'));
         return;
@@ -1538,14 +2153,15 @@ function detail(s) {
           [t('community'), date(a.date), t('report_' + a.kind), t('reported')].join(' · '),
           'amber',
         );
-      add(
-        box,
-        'p',
-        tr(
-          'Falta verificar qué reglas se aplican a esta acera durante toda la estancia.',
-          'Falta verificar quines regles s’apliquen a aquesta vorera durant tota l’estada.',
-        ),
-      );
+      if (!simulated)
+        add(
+          box,
+          'p',
+          tr(
+            'Falta verificar qué reglas se aplican a esta acera durante toda la estancia.',
+            'Falta verificar quines regles s’apliquen a aquesta vorera durant tota l’estada.',
+          ),
+        );
       add(box, 'p', t('safety'), 'hint');
       if (['DUM', 'VR', 'BUS'].includes(s.zone)) {
         let note = tr(
@@ -1553,15 +2169,18 @@ function detail(s) {
           'Reserva específica. Comprova els requisits d’ús.',
         );
         if (s.zone === 'DUM')
-          note = d.authorized
-            ? tr(
-                'Reparto declarado. Confirma los requisitos de validación y la duración máxima.',
-                'Repartiment declarat. Confirma els requisits de validació i la durada màxima.',
-              )
-            : tr(
-                'No has declarado una operación de reparto autorizada. No des por libre la zona DUM.',
-                'No has declarat una operació de repartiment autoritzada. No donis per lliure la zona DUM.',
-              );
+          note =
+            params.deliveryCar === 'yes' && params.loading
+              ? t('loadingVehicle')
+              : d.authorized && params.loading !== false
+                ? tr(
+                    'Reparto declarado. Confirma los requisitos de validación y la duración máxima.',
+                    'Repartiment declarat. Confirma els requisits de validació i la durada màxima.',
+                  )
+                : tr(
+                    'No has declarado una operación de reparto autorizada. No des por libre la zona DUM.',
+                    'No has declarat una operació de repartiment autoritzada. No donis per lliure la zona DUM.',
+                  );
         add(box, 'p', note);
       }
       if (d.review && !d.alerts.length)
@@ -1576,7 +2195,7 @@ function detail(s) {
         );
       drive(box, s, q);
       if (s.zone === 'AZL' || s.zone === 'VM') calculator(fold(box, t('manual')), params, euro);
-      const schedule = fold(box, t('source'), true);
+      const schedule = fold(box, t('source'));
       for (const entry of d.schedules) {
         const meta = d.sources[entry.source];
         const part = add(schedule, 'article');
@@ -1595,10 +2214,7 @@ function detail(s) {
       add(schedule, 'small', t('notValid'));
       if (d.issues.length) internalLink(schedule, t('compare'), '/discrepancias.html#' + s.id);
       facts(box, [
-        [
-          t('profile'),
-          t(profile.profile) + ' · ' + (profile.badge === 'none' ? t('none') : profile.badge),
-        ],
+        [t('profile'), vehicleText(profile)],
         [t('cost'), total(q)],
         [t('limit'), q.limit ? '≈ ' + q.limit + ' min' : t('unknownLimit')],
         [tr('Capacidad publicada', 'Capacitat publicada'), d.capacity || '—'],
@@ -1679,18 +2295,17 @@ function detail(s) {
       side.setAttribute('aria-label', t('side'));
       for (const key of ['unsure', 'even', 'odd'])
         side.add(new Option(t('side') + ' · ' + t(key), key));
-      btn(
-        control,
-        t('identify'),
-        () => park(s, side.value, { ...d, timing: q.timing }),
-        'primary wide',
-        'car',
-      );
+      parkControl(control, () => park(s, side.value, q));
     })
     .catch((e) => {
       if (seq === request) {
-        pending.textContent = t(e.message) === e.message ? t('error') : t(e.message);
-        btn(box, t('back'), back);
+        if (!pending.isConnected) box.append(pending);
+        pending.textContent = problem(e);
+        btn(
+          box,
+          t(e.message === 'stale' ? 'reload' : 'retry'),
+          e.message === 'stale' ? () => location.reload() : () => detail(s),
+        );
       }
     });
 }
@@ -1698,6 +2313,7 @@ el('sources').onclick = () => {
   if (!atlas) return;
   const box = view('sources', t('credits'));
   add(box, 'p', atlas.data.attribution);
+  if (atlas.data.lots?.length) add(box, 'p', atlas.data.lots.length + ' · ' + t('lotsNote'));
   add(
     box,
     'p',
@@ -1839,9 +2455,20 @@ function simulation() {
   } else picker.onchange();
 }
 if (!publicView) el('simulate').onclick = simulation;
+function parkControl(box, onSave) {
+  add(
+    box,
+    'small',
+    tr(
+      'Al guardar, la ubicación, las horas y el perfil quedan en este navegador hasta que termines la sesión.',
+      'En desar, la ubicació, les hores i el perfil queden en aquest navegador fins que acabis la sessió.',
+    ),
+  );
+  btn(box, t('identify'), onSave, 'primary wide', 'car');
+}
 function park(s, side, d) {
-  const end = Date.parse(d.end || d.intervals.at(-1).end);
-  if (end <= Date.now()) {
+  const end = Date.parse(d.end);
+  if (!Number.isFinite(end) || end <= Date.now()) {
     tell(t('ended'));
     return;
   }
@@ -1861,12 +2488,11 @@ function park(s, side, d) {
     coordinates: atlas.geographic(s.point),
     pedestrian: d.park?.pedestrian || null,
     entrance: entrance || null,
+    params: stay(),
     until: stay().end,
     margin: 10,
-    change:
-      d.timing?.first && Date.parse(d.timing.first.at) > Date.now()
-        ? { kind: d.timing.first.kind, at: Date.parse(d.timing.first.at) }
-        : null,
+    outdated: false,
+    change: nextAction(d, d.timing?.parts?.[0]?.start, Date.now()),
     changeNotified: false,
     notified: false,
   };
@@ -1877,6 +2503,54 @@ function park(s, side, d) {
   parked = rec;
   session();
 }
+function updateRecord(record, quote, params) {
+  const change = quote ? nextAction(quote, quote.timing?.parts?.[0]?.start, Date.now()) : null;
+  const end = quote ? Date.parse(quote.end) : record.end;
+  const next = {
+    ...record,
+    params,
+    change,
+    until: params.end,
+    end,
+    outdated: !quote,
+    changeNotified:
+      JSON.stringify(record.change) === JSON.stringify(change) && record.changeNotified,
+    notified: record.end === end && record.notified,
+  };
+  if (JSON.stringify(record) === JSON.stringify(next)) return true;
+  if (!save('parked', next)) return false;
+  parked = next;
+  return true;
+}
+
+let recheckId = 0;
+async function recheckSession() {
+  const record = parked;
+  if (!atlas || !record?.params || record.end <= Date.now()) return;
+  const seq = ++recheckId;
+  const place = atlas.byId.get(record.id);
+  let quote;
+  try {
+    if (
+      place &&
+      !atlas.paused.includes(place.area) &&
+      record.version === (place.zone === 'P' ? atlas.data.parking_version : atlas.data.version)
+    ) {
+      quote = (await api('option', batch(record.id, record.params)))[record.id];
+      if (quote?.version !== record.version) quote = null;
+    }
+  } catch {
+    quote = null;
+  }
+  if (seq !== recheckId || parked !== record) return;
+  if (!updateRecord(record, quote, record.params)) {
+    parked.change = null;
+    parked.outdated = true;
+    tell(t('storage'));
+  }
+  if (record !== parked && route === 'session') session();
+  tick();
+}
 function session() {
   const box = view('session', t('session'));
   if (!parked) {
@@ -1885,11 +2559,31 @@ function session() {
     return;
   }
   const place = atlas?.byId.get(parked.id);
+  const same =
+    place &&
+    parked.version === (place.zone === 'P' ? atlas.data.parking_version : atlas.data.version);
   add(box, 'h2', parked.name);
   facts(box, [
+    ...(parked.params
+      ? [
+          [t('profile'), vehicleText(parked.params)],
+          [t('arrival'), stamp(parked.params.start)],
+        ]
+      : []),
     ...(parked.side ? [[t('side'), t(parked.side)]] : []),
     [t('until'), stamp(parked.until)],
   ]);
+  if (parked.outdated || !same) add(box, 'p', t('noRefresh'), 'warning');
+  else if (parked.change) {
+    add(
+      box,
+      'p',
+      actionLabel(parked.change, ca) + ' · ' + stamp(wall(parked.change.at)),
+      'difference savedChange',
+    );
+  }
+  if (same && parked.params)
+    btn(box, t('reminderEdit'), () => editStay(parked), 'wide editSaved', 'clock');
   if (parked.destination) navigation(box, t('walk'), parked.destination, true);
   const car = parked.pedestrian || parked.coordinates || (place && atlas.geographic(place.point));
   if (car) {
@@ -1902,15 +2596,6 @@ function session() {
       parked.entrance?.coords || car,
       false,
       parked.entrance && !parked.entrance.coords ? parked.entrance.text : '',
-    );
-  }
-  if (parked.change) {
-    const stamp = wall(parked.change.at);
-    add(
-      box,
-      'p',
-      t(parked.change.kind + 'Change') + ' · ' + date(stamp) + ' · ' + stamp.slice(11),
-      'difference',
     );
   }
   add(box, 'p', t('remaining'));
@@ -1947,8 +2632,8 @@ function session() {
       box,
       'small',
       tr(
-        'Importa el archivo para recibir avisos con la web cerrada. Borra el evento si cambias de plan.',
-        'Importa el fitxer per rebre avisos amb el web tancat. Esborra l’esdeveniment si canvies de plans.',
+        'Importa el archivo para recibir avisos con la web cerrada. El calendario no se sincroniza. Si cambian las horas o los datos, borra los eventos antiguos y vuelve a importarlo.',
+        'Importa el fitxer per rebre avisos amb el web tancat. El calendari no se sincronitza. Si canvien les hores o les dades, esborra els esdeveniments antics i torna’l a importar.',
       ),
     );
     if (
@@ -1989,10 +2674,7 @@ function session() {
       update();
     }
   }
-  if (
-    place &&
-    parked.version === (place.zone === 'P' ? atlas.data.parking_version : atlas.data.version)
-  ) {
+  if (same) {
     if (atlas.paused.includes(place.area)) add(box, 'p', t('pause'), 'warning');
     atlas.focus(place.point);
     atlas.active = place;
@@ -2000,6 +2682,17 @@ function session() {
       box,
       t('view'),
       () => {
+        if (parked.params) {
+          const { start, end, ...savedProfile } = parked.params;
+          profile = savedProfile;
+          if (parked.destination)
+            go({
+              point: atlas.geo(...parked.destination),
+              name: coordinateText(parked.destination),
+              coords: parked.destination,
+            });
+          setDates(start, end);
+        }
         detail(place);
       },
       'wide',
@@ -2034,7 +2727,10 @@ function tick() {
       : t('ended');
   const alert = due(parked, Date.now());
   if (alert) {
-    const text = t(alert === 'change' ? 'changeAlert' : ms > 0 ? 'alert' : 'ended');
+    const text =
+      alert === 'change'
+        ? actionLabel(parked.change, ca) + ' · ' + stamp(wall(parked.change.at))
+        : t(ms > 0 ? 'alert' : 'ended');
     parked[alert === 'change' ? 'changeNotified' : 'notified'] = true;
     save('parked', parked);
     tell(text, 0);
@@ -2066,7 +2762,15 @@ window.addEventListener('storage', (e) => {
 el('session').onclick = session;
 el('toast').onclick = () => (el('toast').hidden = true);
 setInterval(tick, 15000);
+setInterval(() => {
+  if (navigator.onLine && !document.hidden && parked) recheckSession();
+}, 60000);
 if ('serviceWorker' in navigator && !document.body.hasAttribute('data-staging')) {
+  if (navigator.serviceWorker.controller)
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      tell(t('updated'), 0);
+      btn(el('toast'), t('reload'), () => location.reload());
+    });
   navigator.serviceWorker.register('/sw.js').catch(() => {});
   navigator.serviceWorker.addEventListener('message', (e) => {
     if (e.data === 'show-session') session();

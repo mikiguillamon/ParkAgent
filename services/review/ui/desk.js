@@ -25,7 +25,8 @@ async function load(id=current){
  const filter=el('filter'),known=new Set([...filter.options].map(o=>o.value));
  for(const r of rows)if(!known.has(r.category)){
    const signs=r.category.startsWith('sign:'),key=signs?'signs':r.category;
-   if(!known.has(key)){filter.add(new Option(signs?'Señales por acera':r.label,key));known.add(key)}
+   const label={signs:'Señales por acera',norm_conflict:'Conflictos normativos',norm_change:'Cambios documentales'}[key]||r.label;
+   if(!known.has(key)){filter.add(new Option(label,key));known.add(key)}
  }
  stats();draw(id);
 }
@@ -42,8 +43,9 @@ function draw(id=''){
    const b=add(list,'button','','place');b.dataset.key=r.id;
    const line=add(b,'div','','line');
    add(line,'small',r.label+' · '+r.segment);badge(line,r);
-   add(b,'strong',r.address||'Zona '+r.segment);
-   add(b,'small',signals[r.signal]||r.area||'Sin barrio asignado');
+   add(b,'strong',r.address||(r.segment.startsWith('NORM-')?'Barcelona · normativa':'Zona '+r.segment));
+   const mins=r.question?.minutes_per_week;
+   add(b,'small',signals[r.signal]||(mins?mins+' min distintos por semana':r.area||'Sin barrio asignado'));
    b.onclick=()=>{notice('');select(r.id,true).catch(error)};
  }
  const first=filtered.find(r=>r.id===id)||filtered[0];
@@ -69,10 +71,10 @@ async function select(id,scroll=false){
 }
 function evidence(box,h){
  const pair=add(box,'div','','pair');
- for(const side of [h.issue.left,h.issue.right].filter(Boolean)){
+ for(const side of [h.issue.left,h.issue.right,...(h.issue.context||[])].filter(Boolean)){
    const panel=add(pair,'article'),meta=h.sources[side.source];
    const title=side.source+' · '+meta.name;
-   if(/^https:\/\/(opendata-ajuntament\.barcelona\.cat|ajuntament\.barcelona\.cat|bop\.diba\.cat|areaverda\.cat|www\.saba\.es|aparcamentsbsm\.cat)\//.test(meta.url)){
+   if(/^https:\/\/(opendata-ajuntament\.barcelona\.cat|ajuntament\.barcelona\.cat|bcnroc\.ajuntament\.barcelona\.cat|w123\.bcn\.cat|www\.boe\.es|bop\.diba\.cat|areaverda\.cat|www\.saba\.es|aparcamentsbsm\.cat)\//.test(meta.url)){
      const a=link(panel,title,meta.url);a.target='_blank';a.rel='noopener noreferrer';
    }else add(panel,'strong',title);
    add(panel,'small',meta.publisher);
@@ -81,7 +83,20 @@ function evidence(box,h){
    if(meta.effective_at)add(panel,'small','Efecto publicado · '+date(meta.effective_at));
    if(meta.first_identical_period)add(panel,'small','CSV idéntico en '+meta.first_identical_period.replace('_',' '));
    if(side.record_id!=null)add(panel,'small','Registro '+side.record_id);
+   if(side.registered)add(panel,'small','Alta del registro · '+date(side.registered));
+   if(side.updated)add(panel,'small','Estado registrado · '+stamp(side.updated));
+   if(side.aligned)add(panel,'small','Alineación a '+side.distance_m+' m · Acera por verificar');
+   if(side.alignment){
+     const match={both:'Coinciden las horas',B02:'Mismas horas que B02',B08:'Mismas horas que B08',neither:'Horario distinto',unreadable:'Excepción o texto sin interpretar'};
+     add(panel,'small',match[side.alignment]+' · '+side.distance_m+' m · Acera por verificar');
+   }
+   if(side.document){
+     const details=add(panel,'details');
+     add(details,'summary','Fuente y afirmaciones');
+     add(details,'p',JSON.stringify(side.document,null,2));
+   }
  }
+ if(h.issue.context)add(box,'small','Los registros próximos no identifican el lado ni el alcance del panel.');
  const key=h.issue.newest_reference;
  add(box,'small',(key?'Referencia posterior en '+key:'Sin dos referencias comparables')+' · Vigencia sin confirmar');
  if(h.issue.note){
@@ -93,7 +108,7 @@ function render(r){
  const box=el('detail');box.replaceChildren();
  const line=add(box,'div','','line');
  add(line,'span',[r.area,'ID '+r.segment,r.label].filter(Boolean).join(' · '),'label');badge(line,r);
- add(box,'h2',r.address||'Zona '+r.segment);
+ add(box,'h2',r.address||(r.segment.startsWith('NORM-')?'Barcelona · normativa':'Zona '+r.segment));
  if(!r.present)add(box,'p','La discrepancia no aparece en el último corte. Comprueba el motivo.','note');
  const q=r.question,h=r.history[0];
  if(q)add(box,'p',kinds[q.kind]+(q.day?' · Revisar '+q.days.join(', '):''),'note');
@@ -105,7 +120,9 @@ function render(r){
      if(!['parking_access','parking_location'].includes(r.category))link(actions,'Consultar parking','/?tramo='+r.segment);
    }else if(r.category==='season_area'||r.category.startsWith('sign:')){
      link(actions,'Consultar tramo','/?tramo='+r.segment);
-   }else if(!r.segment.startsWith('AREA-')){
+   }else if(['blue_hours_only','dum_reservation','reservation_overlap'].includes(r.category)){
+     link(actions,'Consultar tramo','/?tramo='+r.segment);
+   }else if(!/^(AREA|NORM|L|EV)-/.test(r.segment)){
    link(actions,'Ver en el comparador','/discrepancias.html#'+r.segment);
    if(["la Dreta de l'Eixample","Sant Gervasi - Galvany"].includes(r.area))link(actions,'Ver en el mapa','/mapa.html#'+r.segment);
    }

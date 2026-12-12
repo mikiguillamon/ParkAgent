@@ -10,6 +10,7 @@ from threading import Thread
 from services.ingestion.fetch import ROOT, version
 from services.ingestion.parking import catalog
 
+from . import policy
 from .store import DEFAULT_DB, Ledger
 from .web import make_server
 
@@ -52,6 +53,8 @@ def main():
             ledger.sync(args.base or ROOT / "Data/derived/BCN" / version()[:12])
         if args.command in ("serve", "demo", "sync") and not ledger.latest(True):
             ledger.sync_parking(catalog()[1])
+        if not args.community_only:
+            policy.refresh(ledger)
         queue = ledger.queue()
         print(
             json.dumps(

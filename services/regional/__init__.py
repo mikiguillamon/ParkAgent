@@ -2,6 +2,7 @@
 
 from .availability import LiveBatch
 from .catalog import read_catalog
+from .girona import SOURCES, warnings
 from .interchange import interchange
 
 _batch = LiveBatch()
@@ -16,4 +17,15 @@ def snapshot(*, live=False):
             "url": vigo["url"],
             **_batch.request(vigo["places"]),
         }
-    return {"cities": [interchange(), girona, vigo]}
+    return {
+        "cities": [
+            interchange(),
+            girona
+            | {
+                "conditions_url": SOURCES["access"],
+                "traffic_url": SOURCES["traffic"],
+                "restricted": [p["id"] for p in warnings(girona["places"])],
+            },
+            vigo,
+        ]
+    }

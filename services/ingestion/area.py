@@ -76,11 +76,14 @@ def validate_tables(tables):
             raise ValueError(f"Cambio en {key}. Revisar tarifas, horarios y distintivos")
 
 
-def season_mismatch(p):
+def season_mismatch(p, day=None):
     """Street names only select candidates to withhold, never assign a new zone."""
     street = (p.get("ADREÇA") or "").split(",")[0]
     if street not in BEACH or p.get("TIPUS_TRAM") not in {"VM", "AZL"}:
         return None
+    # An autumn match cannot reconstruct the previous use, including beach season.
+    if day and day.isoformat() < SOURCES["BCN41187"]["effective_at"]:
+        return street
     _, zone, code, hours = BEACH[street]
     if (p["TIPUS_TRAM"], p["tarifa"], p["ID_HORARIO"]) == (zone, code, hours):
         return None
@@ -89,6 +92,22 @@ def season_mismatch(p):
 
 def season_question(p, registry):
     street = season_mismatch(p)
+    if not street and (previous := season_mismatch(p, date(2026, 9, 30))):
+        return record(
+            "season_area",
+            "Cambio de uso anterior a octubre · verificar acera y temporada",
+            side(
+                "B01",
+                p["ID_TRAM"],
+                f"{p['ADREÇA']} · {p['TIPUS_TRAM']} · {p['tarifa']} · B02/{p['ID_HORARIO']} · {p['horario']}",
+            ),
+            side(
+                "BCN41187",
+                f"41187/{previous}",
+                f"{BEACH[previous][0]} · fin de regulación especial de playa el 30/09/2026. Falta delimitar el uso previo.",
+            ),
+            registry,
+        )
     if not street:
         return None
     stretch, zone, _, hours = BEACH[street]

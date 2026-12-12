@@ -1,6 +1,9 @@
 import { destinations, within } from './locations.js';
+import { freeStay, hasTotal, excluded } from './choices.js';
+import { tr } from './text.js';
 export const colors = {
   P: '#344986',
+  L: '#465d72',
   VM: '#06805f',
   AZL: '#1672cb',
   DUM: '#ca640c',
@@ -49,6 +52,7 @@ const title = (s) =>
     .replace(/(^|[\s'-])\p{L}/gu, (x) => x.toLocaleUpperCase('ca'))
     .replace(/ (De|Del|La|I|Dels|Les|El) /g, (x) => x.toLowerCase());
 export function address(raw) {
+  if (raw.startsWith('SIMULACIÓN · ')) return raw;
   const s = raw
     .replace(/^\d+\s*\.\s*-?\s*/, '')
     .replace(/,\s*(C|PL|AV|PG|GV|PTGE|RBLA|RDA|TRAV|PÇ|CTRA)\s*$/i, '')
@@ -114,7 +118,7 @@ export class Atlas {
       }))
       .sort((a, b) => b.major - a.major);
     this.blocks = data.blocks.map((rings) => ({ rings, box: box(rings[0]) }));
-    this.segments = data.segments.map((s) => ({
+    this.segments = [...data.segments, ...(data.lots || [])].map((s) => ({
       ...s,
       box: box(s.lines.flat()),
       name: address(s.address),
@@ -195,6 +199,7 @@ export class Atlas {
     }
     if (exact) hits.unshift({ ...exact, rank: 0 });
     for (const s of this.segments) {
+      if (s.zone === 'L' && this.filter !== 'L') continue;
       if (s !== exact && s.key.includes(q))
         hits.push({
           name: s.name,
@@ -246,6 +251,7 @@ export class Atlas {
     return this.results;
   }
   allowed(s) {
+    if (s.zone === 'L') return this.filter === 'L' && !this.paused.includes(s.area);
     return (
       !this.paused.includes(s.area) &&
       (this.filter === 'all' ||
@@ -465,15 +471,18 @@ export class Atlas {
     this.markers = [];
     const ordered = (this.visibleResults || this.results)
       .map((s, index) => ({ s, index }))
-      .filter(({ s }) => s.quote?.group !== 'excluded' || s.id === this.active?.id);
-    if (this.active && !ordered.some((o) => o.s.id === this.active.id))
-      ordered.push({ s: this.active, index: -1 });
+      .filter(({ s }) => !excluded(s.quote) || s.id === this.active?.id);
+    if (this.active) {
+      const current = ordered.find((o) => o.s.id === this.active.id);
+      if (current) current.s = this.active;
+      else ordered.push({ s: this.active, index: -1 });
+    }
     const highlight = new Set(this.highlights || []);
     if (this.active) highlight.add(this.active.id);
     function priority(s) {
       if (highlight.has(s.id)) return 0;
-      if (s.rotation && s.quote?.cents != null) return 1;
-      if (s.quote?.cents != null) return 2;
+      if (freeStay(s)) return 1;
+      if (hasTotal(s) || s.quote?.timing?.free_hint) return 2;
       if (s.rotation) return 3;
       return 4;
     }
@@ -485,9 +494,20 @@ export class Atlas {
     );
     for (const { index, s } of ordered) {
       let [x, y] = this.pixel(s.point);
-      const featured = s.quote?.cents != null;
-      const half = featured ? (s.zone === 'P' ? 45 : 36) : s.zone === 'P' ? 22 : 16;
-      const edge = w < 600 ? 55 : 80;
+      const active = s.id === this.active?.id;
+      const featured = active || hasTotal(s) || s.quote?.timing?.free_hint || excluded(s.quote);
+      const half = active
+        ? 45
+        : s.quote?.timing?.free_hint
+          ? 26
+          : featured
+            ? s.zone === 'P'
+              ? 45
+              : 36
+            : s.zone === 'P'
+              ? 22
+              : 16;
+      const edge = w < 600 ? 73 : 91;
       if (
         x < half + 2 ||
         x > w - half - 2 ||
@@ -556,7 +576,9 @@ export class Atlas {
       ctx.shadowColor = '#17363045';
       ctx.shadowBlur = 6;
       ctx.shadowOffsetY = 3;
-      ctx.fillStyle = s.id === this.active?.id ? '#112e2b' : colors[s.zone];
+      // Keep street colours intact. Darken orange just on text markers.
+      ctx.fillStyle =
+        s.id === this.active?.id ? '#112e2b' : s.zone === 'DUM' ? '#bc5800' : colors[s.zone];
       ctx.fill();
       ctx.shadowColor = 'transparent';
       ctx.strokeStyle = 'white';
@@ -564,13 +586,31 @@ export class Atlas {
       ctx.stroke();
       ctx.fillStyle = 'white';
       ctx.font = 'bold 13px system-ui';
-      const label = (s.zone === 'P' ? 'P ' : '') + (index < 0 ? '•' : String(index + 1));
-      const text = featured
-        ? (s.zone === 'P' ? 'P ' : '') +
+      const active = s.id === this.active?.id;
+      const label = (['P', 'L'].includes(s.zone) ? s.zone + ' ' : '') + String(index + 1);
+      let text = label;
+      if (excluded(s.quote)) text = tr('Descartado', 'Descartat');
+      else if (freeStay(s)) text = '✓ Gratis';
+      else if (hasTotal(s) && s.quote.cents === 0)
+        text =
+          s.quote.first_action?.kind === 'ticket' ? tr('Tique', 'Tiquet') : tr('Revisar', 'Revisa');
+      else if (hasTotal(s))
+        text =
+          (s.zone === 'P' ? 'P ' : '') +
           (s.quote.reason === 'publishedHour' ? '' : '≈ ') +
           (s.quote.cents / 100).toFixed(2).replace('.', ',') +
-          ' €'
-        : label;
+          ' €';
+      else if (s.quote?.timing?.free_hint) text = '☾ ' + (active ? tr('Indicio', 'Indici') : label);
+      else if (active)
+        text = !s.quote
+          ? '…'
+          : s.zone === 'L'
+            ? 'B07'
+            : s.quote.first_action?.kind === 'ticket'
+              ? tr('¿Tique?', 'Tiquet?')
+              : s.quote.use === 'conditional'
+                ? tr('Condición', 'Condició')
+                : tr('Sin total', 'Sense total');
       ctx.fillText(text, x, y + 0.5, half * 2 - 9);
       ctx.restore();
     }

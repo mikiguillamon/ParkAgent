@@ -95,7 +95,7 @@ async (page) => {
   await widths();
   await page.screenshot({ path: 'night.png' });
   await click('[data-mode=outside]');
-  await has('#count', '196');
+  await has('#count', '201');
   await click('#language');
   await ready();
   await has('#scope', 'permís');
@@ -112,5 +112,5 @@ async (page) => {
   await has('#cities', 'Vigo');
   await widths();
   if (errors.length) throw Error(errors.join(', '));
-  return 'OK · Alternativas · 89 totales, límite, horario mixto, 108 indicios y 196 fuera de horario, VH, municipios';
+  return 'OK · Alternativas · 89 totales, límite, horario mixto, 108 indicios y 201 fuera de horario, VH, municipios';
 }

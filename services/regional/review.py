@@ -9,6 +9,7 @@ from services.ingestion.fetch import ROOT, digest
 from services.review.store import Ledger, encode
 
 from .catalog import GIRONA, VIGO, extract, fetch, read_catalog
+from .girona import warnings
 
 REVIEW = ROOT / "Data/review"
 
@@ -74,6 +75,25 @@ def quarantine(ledger, base, candidate):
                 digest(encode(place["coords"]).encode()),
             )
             ledger._observe(case, segment, issue, loc, trace)
+        if code == "GIR":
+            for place in warnings(candidate["places"]):
+                key = place["id"]
+                case = f"GIR:{key}:lot_scope"
+                seen.add(case)
+                issue = {
+                    "field": "Uso general frente a cesión de aparcamiento",
+                    "issue": "lot_scope",
+                    "left": {
+                        "source": "candidate",
+                        "record_id": key,
+                        "value": "prioritat=General · cost=Gratuït · regulat=no",
+                    },
+                    "right": {"source": "candidate", "record_id": key, "value": place["address"]},
+                    "newest_reference": None,
+                    "newest_effective": None,
+                }
+                loc = (place["address"], base["name"], digest(encode(place["coords"]).encode()))
+                ledger._observe(case, f"GIR-{key}", issue, loc, trace)
         for row in ledger.db.execute("SELECT id FROM cases WHERE present=1").fetchall():
             if row["id"] not in seen:
                 ledger.db.execute("UPDATE cases SET present=0 WHERE id=?", (row["id"],))

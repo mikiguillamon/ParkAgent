@@ -2,6 +2,12 @@
 
 Asistente de aparcamiento para visitantes y profesionales de reparto. Compara calle y parkings de acceso público en Barcelona. Funciona en castellano y catalán, sin cuenta.
 
+## Entregas 13 a 20 · Decidir para toda la estancia
+
+[Guía local y cobertura](docs/entrega-web-13-20.md) · [Normativa](docs/normativa.md) · [Inventario y reservas](docs/inventario-15.md) · [Mapa, comparación y avisos](docs/experiencia-17.md) · [Girona](docs/regional.md#girona-en-las-entregas-13-a-20)
+
+Ejecuta `.venv/bin/python -m tests.simulation --open-data` y abre [Ali Bei a las 22 h](http://127.0.0.1:8773/?vista=publica&tramo=19#llegada=2026-12-14T22:00&salida=2026-12-15T08:00). Con Visitante C, pulsa **+1 min**. Al permanecer después de las 08:00 desaparece el indicio nocturno y aparece la comprobación de tique. La ficha separa el horario publicado, el permiso, la tasa condicionada, el importe calculado y la primera acción. La gratuidad acreditada y las retiradas confirmadas se demuestran en simulación.
+
 ## Entregas 06 a 12 · Elegir, aparcar y volver
 
 En [ParkAgent](https://park.mikiguillamon.com/) elige destino, llegada y salida. Compara el coste orientativo con el tiempo aproximado a pie, prueba media hora más o busca otras opciones sin cambiar de destino. La ficha muestra los cambios de horario y el límite del cálculo. Al guardar el aparcamiento puedes descargar los avisos para el calendario.

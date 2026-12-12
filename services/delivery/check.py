@@ -9,6 +9,7 @@ from collections import Counter
 from functools import partial
 from pathlib import Path
 
+from services.app.evidence import current
 from services.delivery.coverage import scopes
 from services.ingestion.area import SOURCES
 from services.ingestion.fetch import version
@@ -72,6 +73,14 @@ def check(host, port, origin, password=None, *, public_preview=False):
             request(path, 404)
         request("/api/decision", 404, body={})
         request("/api/sign-ocr", 404, body={})
+        for internal_path in (
+            "/api/simulate",
+            "/api/report",
+            "/api/sign",
+            "/api/area",
+            "/api/answer",
+        ):
+            request(internal_path, 404, body={})
         for path in ("/", "/?vista=publica"):
             page = request(path)
             if b"data-public" not in page or (b"data-staging" in page) != public_preview:
@@ -86,6 +95,10 @@ def check(host, port, origin, password=None, *, public_preview=False):
             "/municipios",
             "/municipios.js",
             "/municipios.css",
+            "/sw.js",
+            "/manifest.webmanifest",
+            "/icon-192.png",
+            "/icon-512.png",
         ):
             request(path)
         if [c["code"] for c in json.loads(request("/api/municipios"))["cities"]] != [
@@ -120,7 +133,12 @@ def check(host, port, origin, password=None, *, public_preview=False):
     city = json.loads(planner("/api/city"))
     if city["parking_counts"]["prices"] or city["parking_counts"]["entries"]:
         raise RuntimeError("Observaciones locales inesperadas")
+    edition = current()
+    if not edition:
+        raise RuntimeError("Revisar la vigencia e integridad documental antes de publicar")
     local, all_ids, segments = scopes(city)
+    if {"99999001", "99999002"} & segments.keys():
+        raise RuntimeError("Aparecen los identificadores del simulador")
     pinned = city["version"] == version()
     expected = {11: {"AZL": (300, 325), "VM": (350, 375)}, 12: {"AZL": (600,), "VM": (700, 750)}}
     ids = [
@@ -180,11 +198,21 @@ def check(host, port, origin, password=None, *, public_preview=False):
                 ):
                     raise RuntimeError("Referencia de parking inesperada")
                 budgets[kind] += 1
+            if (
+                q.get("synthetic")
+                or q.get("free_verified") is not False
+                or q["use"] == "compatible_known_rules"
+                or q.get("alerts")
+                or q.get("occupancy") != "unknown"
+                or q.get("access") != "unknown"
+            ):
+                raise RuntimeError("Permiso, ocupación o datos internos inesperados")
             if q["cents"] is None:
                 continue
             if (
                 zone not in ("AZL", "VM")
                 or q.get("source") != "OF312"
+                or q.get("cost_state") != "ordinary"
                 or q.get("url") != SOURCES["OF312"]["url"]
                 or q["cents"] not in expected[hour][zone]
                 or (profile == "delivery" and car == "no")
@@ -206,6 +234,79 @@ def check(host, port, origin, password=None, *, public_preview=False):
         ):
             raise RuntimeError("Revisar las referencias de Ali Bei")
         print(scope, profile, car, hour, counts, "referencias", dict(budgets))
+    if pinned:
+
+        def option(uid, a, b, **overrides):
+            body = params | {"ids": uid, "start": "2026-12-" + a, "end": "2026-12-" + b} | overrides
+            q = json.loads(planner("/api/option", body=body))[uid]
+            if (
+                q["free_verified"]
+                or q.get("synthetic")
+                or q.get("alerts")
+                or q["use"] == "compatible_known_rules"
+            ):
+                raise RuntimeError("Falso permiso o datos internos")
+            if uid in segments and q.get("edition") != edition["version"]:
+                raise RuntimeError("Revisar edición documental")
+            return q
+
+        for uid, expected_price in (("19", 375), ("7", 325)):
+            q = option(uid, "14T10:00", "14T11:00")
+            if (
+                q["cents"] != expected_price
+                or q["source"] != "OF312"
+                or not q["first_action"]["conditional"]
+            ):
+                raise RuntimeError("Tarifa de control sin procedencia")
+        night = option("19", "14T22:00", "15T08:00")
+        after = option("19", "14T22:00", "15T08:01")
+        if (
+            night["cents"] is not None
+            or not night["timing"]["free_hint"]
+            or night["fee_kind"] != "outside"
+            or night["fee_cents"] != 0
+            or after["cents"] is not None
+            or after["fee_cents"] is not None
+            or after["timing"]["free_hint"]
+            or after["first_action"]["kind"] != "ticket"
+            or after["first_action"]["at"] != "2026-12-15T08:00:00+01:00"
+        ):
+            raise RuntimeError("Transición nocturna de Ali Bei incorrecta")
+        dum = option(
+            "8707", "14T10:00", "14T10:30", profile="delivery", authorized=True, loading=True
+        )
+        if (
+            dum["fee_cents"] != 0
+            or dum["fee_kind"] != "dum"
+            or dum["cents"] is not None
+            or dum["first_action"]["kind"] != "validate"
+            or not any(e["id"] == "dum_fee" and e["source"] == "OF312" for e in dum["evidence"])
+        ):
+            raise RuntimeError("Revisar el supuesto de validación DUM")
+        if (
+            len(city["lots"]) != 843
+            or option("L-111323", "14T22:00", "15T08:00")["cents"] is not None
+        ):
+            raise RuntimeError("Inventario B07 incompleto o interpretado como precio")
+        overlap = option("967", "14T22:00", "15T08:00")
+        if (
+            overlap["fee_cents"] is not None
+            or overlap["timing"]["free_hint"]
+            or overlap["horizon"]
+            or not any(e["id"] == "taxi" for e in overlap["evidence"])
+        ):
+            raise RuntimeError("Reserva de taxi interpretada como estacionamiento ordinario")
+        girona = json.loads(
+            planner("/api/municipios?city=GIR&start=2026-12-12T16:00&end=2026-12-12T17:00")
+        )
+        if (
+            girona["regimes"]["blue"]["fee_cents"] != 120
+            or girona["regimes"]["blue_narcis"]["fee_cents"] != 0
+            or girona["use"] != "unknown"
+            or girona["cents"] is not None
+        ):
+            raise RuntimeError("Revisar el sábado de Girona y el ámbito de sus horarios")
+        print("OK · fuentes, tique, tasa DUM y B07", edition["version"])
     saturday = params | {"ids": "8999", "start": "2026-12-12T10:00", "end": "2026-12-12T11:00"}
     dum = json.loads(planner("/api/compare", body=saturday)).get("8999")
     if pinned and (not dum or dum["cents"] is not None or dum["state"] != "conflict"):

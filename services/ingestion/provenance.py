@@ -1,5 +1,6 @@
 """Trace comparisons without treating a publication date as a regulation's validity."""
 
+import json
 import re
 from datetime import date
 
@@ -128,7 +129,20 @@ def discrepancies(features, comparison, colors, registry):
         cases = []
         for flag in filter(None, p["incidencias"].split(", ")):
             right = None
-            if flag in FIELDS:
+            if flag == "dum_tariff":
+                label = "Importe, fracción o máximo DUM"
+                rates = comparison["b08_differences"][uid]["rates"]
+                left, right = [
+                    side(
+                        k,
+                        ids[k],
+                        json.dumps(rates[k], ensure_ascii=False, sort_keys=True)
+                        if rates[k]
+                        else None,
+                    )
+                    for k in ("B03", "B08")
+                ]
+            elif flag in FIELDS:
                 label, key, attr, delta = FIELDS[flag]
                 left = side(key, ids[key], p[attr])
                 right = side("B08", ids["B08"], comparison["b08_differences"][uid][delta])

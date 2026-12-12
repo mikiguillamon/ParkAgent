@@ -381,3 +381,51 @@ details[open] summary {
     font-size: 14px;
   }
 }
+#girona {
+  margin-top: 12px;
+}
+#gironaToggle {
+  width: 100%;
+}
+#gironaToggle[aria-expanded='true'],
+#gironaCalc {
+  background: var(--forest);
+  color: white;
+}
+#gironaForm {
+  padding: 12px 0;
+}
+#gironaForm > div:first-of-type {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 12px 0;
+}
+#gironaForm label {
+  flex: 1;
+  align-items: stretch;
+  flex-direction: column;
+  min-width: min(210px, 100%);
+  font-weight: 600;
+}
+#gironaForm input {
+  min-width: 0;
+  width: 100%;
+  padding: 6px;
+  min-height: 44px;
+  border: 1px solid #819c92;
+  border-radius: 8px;
+  background: white;
+}
+#gironaResult article {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+#gironaResult article small {
+  width: 100%;
+}

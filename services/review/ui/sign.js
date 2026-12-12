@@ -114,9 +114,19 @@ el('photo').onchange = async () => {
     el('draft').hidden = false;
     suggestions = data.hours;
     el('use').hidden = !suggestions.length;
-    el('status').textContent = suggestions.length
+    const warning = {
+      exception:tr('Hay una posible excepción. Revisa todo el texto.', 'Hi ha una possible excepció. Revisa tot el text.'),
+      arrows:tr('Aparecen varias flechas. Revisa cada panel por separado.', 'Hi ha diverses fletxes. Revisa cada panell per separat.'),
+      days:tr('Podrían ser días diferentes. Separa los horarios.', 'Podrien ser dies diferents. Separa els horaris.'),
+      overlap:tr('Las franjas se solapan. Revisa los días y las horas.', 'Les franges se superposen. Revisa els dies i les hores.')
+    }[data.warning];
+    const arrow = {left:'←', right:'→', both:'↔'}[data.arrow_hint];
+    const message = suggestions.length
       ? tr('Borrador. Comprueba las horas y el día.', 'Esborrany. Comprova les hores i el dia.')
-      : tr('Revisa el texto y escribe las horas a mano.', 'Revisa el text i escriu les hores a mà.');
+      : warning || tr('Revisa el texto y escribe las horas a mano.', 'Revisa el text i escriu les hores a mà.');
+    el('status').textContent = message + (arrow
+      ? tr(' Posible flecha ', ' Possible fletxa ') + arrow + tr('. Confirma su sentido.', '. Confirma’n el sentit.')
+      : '');
   } catch (e) {
     if (seq !== revision) return;
     el('status').textContent = ({

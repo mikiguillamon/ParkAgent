@@ -30,6 +30,15 @@ def parse(text):
     return week
 
 
+def minutes(spans):
+    """Weekly exposure for triage only. No holiday or pricing assumptions."""
+    result = set()
+    for span in spans:
+        start, end = (int(t[:2]) * 60 + int(t[3:]) for t in span.split("–"))
+        result.update(range(start, end))
+    return result
+
+
 def compare(left, right):
     # Test the extra-zero hypothesis separately. Preserve the supplied records verbatim.
     texts = [re.sub(r":000\b", ":00", text) for text in (left, right)]
@@ -47,4 +56,5 @@ def compare(left, right):
         "left": a[index],
         "right": b[index],
         "days": [DAYS[i] for i in changed],
+        "minutes_per_week": sum(len(minutes(a[i]) ^ minutes(b[i])) for i in changed),
     }

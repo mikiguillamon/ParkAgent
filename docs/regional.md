@@ -56,3 +56,32 @@ Las pruebas portátiles funcionan sin consultar las fuentes. El [recorrido de na
 ## Qué queda por contrastar
 
 La [descarga de Terrassa](https://opendata.terrassa.cat/es/dataset/mapa-aparcaments-de-terrassa) devolvió una comprobación interactiva. La [capa de Sant Boi](https://cartoweb.santboi.cat/server/rest/services/OD/Mobilitat_aparcaments/FeatureServer/1) presenta datos de aparcamientos, pero no se confirmó la licencia del recurso. En [València](https://opendata.vlci.valencia.es/es/dataset/parkings), las horas de los últimos datos de ocupación inspeccionados quedaban fuera del margen de frescura. No se incorporaron estas tres fuentes. Conviene retomarlas cuando exista una descarga automática reutilizable con alcance documentado y, para ocupación, marcas temporales recientes. Incorporarían destinos y permitirían distinguir plazas observadas de la capacidad publicada. En Barcelona y Girona siguen pendientes lecturas equivalentes por instalación. No se han enviado solicitudes.
+
+## Girona en las entregas 13 a 20
+
+Revisión de escritorio del 12/12/2026. Abre [Girona en el simulador de datos abiertos](http://127.0.0.1:8773/municipios?city=GIR) y pulsa **Consultar horarios y tasas de Girona**. Prueba el sábado 12 de diciembre de 16 a 17 h. El filtro **Gratis según ficha** sigue refiriéndose a la etiqueta cartográfica. El cálculo independiente contrasta cuatro regímenes de calle, sin asignarlos a una plaza por proximidad.
+
+### Aparcamientos de superficie
+
+Las 30 fichas públicas de uso general clasificadas como gratuitas carecen de horario en el [WFS de UMAT](https://umat.girona.cat/apps/api/descarrega/items/184/). Se mantuvo la atribución y se comprobaron las [condiciones de reproducción](https://umat.girona.cat/legal.html). Dos áreas llamadas Ribes del Ter, 43903 y 44148, tienen geometrías distintas, sin solape y separadas al menos 114,68 m según las coordenadas proyectadas. Se conservan por ID sin sumar capacidades por nombre.
+
+El ID 43975 indica a la vez uso general y cesión al Girona FC en su dirección. Queda en **Todas**, sin navegación directa y fuera del filtro, que conserva 29 de los 30 registros. Las dos indicaciones proceden del mismo registro sin fechas de vigencia comparables. El [detector regional](../services/regional/review.py) conserva el expediente `GIR:43975:lot_scope` entre importaciones. Falta un documento municipal de condiciones de la cesión, acceso general y vigencia. Reconsiderar el filtro si se actualiza la ficha o se publica ese documento.
+
+### Zona azul y verde
+
+[Horarios municipales](https://web.girona.cat/mobilitat/aparcaments/zones/tarifes) · [Preguntas frecuentes](https://web.girona.cat/mobilitat/aparcaments/zones/faqs) · [Ordenanzas fiscales 2026, arts. 4–9, pp. 96–98](https://seu.girona.cat/cdn/dades/ordenances/ordfiscals2026.pdf#page=98) · [Circulación, arts. 15 y 18](https://seu.girona.cat/cdn/dades/ordenances/_descarrega/Ordenanca-Circulacio.pdf#page=14)
+
+| Régimen para turismo no residente | Lunes a viernes | Sábado | 12/12 de 16 a 17 h |
+|---|---|---|---|
+| Azul general | 09:30–13 y 16–20 | 09:30–13 y 16–20 | 1,20 € y tique |
+| Azul Sant Narcís | 09:30–13 y 17–20 | 09:30–13 | Fuera, sin tique |
+| Verde Pedreres-Vista Alegre | 09:30–13 y 17–20 | 09:30–13 | Fuera, sin tique |
+| Verde Güell-Devesa | 08–20 | 08–20 | 1,20 € y tique |
+
+En este supuesto, el [calculador](../services/regional/girona.py) cobra a efectos orientativos 2 céntimos por minuto por móvil, con mínimo de 35 céntimos en azul y 40 en verde. Para el parquímetro hay que comprobar las fracciones. La FAQ municipal contempla cuota cero sin tique fuera del horario. El resultado depende del régimen concreto. Se corta el cálculo al superar dos horas reguladas o atravesar varias ventanas, sin suponer renovación. Se omiten escenarios que superen 72 h. La autoridad de circulación y la señal específica pueden imponer condiciones más restrictivas.
+
+El [calendario propio](https://seu.girona.cat/portal/girona_ca/ajuntament/calendari/index.html?__locale=ca) excluye domingos y festivos, incluidos 25/07 y 29/10 locales en 2026. La Mercè de Barcelona no se traslada a Girona. Está incorporado el calendario de 2027, pero se suspende la estimación fiscal desde el 01/01/2027 hasta revisar el nuevo ejercicio. Se enlaza aparte la [zona de bajas emisiones](https://web.girona.cat/zbe/caracteristiques). Ninguna consulta acredita el acceso por una ruta ni la ocupación.
+
+**Excepciones sin asignar.** La ordenanza fiscal contempla dos horas iniciales en PA11 en días efectivos de mercado de martes y sábado de 08 a 14 h. No se aplica por nombre de calle. Falta acreditar plaza y celebración. Los importes de residente en su zona de 0,35 €/día, 1,70 €/semana o 22,10 €/trimestre y los de otra zona de 0,65 €/h, mínimo de 0,30 € y máximo de seis horas, exigen distinguir matrícula, zona, periodo y acreditación. Se mantienen fuera de la simulación para visitantes. Revisar al publicar el municipio la zonificación por tramo, su calendario de excepciones o una modificación fiscal.
+
+Las [pruebas locales](../tests/test_girona.py) cubren mínimos, sesión partida, sábado, calendario propio, horizonte de revisión y desaparición y reaparición de la cesión. El [recorrido de navegador](../tests/regional.playwright.js) comprueba las dos lenguas y que la ficha dudosa queda sin enlace de navegación.

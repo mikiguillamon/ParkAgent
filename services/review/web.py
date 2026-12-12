@@ -19,7 +19,7 @@ from services.delivery.update import status
 from services.ingestion.fetch import ROOT
 from services.ingestion.parking import active_directory
 
-from . import signs
+from . import policy, signs
 from .community import Community
 from .store import Ledger
 
@@ -181,6 +181,14 @@ class Routes:
             from services.regional import snapshot
 
             params = parse_qs(url.query, max_num_fields=40)
+            if params.get("city") == ["GIR"]:
+                from services.regional.girona import scenarios
+
+                if set(params) != {"city", "start", "end"} or any(
+                    len(v) != 1 for v in params.values()
+                ):
+                    raise ValueError("date")
+                return self.reply(200, scenarios(*period({k: v[0] for k, v in params.items()})))
             return self.reply(200, snapshot(live=params.get("live") == ["vigo"]))
         local = not self.read_only and not getattr(self.server, "distributed", False)
         if not local and (path in SIGN_ASSETS or path in ("/api/sign", "/api/sign-ocr")):
@@ -246,6 +254,7 @@ class Routes:
                     "revision": int,
                     "enabled": bool,
                     "authorized": bool,
+                    "loading": bool,
                 }.get(k, str)
                 for k, v in body.items()
             ):
@@ -256,6 +265,8 @@ class Routes:
         if posting and path == "/api/calculator":
             return self.reply(200, manual_price(body, *period(body)))
         with closing(Ledger(self.server.database, read_only=self.read_only)) as ledger:
+            if local and path in ("/api/queue", "/api/detail", "/api/decision"):
+                policy.refresh(ledger)
             if path == "/api/sign":
                 if posting:
                     return self.reply(

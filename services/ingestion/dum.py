@@ -7,6 +7,7 @@ import json
 import re
 from collections import defaultdict
 from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from uuid import UUID
 
@@ -23,7 +24,7 @@ from .fetch import (
     download,
     read_checked,
 )
-from .tables import group_by_id, index_unique, load_series
+from .tables import ATTRS, group_by_id, index_unique, load_series
 
 FEEDS = {
     "B08": ("estacionaments-dum", "Estacionaments_Area_DUM.json"),
@@ -64,18 +65,49 @@ def collect(key: str) -> dict:
     }
 
 
+def same_dum_rate(area, daily):
+    """Only compare the known B03 CYD units. This is not a permission rule."""
+    try:
+        return (
+            all(
+                isinstance(daily[k], str)
+                for k in ("tiempoMaximo", "importeFraccion", "importeMaximo")
+            )
+            and area["CODI_TARIFA"] == "CYD"
+            and area["TIPUS_FRACCIO"] == "0"
+            and area["DESCRIPCIO"] == daily["descripcion"] == "AREADUM temps.max.Est.30min"
+            and daily["tipoFraccion"] == "per minuts"
+            and Decimal(area["TEMPS_MAXIM"]) == Decimal(daily["tiempoMaximo"]) == 30
+            and Decimal(area["IMPORT_FRACCIO"]) == Decimal(daily["importeFraccion"]) == 0
+            and Decimal(area["IMPORT_MAXIM"]) == Decimal(daily["importeMaximo"]) == 0
+        )
+    except (InvalidOperation, TypeError, KeyError):
+        return False
+
+
 def compare(tables: dict, feeds: dict) -> dict:
     result = json.loads(read_checked(feeds["B08"]))["result"]
     zones = index_unique(result["ListaDUMS"]["ZonaDUM"], "idZonaDUM")
-    if not zones or not all(type(k) is int for k in zones):
+    if not zones or not all(type(k) is int and k > 0 for k in zones):
         raise ValueError("Identificadores DUM ausentes o inválidos")
+    for zone in zones.values():
+        value = zone["horario"]["soloEnHorario"]
+        if type(value) is not int or value not in (0, 1):
+            raise ValueError("Indicador DUM de B08 sin definición")
     # CKAN B08 defines the join via the numeric prefix of ADREÇA, not ID_TRAM.
     prefixes = {}
     schedules = index_unique(tables["B02"], "ID_HORARI")
+    tariffs = index_unique(tables.get("B03", []), "ID_TARIFA")
+    if any(s["PARQUING_SOLS_DINS_HORARI"] not in ("0", "1") for s in schedules.values()):
+        raise ValueError("Indicador de horario de B02 sin definición")
     flags = defaultdict(list)
     differences = {}
     for key, rows in group_by_id(tables["B01"]).items():
         row = rows[0]
+        if any(r["TIPUS_TRAM"] == "DUM" for r in rows) and any(
+            r.get(field) != row.get(field) for field in ATTRS for r in rows[1:]
+        ):
+            raise ValueError(f"Atributos DUM ambiguos en el tramo {key}")
         if row["TIPUS_TRAM"] != "DUM":
             continue
         match = re.match(r"^(\d+)\b", row["ADREÇA"])
@@ -91,6 +123,10 @@ def compare(tables: dict, feeds: dict) -> dict:
         if str(zone["plazas"]) != row["PLACES"]:
             flags["dum_capacity"].append(key)
             change["plazas"] = zone["plazas"]
+        tariff = tariffs.get(row.get("ID_TARIFA"))
+        if tariff is not None and not same_dum_rate(tariff, zone.get("tarifa") or {}):
+            flags["dum_tariff"].append(key)
+            change["rates"] = {"B03": tariff, "B08": zone.get("tarifa")}
         if rule is not None:
             if zone["horario"]["descripcion"].split() != rule["DESCRIPCIO"].split():
                 flags["dum_text"].append(key)

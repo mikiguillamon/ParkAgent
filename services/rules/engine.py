@@ -38,6 +38,8 @@ def assess(rule: Rule, profile: Profile, minutes: int) -> Finding:
     ref = (rule.evidence,)
     if rule.use == Use.BAN:
         return Finding(Status.PROHIBITED, "BAN", ref)
+    if rule.use == Use.BUS:
+        return Finding(Status.PROHIBITED, "BUS_ONLY", ref)
     if rule.use == Use.LOADING:
         if profile.vehicle != "goods" or not profile.loading or profile.authorized is False:
             return Finding(Status.PROHIBITED, "LOADING_ONLY", ref)
@@ -75,7 +77,7 @@ def resolve(
         if not rule.valid_from.astimezone(UTC) <= now < rule.valid_until.astimezone(UTC):
             continue
         match = applies(rule, local, segment.calendar)
-        if match is None:
+        if match is None or (match and not rule.available):
             uncertain.append(rule.evidence)
         elif match:
             active.append(rule)
@@ -84,7 +86,8 @@ def resolve(
         return Finding(Status.PROHIBITED, "TEMPORARY_BAN", tuple(overrides))
     refs = tuple(sorted(uncertain + [r.evidence for r in active]))
     if uncertain:
-        return Finding(Status.UNKNOWN, "CALENDAR_INCOMPLETE", refs)
+        withdrawn = any(not r.available and r.evidence in uncertain for r in segment.rules)
+        return Finding(Status.UNKNOWN, "WITHDRAWN" if withdrawn else "CALENDAR_INCOMPLETE", refs)
     if not active:
         return Finding(Status.UNKNOWN, "NO_EFFECTIVE_RULE")
     if len(active) > 1:
@@ -119,17 +122,32 @@ def evaluate(
             charges[current.evidence] += current.hourly_cents
         now += MINUTE
 
-    intervals = tuple(
-        Interval(
-            start.astimezone(zone),
-            (runs[i + 1][0] if i + 1 < len(runs) else end).astimezone(zone),
-            f.status,
-            f.reason,
-            f.evidence,
-            f.action,
+    # Allocate the rounded charge incrementally per rule. Splitting one session
+    # across a pause cannot add a cent through a second round-up.
+    allocated = Counter()
+    parts = []
+    for i, (start, f) in enumerate(runs):
+        stop = runs[i + 1][0] if i + 1 < len(runs) else end
+        cents = None
+        if f.hourly_cents is not None:
+            previous = allocated[f.evidence]
+            allocated[f.evidence] += (stop - start) // MINUTE * f.hourly_cents
+            cents = (allocated[f.evidence] + 59) // 60 - (previous + 59) // 60
+        action = "move" if f.status == Status.PROHIBITED else f.action
+        if f.status in (Status.UNKNOWN, Status.OUTSIDE):
+            action = "check"
+        parts.append(
+            Interval(
+                start.astimezone(zone),
+                stop.astimezone(zone),
+                f.status,
+                f.reason,
+                f.evidence,
+                action,
+                cents,
+            )
         )
-        for i, (start, f) in enumerate(runs)
-    )
+    intervals = tuple(parts)
     states = {v.status for v in intervals}
     status = next(
         s
@@ -143,7 +161,9 @@ def evaluate(
         if s in states
     )
     # Demonstration convention: prorate minutes, round up once per rule to whole cents.
-    total = sum((amount + 59) // 60 for amount in charges.values()) if complete_price else None
+    known = sum((amount + 59) // 60 for amount in charges.values()) if charges else None
+    total = known if complete_price else None
+    action = next((v for v in intervals if v.action), None)
     warnings = ["CHECK_LOCAL_SIGNS", "TEMPORARY_COVERAGE_INCOMPLETE"]
     if segment.nearby_works:
         warnings.append("NEARBY_WORKS")
@@ -159,4 +179,48 @@ def evaluate(
         next((v.start for v in intervals if v.status == Status.PROHIBITED), None),
         intervals[1].start if len(intervals) > 1 else None,
         tuple(warnings),
+        first_action_at=action.start if action else None,
+        first_action=action.action if action else None,
+        known_cents=known,
+        free_verified=status == Status.COMPATIBLE and total == 0 and not action,
     )
+
+
+def first_window(segment, profile, arrival, duration_minutes, *, horizon_minutes=10080):
+    """First complete, actionable reviewed stay. A new search never assumes a return.
+
+    Scan the UTC horizon once, independently of any previous parking session.
+    The limit belongs to the rule across all of its windows, including split days.
+    """
+    if not (
+        type(duration_minutes) is int
+        and type(horizon_minutes) is int
+        and 1 <= duration_minutes <= horizon_minutes <= 10080
+    ):
+        raise ValueError("Ventana inválida")
+    start = instant(arrival)
+    zone = ZoneInfo(segment.timezone)
+    limits = {r.evidence: r.limit_minutes for r in segment.rules if r.limit_minutes}
+    history = []
+    counts = Counter()
+    invalid = 0
+    for i in range(horizon_minutes):
+        now = start + i * MINUTE
+        finding = resolve(segment, profile, now, now.astimezone(zone), Counter())
+        key = (
+            finding.evidence[0]
+            if finding.hourly_cents is not None
+            and finding.status in (Status.COMPATIBLE, Status.CONDITIONAL)
+            else None
+        )
+        history.append(key)
+        counts[key] += 1
+        invalid += int(key in limits and counts[key] == limits[key] + 1)
+        if i >= duration_minutes:
+            old = history[i - duration_minutes]
+            invalid -= int(old in limits and counts[old] == limits[old] + 1)
+            counts[old] -= 1
+        if i + 1 >= duration_minutes and not counts[None] and not invalid:
+            stop = now + MINUTE
+            return evaluate(segment, profile, stop - duration_minutes * MINUTE, stop)
+    return None

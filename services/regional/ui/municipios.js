@@ -89,6 +89,8 @@ function setCity() {
   const vigo = city.code === 'VGO',
     girona = city.code === 'GIR';
   el('availability').hidden = !vigo;
+  el('girona').hidden = !girona;
+  gironaLocale();
   el('query').placeholder = girona
     ? t('Calle o parking', 'Carrer o pàrquing')
     : vigo
@@ -99,7 +101,7 @@ function setCity() {
   if (girona) {
     for (const [k, label] of Object.entries({
       '': t('Todas', 'Totes'),
-      lot: t('Gratuitas', 'Gratuïtes'),
+      lot: t('Gratis según ficha', 'Gratis segons fitxa'),
       blue: t('Azul', 'Blava'),
       green: t('Verde', 'Verda'),
       garage: t('Parkings', 'Pàrquings'),
@@ -123,8 +125,14 @@ function setCity() {
           'Aparca y sigue en transporte público. Comprueba los requisitos de validación y la tarifa de cada estación. ',
           'Aparca i continua en transport públic. Comprova els requisits de validació i la tarifa de cada estació. ',
         );
-  if (city.conditions_url)
-    link(el('description'), t('Condiciones de uso', 'Condicions d’ús'), city.conditions_url);
+  if (city.conditions_url) {
+    el('description').append(' ');
+    link(
+      el('description'),
+      girona ? t('Acceso ZBE', 'Accés ZBE') : t('Condiciones de uso', 'Condicions d’ús'),
+      city.conditions_url,
+    );
+  }
   const source = el('source');
   source.replaceChildren();
   link(source, city.source, city.url);
@@ -167,6 +175,32 @@ function directions(body, p) {
       'Punt aproximat. Comprova l’accés i el senyal abans d’aparcar.',
     ),
   );
+  if (city.code === 'GIR' && p.kind === 'lot') {
+    add(
+      body,
+      'p',
+      t(
+        'El inventario no publica un horario. Comprueba los usos temporales y el límite general de 72 h.',
+        'L’inventari no publica cap horari. Comprova els usos temporals i el límit general de 72 h.',
+      ),
+    );
+    link(
+      body,
+      t('Ordenanza de circulación · art. 15', 'Ordenança de circulació · art. 15'),
+      city.traffic_url,
+    );
+    if (city.restricted.includes(p.id)) {
+      add(
+        body,
+        'p',
+        t(
+          'La dirección indica una cesión. Falta confirmar el acceso público.',
+          'L’adreça indica una cessió. Falta confirmar l’accés públic.',
+        ),
+      );
+      return;
+    }
+  }
   const links = add(body, 'div', '', 'directions');
   const to = encodeURIComponent(y + ',' + x);
   link(links, 'Waze', 'https://waze.com/ul?ll=' + to + '&navigate=yes');
@@ -194,6 +228,8 @@ function card(p) {
   add(main, 'strong', title);
   if (!street && p.address && p.address !== title) add(main, 'small', p.address);
   let desc = labels()[p.kind];
+  if (city.restricted?.includes(p.id))
+    desc = t('Cesión indicada · acceso pendiente', 'Cessió indicada · accés pendent');
   if (p.kind === 'green') desc += t(' · Preferencia residentes', ' · Preferència residents');
   if (p.kind === 'garage' && city.code === 'GIR') desc += t(' · De pago', ' · De pagament');
   if (street) desc += ' · ID ' + p.id;
@@ -244,6 +280,7 @@ function render() {
   const places = city.places.filter(
     (p) =>
       (!kind || p.kind === kind) &&
+      !(kind === 'lot' && city.restricted?.includes(p.id)) &&
       (!filtering || live?.readings[p.id]?.free > 0) &&
       words.every((w) => clean([p.name, p.address, p.id].join(' ')).includes(w)),
   );
@@ -350,6 +387,140 @@ el('locate').onclick = () => {
     problem,
     { timeout: 10000, maximumAge: 0 },
   );
+};
+let generation = 0;
+const clock = (date) =>
+  new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Madrid',
+    dateStyle: 'short',
+    timeStyle: 'short',
+  })
+    .format(date)
+    .replace(' ', 'T');
+const form = el('gironaForm'),
+  summary = el('gironaResult');
+function gironaLocale() {
+  el('gironaToggle').textContent = t(
+    'Consultar horarios y tasas de Girona',
+    'Consulta horaris i taxes de Girona',
+  );
+  el('gironaScope').textContent = t(
+    'Turismo de fuera de Girona, pago móvil. La cartografía no asigna el horario a cada plaza. Comprueba qué zona indica la señal.',
+    'Turisme de fora de Girona, pagament mòbil. La cartografia no assigna l’horari a cada plaça. Comprova quina zona indica el senyal.',
+  );
+  el('gironaArrival').textContent = t('Llegada', 'Arribada');
+  el('gironaDeparture').textContent = t('Salida', 'Sortida');
+  el('gironaCalc').textContent = t('Calcular', 'Calcula');
+  if (!form.hidden && city.code === 'GIR') form.requestSubmit();
+}
+el('gironaToggle').onclick = () => {
+  form.hidden = !form.hidden;
+  el('gironaToggle').setAttribute('aria-expanded', String(!form.hidden));
+  if (!form.hidden && !el('gironaStart').value) {
+    el('gironaStart').value = clock(new Date());
+    el('gironaEnd').value = clock(new Date(Date.now() + 3600000));
+    form.requestSubmit();
+  }
+};
+form.oninput = () => {
+  generation++;
+  summary.replaceChildren();
+};
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  const id = ++generation;
+  summary.textContent = '…';
+  try {
+    const params = new URLSearchParams({
+      city: 'GIR',
+      start: el('gironaStart').value,
+      end: el('gironaEnd').value,
+    });
+    const result = await fetch('/api/municipios?' + params);
+    if (!result.ok) throw Error();
+    const q = await result.json();
+    if (generation !== id) return;
+    summary.replaceChildren();
+    if (q.reason !== 'scenario') {
+      add(
+        summary,
+        'p',
+        q.reason === 'duration'
+          ? t('Supera el límite general de 72 horas.', 'Supera el límit general de 72 hores.')
+          : t('Periodo sin revisión vigente.', 'Període sense revisió vigent.'),
+      );
+    }
+    const names = {
+      blue: t('Azul general', 'Blava general'),
+      blue_narcis: t('Azul · Sant Narcís', 'Blava · Sant Narcís'),
+      green_guell: t('Verde · Güell-Devesa', 'Verda · Güell-Devesa'),
+      green_pedreres: t('Verde · Pedreres-Vista Alegre', 'Verda · Pedreres-Vista Alegre'),
+    };
+    for (const [key, r] of Object.entries(q.regimes)) {
+      const row = add(summary, 'article');
+      add(row, 'strong', names[key]);
+      const amount =
+        r.fee_cents === null
+          ? ''
+          : new Intl.NumberFormat(ca ? 'ca-ES' : 'es-ES', {
+              style: 'currency',
+              currency: 'EUR',
+            }).format(r.fee_cents / 100);
+      add(
+        row,
+        'span',
+        {
+          outside: amount + t(' · sin tique', ' · sense tiquet'),
+          ticket: '≈ ' + amount + t(' · con tique', ' · amb tiquet'),
+          limit: t('Supera 2 h reguladas', 'Supera 2 h regulades'),
+          split: t('Varias franjas · total pendiente', 'Diverses franges · total pendent'),
+        }[r.reason],
+      );
+      if (r.periods.length)
+        add(
+          row,
+          'small',
+          t('Horario regulado en tu estancia · ', 'Horari regulat en la teva estada · ') +
+            r.periods
+              .map(
+                (p) =>
+                  p.start.slice(8, 10) +
+                  '/' +
+                  p.start.slice(5, 7) +
+                  ' ' +
+                  p.start.slice(11, 16) +
+                  '–' +
+                  p.end.slice(11, 16),
+              )
+              .join(' · '),
+        );
+    }
+    add(
+      summary,
+      'small',
+      t(
+        'Solo tasa orientativa. Permiso, acceso y disponibilidad pendientes.',
+        'Només taxa orientativa. Permís, accés i disponibilitat pendents.',
+      ),
+    );
+    const links = add(summary, 'small', q.reviewed);
+    for (const [key, title] of Object.entries({
+      hours: t('Horarios', 'Horaris'),
+      rates: t('Tasas', 'Taxes'),
+      access: t('Acceso ZBE', 'Accés ZBE'),
+      dates: t('Festivos', 'Festius'),
+      faq: 'FAQ',
+    })) {
+      links.append(' · ');
+      link(links, title, q.sources[key]);
+    }
+  } catch {
+    if (generation === id)
+      summary.textContent = t(
+        'No se pudo calcular. Revisa las horas locales y la conexión.',
+        'No s’ha pogut calcular. Revisa les hores locals i la connexió.',
+      );
+  }
 };
 el('language').onclick = () => {
   ca = !ca;

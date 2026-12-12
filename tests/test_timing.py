@@ -114,7 +114,14 @@ class TimingTests(TestCase):
         self.assertEqual([p["minutes"] for p in q["timing"]["parts"]], [60, 240, 60])
         self.assertFalse(q["timing"]["free_hint"])
         goods = self.quote(start, end, "8507", profile="delivery", authorized=True)
-        self.assertEqual(goods["timing"], q["timing"])
+        # Literal windows are identical. Eligibility and actions depend on the driver.
+        for key in ("first", "state", "free_hint"):
+            self.assertEqual(goods["timing"][key], q["timing"][key])
+        for a, b in zip(goods["timing"]["parts"], q["timing"]["parts"], strict=True):
+            for key in ("start", "end", "minutes", "state"):
+                self.assertEqual(a[key], b[key])
+        self.assertEqual(goods["timing"]["parts"][0]["reason"], "loadingLimit")
+        self.assertEqual(q["timing"]["parts"][0]["reason"], "loadingOnly")
         self.assertIsNone(goods["cents"])
         conflict = self.quote("2026-12-12T10:00", "2026-12-12T11:00", "8999")
         self.assertEqual(conflict["state"], "conflict")

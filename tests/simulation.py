@@ -12,6 +12,7 @@ from services.ingestion.fetch import ROOT, version
 from services.ingestion.parking import CUT, catalog
 from services.review.store import Ledger
 from services.review.web import make_server
+from tests.synthetic_stays import SyntheticCity
 
 
 def examples():
@@ -52,6 +53,7 @@ def fixtures():
     with (
         patch("services.ingestion.parking.operator_bytes", return_value=examples()),
         patch("services.app.prices.AREA", fake),
+        patch("services.review.web.City", SyntheticCity),
     ):
         yield
 
