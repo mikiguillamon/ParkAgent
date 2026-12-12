@@ -22,6 +22,10 @@ REASONS = {"left", "right", "format", "absent", "uncertain", "verified", "discar
 PRIORITY = {
     "norm_conflict": 1,
     "norm_due": 0,
+    "holiday_calendar": 0,
+    "fiscal_document": 0,
+    "area_csv": 0,
+    "area_zip": 0,
     "norm_change": 0,
     "norm_integrity": 0,
     "free_source": 0,
@@ -548,11 +552,22 @@ class Ledger:
             for r in self.db.execute(
                 """
           SELECT id FROM cases c WHERE segment=? AND (
-            (category NOT LIKE 'report:%' AND category NOT IN ('color_mismatch','dum_capacity','area_map'))
+            (category NOT LIKE 'report:%' AND category NOT IN ('color_mismatch','dum_capacity','area_map')
+             AND NOT coalesce((SELECT json_extract(e.issue,'$.informational') FROM evidence e
+                 WHERE e.id=c.id ORDER BY e.rowid DESC LIMIT 1),0))
             OR EXISTS (SELECT 1 FROM observations o WHERE o.id=c.id AND o.generation=c.generation)
           ) ORDER BY id""",
                 (segment,),
             )
+        )
+
+    def missing_checks(self):
+        """A missing comparison cannot clear a prior material conflict."""
+        return self.db.execute(
+            """SELECT segment, id, category FROM cases c
+               WHERE present=0 AND category IN ('area_csv','area_zip','holiday_calendar')
+               AND NOT coalesce((SELECT json_extract(e.issue,'$.informational') FROM evidence e
+                    WHERE e.id=c.id ORDER BY e.rowid DESC LIMIT 1),0)"""
         )
 
     def alerts(self, segments):

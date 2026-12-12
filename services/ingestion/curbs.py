@@ -8,7 +8,7 @@ from pathlib import Path
 
 from services.review.schedules import parse
 
-from . import charging, unregulated
+from . import charging, current, fiscal, holidays, unregulated
 from .area import WINDOWS
 from .fetch import CHECK, PIN, ROOT, digest, version
 from .inventories import DUM
@@ -26,12 +26,15 @@ def _sign_index(path, stamp, expected):
     return json.loads(raw) if digest(raw) == expected else None
 
 
-def _sign_data(sources):
-    try:
-        stat = SIGN_PATH.stat()
-        data = _sign_index(SIGN_PATH, (stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns), SIGN_SHA)
-    except OSError:
-        return None
+def _sign_data(sources, data=None):
+    if data is None:
+        try:
+            stat = SIGN_PATH.stat()
+            data = _sign_index(
+                SIGN_PATH, (stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns), SIGN_SHA
+            )
+        except OSError:
+            return None
     if data and all(
         (sources or {}).get(k, {}).get("sha256") == h for k, h in data["hashes"].items()
     ):
@@ -39,8 +42,8 @@ def _sign_data(sources):
     return None
 
 
-def area_signs_ready(sources):
-    return _sign_data(sources) is not None
+def area_signs_ready(sources, data=None):
+    return _sign_data(sources, data) is not None
 
 
 # Reviewed transcription of three B-7ab legends (no personal/free-text fields).
@@ -158,7 +161,7 @@ def _classify(code, text):
     }.get(t, "unknown")
 
 
-def build_sign_index():
+def build_sign_index(*, base=None, manifest=None, when=None, revision=None):
     """Rebuild, without writing or copying any legend or contact field."""
     import math
     from collections import defaultdict
@@ -171,11 +174,13 @@ def build_sign_index():
     from .street import DEFAULT_DAY
     from .street_sources import STREET_PIN
 
-    base = ROOT / "Data/derived/BCN" / version()[:12]
+    revision = revision or version()
+    base = base or ROOT / "Data/derived/BCN" / revision[:12]
+    when = when or DEFAULT_DAY
     area = json.loads((base / "tramos.geojson").read_bytes())
-    files = json.loads(STREET_PIN.read_bytes())["files"]
+    files = json.loads((manifest or STREET_PIN).read_bytes())["files"]
     trace = json.loads((base / "discrepancias.json").read_bytes())
-    if area["version"] != trace["version"] or trace["version"] != version():
+    if area["version"] != trace["version"] or trace["version"] != revision:
         raise ValueError("Revisar el cruce de señales con AREA")
     hashes = {k: trace["sources"][k]["sha256"] for k in ("B01", "B02")}
     for k in ("B04", "B05", "BCN-TIP"):
@@ -186,14 +191,12 @@ def build_sign_index():
     for r in rows(files, "BCN-TIP"):
         types[r["Codi_Senyal"]].add(r["Descripció_Senyal"].strip())
     posts = {
-        r["ID_Suport"]: metro_coordinates(r)
-        for r in rows(files, "B05")
-        if registered(r, DEFAULT_DAY)
+        r["ID_Suport"]: metro_coordinates(r) for r in rows(files, "B05") if registered(r, when)
     }
     panels = defaultdict(list)
     for r in rows(files, "B04"):
         code, post = r["Codi_Senyal"], r["ID_Suport"]
-        if not registered(r, DEFAULT_DAY) or post not in posts:
+        if not registered(r, when) or post not in posts:
             continue
         text = " ".join(r["Desc_Llegenda"].lower().split())
         if not code.startswith(SIGN_CODES) and not (
@@ -233,7 +236,7 @@ def build_sign_index():
     return (
         json.dumps(
             {
-                "as_of": DEFAULT_DAY.isoformat(),
+                "as_of": when.isoformat(),
                 "attribution": "Ajuntament de Barcelona · Open Data BCN · B:SM · CC BY 4.0 · selección, normalización y cruce espacial de ParkAgent",
                 "hashes": hashes,
                 "types": labels,
@@ -258,11 +261,11 @@ def _zone(code):
     return "other"
 
 
-def area_signs(props, env, sources):
+def area_signs(props, env, sources, data=None):
     """Compare nearby panel schedules, never infer the regulated curb."""
     if props.get("TIPUS_TRAM") not in {"VM", "AZL"}:
         return []
-    data = _sign_data(sources)
+    data = _sign_data(sources, data)
     index = {x[0]: x for x in data["by_segment"].get(props["ID_TRAM"], [])} if data else {}
     for post in env.get("posts", []):
         for s in post["signals"]:
@@ -585,12 +588,39 @@ def review_reservation(trace, p, evidence):
         trace["cases"].setdefault(uid, []).append(issue)
 
 
+def read_checks(trace, path, body, via):
+    """Load only the sidecar pinned to this exact street layer and edition."""
+    if "checks_sha256" not in trace:
+        return {}
+    raw = (path.parent / "checks.json").read_bytes()
+    if digest(raw) != trace["checks_sha256"]:
+        raise ValueError("Contrastes modificados")
+    data = json.loads(raw)
+    signs, lots, sources = data["signs"], data["lots"], via["sources"]
+    if (
+        data["base"] != trace["version"]
+        or data["street_sha256"] != digest(body)
+        or signs["as_of"] != via["metadata"]["as_of"]
+        or lots["as_of"] != signs["as_of"]
+        or set(signs["hashes"]) != {"B01", "B02", "B04", "B05", "BCN-TIP"}
+        or not area_signs_ready(sources, signs)
+        or not unregulated.validated(sources, lots)
+        or any(lots[k] != sources[k]["sha256"] for k in ("B01", "B10"))
+        or set(data["current"]) != {"B01", "B02", "B03"}
+    ):
+        raise ValueError("Contrastes incompletos o de otro corte")
+    return data
+
+
 def review_curbs(trace, features, base):
     """Add observations to the review import, leaving the published snapshot untouched."""
     if not {"B01", "B02", "B03"} <= trace["sources"].keys():
         return
     observations = {}
+    checks = {}
     files = sorted((base / "via").glob("*/evidencias.json"))
+    if not files and "checks_sha256" in trace:
+        raise ValueError("Falta la capa de vía pública")
     if files:
         body = files[-1].read_bytes()
         via = json.loads(body)
@@ -607,9 +637,15 @@ def review_curbs(trace, features, base):
         for key in ("B04", "B05", "B07", "B10", "BCN-TIP"):
             trace["sources"][key] = via["sources"][key]
         trace["sources"]["B07"]["context_sha256"] = digest(body)
-        if not area_signs_ready(trace["sources"]):
+        checks = read_checks(trace, files[-1], body, via)
+        if checks:
+            current.review(trace, checks["current"])
+            current.review(trace, checks.get("pending", {}), pending=True)
+            holidays.review(trace, checks["calendar"])
+            fiscal.review(trace, checks.get("fiscal", {}))
+        if not area_signs_ready(trace["sources"], checks.get("signs")):
             _sign_warning(trace)
-        unregulated.review(trace)
+        unregulated.review(trace, checks.get("lots"))
         charging.review(trace)
     for feature in features:
         p = feature["properties"]
@@ -619,7 +655,7 @@ def review_curbs(trace, features, base):
         evidence = observations.get(uid, {})
         if (
             observations
-            and (signs := area_signs(p, evidence, trace["sources"]))
+            and (signs := area_signs(p, evidence, trace["sources"], checks.get("signs")))
             and (issue := area_sign_case(p, signs, trace["sources"]))
         ):
             trace["cases"].setdefault(uid, []).append(issue)

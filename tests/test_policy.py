@@ -46,7 +46,7 @@ class PolicyTests(TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.now = datetime(2026, 12, 31, 22, 59, tzinfo=UTC)
+        self.now = datetime(2026, 12, 17, 22, 59, tzinfo=UTC)
         self.ledger = Ledger(Path(tmp.name) / "simulation.sqlite3", clock=lambda: self.now)
         self.addCleanup(self.ledger.close)
         self.key = "BCN:NORM-ticket:norm_conflict"
@@ -68,12 +68,57 @@ class PolicyTests(TestCase):
         self.assertIn("10", issue["left"]["value"])
         self.assertIn("24", issue["right"]["value"])
 
+    def test_two_week_notice_survives_daily_refresh_and_reopens_once_at_deadline(self):
+        key = "BCN:NORM-MATRIX:norm_due"
+        before = self.review(book())
+        self.assertNotIn(key, {c["id"] for c in self.ledger.queue()})
+        # 00:00 in Barcelona on 18 December, 14 days before 1 January.
+        self.now += timedelta(minutes=1)
+        warning = self.review(book())
+        self.assertNotEqual(before, warning)
+        case = self.ledger.detail(key)
+        self.assertEqual((case["generation"], case["priority"]), (1, 0))
+        self.assertFalse(case["can_ask"])
+        self.assertIn("próxima", case["label"])
+        first = case["history"][0]
+        self.assertEqual(first["observed"], "2026-12-18")
+        self.assertEqual(first["issue"]["left"]["record_id"], "r1")
+        self.assertEqual(first["issue"]["right"]["record_id"], "review_before")
+        self.assertIn("2027-01-01", first["issue"]["right"]["value"])
+        self.assertIsNone(first["sources"]["matrix"]["effective_at"])
+        self.assertIsNone(first["issue"]["newest_effective"])
+        self.ledger.moderate(key, case["revision"], "take")
+        self.ledger.moderate(key, self.ledger.detail(key)["revision"], "archive", "uncertain")
+        archived = self.ledger.detail(key)
+        for _ in range(13):
+            self.now += timedelta(days=1)
+            self.assertEqual(self.review(book()), warning)
+            self.assertEqual(self.ledger.detail(key), archived)
+        self.now += timedelta(days=1)
+        expired = self.review(book())
+        self.assertNotEqual(expired, warning)
+        due = self.ledger.detail(key)
+        self.assertEqual((due["state"], due["generation"]), ("open", 2))
+        self.assertEqual(due["label"], "Revisión normativa vencida")
+        self.assertEqual(due["history"][1], first)
+        self.now += timedelta(days=1)
+        self.assertEqual(self.review(book()), expired)
+        self.assertEqual(self.ledger.detail(key), due)
+        self.review(book("r2") | {"review_before": "2027-02-01"})
+        self.assertFalse(self.ledger.detail(key)["present"])
+        self.now = datetime(2027, 1, 17, 23, tzinfo=UTC)
+        self.review(book("r2") | {"review_before": "2027-02-01"})
+        renewed = self.ledger.detail(key)
+        self.assertEqual((renewed["generation"], renewed["present"]), (3, True))
+        self.assertEqual(renewed["history"][0]["issue"]["left"]["record_id"], "r2")
+
     def test_expiry_on_madrid_midnight_and_separate_street_snapshot(self):
         l = self.ledger
+        self.now = datetime(2026, 12, 31, 22, 59, tzinfo=UTC)
         before = self.review(book())
         self.assertEqual(self.review(book()), before)
         self.assertIsNone(l.latest())
-        self.assertEqual(len(l.queue()), 1)
+        self.assertEqual({c["category"] for c in l.queue()}, {"norm_conflict", "norm_due"})
         row = l.detail(self.key)
         self.assertFalse(row["can_ask"])
         issue = row["history"][0]["issue"]

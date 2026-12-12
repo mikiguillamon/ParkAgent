@@ -72,6 +72,7 @@ class DeliveryTests(unittest.TestCase):
             before = db.latest()["version"]
         with (
             patch.object(update, "UPDATES", self.directory),
+            patch.object(update.regional, "refresh_all", return_value={}),
             patch.object(update, "gather", side_effect=ValueError("test")),
             self.assertRaises(ValueError),
         ):

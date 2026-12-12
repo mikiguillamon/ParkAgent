@@ -6,6 +6,7 @@ import http.client
 import json
 import os
 from collections import Counter
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from services.app.evidence import current
 from services.delivery.coverage import scopes
 from services.ingestion.area import SOURCES
 from services.ingestion.fetch import version
+from services.ingestion.street_sources import STREET_PIN
 
 
 def check(host, port, origin, password=None, *, public_preview=False):
@@ -235,6 +237,10 @@ def check(host, port, origin, password=None, *, public_preview=False):
             raise RuntimeError("Revisar las referencias de Ali Bei")
         print(scope, profile, car, hour, counts, "referencias", dict(budgets))
     if pinned:
+        # A clean install serves the dated seed until the first municipal fetch.
+        original = json.loads(STREET_PIN.read_bytes())["files"]["B10"]
+        age = datetime.now(UTC) - datetime.fromisoformat(original["retrieved_at"])
+        fresh = timedelta(0) <= age <= timedelta(hours=36)
 
         def option(uid, a, b, **overrides):
             body = params | {"ids": uid, "start": "2026-12-" + a, "end": "2026-12-" + b} | overrides
@@ -255,6 +261,7 @@ def check(host, port, origin, password=None, *, public_preview=False):
             if (
                 q["cents"] != expected_price
                 or q["source"] != "OF312"
+                or (q.get("rate_basis") == "published") != fresh
                 or not q["first_action"]["conditional"]
             ):
                 raise RuntimeError("Tarifa de control sin procedencia")
@@ -262,8 +269,9 @@ def check(host, port, origin, password=None, *, public_preview=False):
         after = option("19", "14T22:00", "15T08:01")
         if (
             night["cents"] is not None
-            or night.get("area_free_until") != "2026-12-15T08:00:00+01:00"
-            or not night["timing"]["free_hint"]
+            or night.get("area_free_until") != ("2026-12-15T08:00:00+01:00" if fresh else None)
+            or night["timing"]["free_hint"] != fresh
+            or (not fresh and night.get("area_check") != "inventory")
             or night["fee_kind"] != "outside"
             or night["fee_cents"] != 0
             or after["cents"] is not None
@@ -276,13 +284,15 @@ def check(host, port, origin, password=None, *, public_preview=False):
             raise RuntimeError("Transición nocturna de Ali Bei incorrecta")
         blue = option("7", "14T20:00", "15T09:00")
         if (
-            blue.get("area_free_until") != "2026-12-15T09:00:00+01:00"
+            blue.get("area_free_until") != ("2026-12-15T09:00:00+01:00" if fresh else None)
             or blue["cents"] is not None
             or blue["fee_cents"] != 0
-            or not any(e["source"] == "SMOU-FAQ" for e in blue["evidence"])
+            or (fresh and not any(e["source"] == "SMOU-FAQ" for e in blue["evidence"]))
+            or (not fresh and blue.get("area_check") != "inventory")
             or option("7", "14T20:00", "15T09:01").get("area_free_until")
             or option("4934", "13T10:00", "13T11:00").get("area_free_until")
-            or option("5033", "12T10:00", "12T11:00").get("area_check") != "sign"
+            or option("5033", "12T10:00", "12T11:00").get("area_check")
+            != ("sign" if fresh else "inventory")
         ):
             raise RuntimeError("Revisar la gratuidad por horario de las zonas azules")
         dum = option(

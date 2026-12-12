@@ -12,6 +12,8 @@ from services.ingestion.parking_refs import CITY, LIMIT, single_minute
 from services.review.schedules import parse
 from services.rules.model import instant
 
+from .garage_hours import GarageWeek, parse_week
+
 LOCAL_RATES = CUT / "area.json"
 # The legacy Mac table is intentionally not an input, even on the workstation.
 AREA = PUBLIC
@@ -178,8 +180,12 @@ def schedule(text):
     if text in (
         "cada dia permanent",
         "cada dia obert 24 hores",
+        "dies no dprefinits permanent",
+        "tot l' any permanent",
+        "de dilluns a diumenges i festius obert 24 hores",
         "període dies hores tot l'any dies no dprefinits permanent",
         "període dies hores tot l'any dies no dprefinits de 0 a 24 h",
+        "període dies hores tot l'any dies no dprefinits de 00:00 h a 24:00 h",
     ):
         return 7, "00:00", "24:00", True
     match = re.fullmatch(
@@ -187,11 +193,13 @@ def schedule(text):
         text,
     )
     if not match:
-        return None
+        return parse_week(text)
     _, last, special, a, b = match.groups()
-    if a >= b or a >= "24:00" or b > "24:00" or a[3:] >= "60" or b[3:] >= "60":
+    if a == b or a >= "24:00" or b > "24:00" or a[3:] >= "60" or b[3:] >= "60":
         return None
     count = 5 if last == "divendres" else 6 if (last or "").startswith("dissabte") else 7
+    if a > b or (count < 7 and special and special.startswith(" i ")):
+        return parse_week(text)
     return (
         count,
         a,
@@ -200,12 +208,14 @@ def schedule(text):
     )
 
 
-def access(hours, when):
+def access(hours, when, calendar=holiday):
     if not hours:
         return None
+    if isinstance(hours, GarageWeek):
+        return hours.covers(when, when, calendar)
     count, a, b, holidays = hours
     if holidays is not True:
-        festive = holiday(when.date())
+        festive = calendar(when.date())
         if festive is None or (festive and holidays is None):
             return None
         if festive:
@@ -213,9 +223,12 @@ def access(hours, when):
     return when.weekday() < count and a <= when.strftime("%H:%M") < b
 
 
-def garage_price(park, profile, start, end, height=None, blocked=False):
+def garage_price(park, profile, start, end, height=None, blocked=False, *, calendar_conflicts=()):
+    def calendar(day):
+        return None if day.isoformat() in calendar_conflicts else holiday(day)
+
     hours = schedule(park["hours"]) if not park["alert"] else None
-    entry, exit_ = access(hours, start), access(hours, end)
+    entry, exit_ = access(hours, start, calendar), access(hours, end, calendar)
     duration = minutes(start, end)
     result = {"minutes": duration, "entry": entry, "exit": exit_, "cents": None, "group": "check"}
     if park["height"] and height and height > park["height"]:
@@ -236,6 +249,8 @@ def garage_price(park, profile, start, end, height=None, blocked=False):
     continuous = hours == (7, "00:00", "24:00", True)
     if not continuous and start.date() != end.date():
         return result | {"reason": "overnight"}
+    if isinstance(hours, GarageWeek) and not hours.covers(start, end, calendar):
+        return result | {"reason": "unreadable"}
     op = park["operator"]
     if not op or not op["minute_eur"]:
         return result | {"reason": "unassignedRate" if park.get("rates") else "noRate"}

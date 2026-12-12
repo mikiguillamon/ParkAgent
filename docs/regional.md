@@ -12,7 +12,7 @@ Los tres inventarios se consultan sin cuenta y conservan sus identificadores de 
 
 ## Fuentes y términos
 
-**Àrea Metropolitana de Barcelona · CC-BY 4.0 amb.cat.** La [capa 0 de estaciones](https://geoportal.amb.cat/geoserveis/rest/services/aparcaments_intercanvi/MapServer/0) se reutiliza según [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se seleccionan campos y se normalizan espacios. Véanse la [evidencia y las condiciones de uso del servicio](horarios.md#aparcamientos-de-intercambio).
+**Producte derivat de CC-BY 4.0 amb.cat · Àrea Metropolitana de Barcelona.** La [capa 0 de estaciones](https://geoportal.amb.cat/geoserveis/rest/services/aparcaments_intercanvi/MapServer/0) se reutiliza según [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se seleccionan campos y se normalizan espacios. Antes de cada descarga, ParkAgent comprueba la atribución indicada por `AccessConstraints` en los [metadatos WFS](https://geoportal.amb.cat/geoserveis/services/aparcaments_intercanvi/MapServer/WFSServer?SERVICE=WFS&REQUEST=GetCapabilities). Véanse las [condiciones de IDEAMB](https://www.amb.cat/s/web/area-metropolitana/dades-espacials/sobre-la-plataforma.html) y las [condiciones de uso de las estaciones](horarios.md#aparcamientos-de-intercambio).
 
 **Ajuntament de Girona · UMAT.** La [cartografía de aparcamientos](https://umat.girona.cat/apps/api/descarrega/items/184/) incluye un servicio WFS. La [política de reproducción](https://umat.girona.cat/legal.html) declara de dominio público los datos municipales de elaboración propia. Se comprobó el número total de elementos antes de extraer un punto interior de cada polígono incluido y transformarlo de EPSG:25831 a longitud y latitud. La consulta conserva el `objectid`. La fecha del servicio WFS y la de descarga no acreditan el día de inspección o de vigencia de las señales.
 
@@ -33,24 +33,31 @@ La lista inicial se carga desde el [extracto con huella](../services/regional/pl
 
 ## Renovar y revisar
 
-La [ingesta de Girona y Vigo](../services/regional/catalog.py) genera candidatos. Comprueba las licencias y el esquema antes de sustituir un extracto. Para revisar una nueva descarga en el Mac, usa el [flujo local de revisión](adr/0002-revision-continua.md).
+El [actualizador de ParkAgent](../services/delivery/update.py) comprueba semanalmente los inventarios de Girona, Vigo y AMB. En el primer ciclo sin historial regional también se ejecuta esta comprobación. Si una fuente falla, se conserva su revisión anterior, se completan las demás y se vuelve a intentar en el siguiente ciclo. El panel interno de operaciones muestra el resultado por fuente. El contador de diferencias incluye altas, bajas y modificaciones respecto al catálogo distribuido. La advertencia de cesión de Girona tiene su propio expediente.
+
+La [ingesta](../services/regional/catalog.py) solo usa las URL públicas fijadas en el código, con HTTPS, límites de tiempo y tamaño y sin redirecciones. Girona y Vigo mantienen las condiciones documentadas y se contrasta su identidad con el extracto revisado. AMB exige un GeoJSON completo de puntos, `id` y `OBJECTID` coincidentes y únicos, nombre, corredor, coordenadas locales y capacidad positiva. Se detiene la importación de ese ámbito si el total recibido o la selección de registros cae más de un 10 % o crece más de un 25 % respecto al extracto. Estos umbrales de control ayudan a detectar respuestas truncadas.
+
+La prueba del 12/12/2026 a las 21:38 de Madrid, en bases temporales, obtuvo 378 registros de Girona, 12 de Vigo y 8 de AMB. Los registros seleccionados coincidieron con los catálogos de referencia. Los recuentos en vivo de Vigo se tratan por separado.
+
+Para adelantar una comprobación en el Mac o revisar la cola de un ámbito, usa el [flujo local de revisión](adr/0002-revision-continua.md).
 
 ```sh
 .venv/bin/python -m services.regional.review GIR --refresh
 .venv/bin/python -m services.regional.review VGO --refresh
+.venv/bin/python -m services.regional.review AMB --refresh
 .venv/bin/python -m services.regional.review GIR
 ```
 
 El [adaptador de revisión](../services/regional/review.py) compara el inventario proyectado con el extracto distribuido y usa un registro `Ledger` independiente por municipio en `Data/review/regional-<código>.sqlite3`. Los originales quedan en `Data/raw/<código>/<sha256>`. Cada expediente conserva el ID municipal, los dos registros o su ausencia, procedencia, huellas y fechas de descarga. El candidato descargado después carece de precedencia normativa. `--inspect ID` muestra el historial y `--action take --revision N` inicia la revisión del expediente indicado con `--inspect`. Para archivar se exige además `--reason` según los motivos de revisión. Un cambio material o una reaparición reabre el mismo expediente. La desaparición vuelve a revisión. El archivo, la descarga y las observaciones de plazas nunca activan un catálogo ni una regla. Los cambios de ID requieren comprobar la equivalencia por separado.
 
-Las respuestas web no escriben expedientes. Un lote dinámico incompatible queda rechazado. Para contrastar la identidad hay que ejecutar la revisión local sobre una nueva descarga. La capa de Vigo no se reanuda con un ID desconocido hasta revisar el inventario. La renovación publicable requiere reconstruir `places.json` mediante `extract` y `encode`, revisar los cambios y sustituir la huella `PIN` en la misma revisión de código. AMB tiene su [propio lector y huella](../services/regional/interchange.py).
+Las respuestas web no escriben expedientes. Un lote dinámico incompatible queda rechazado. El ciclo semanal vuelve a contrastar los identificadores. La capa de Vigo no se reanuda con un ID desconocido hasta revisar el inventario. La renovación publicable requiere reconstruir `places.json` mediante `extract` y `encode`, revisar los cambios y sustituir la huella `PIN` en la misma revisión de código. AMB tiene su [propio lector y huella](../services/regional/interchange.py). Un expediente como `AMB:83:regional_record` conserva la capacidad y la ubicación de ambas versiones aunque se archive la tarea.
 
 Las pruebas portátiles funcionan sin consultar las fuentes. El [recorrido de navegador](../tests/regional.playwright.js) usa una respuesta simulada en el servidor temporal de datos abiertos de 8773.
 
 ```sh
-.venv/bin/python -m unittest tests.test_regional tests.test_interchange
-.venv/bin/ruff check services/regional tests/test_regional.py
-.venv/bin/ruff format --check services/regional tests/test_regional.py
+.venv/bin/python -m unittest tests.test_regional tests.test_regional_refresh tests.test_interchange tests.test_girona
+.venv/bin/ruff check services/regional tests/test_regional*.py
+.venv/bin/ruff format --check services/regional tests/test_regional*.py
 ```
 
 ## Qué queda por contrastar

@@ -42,6 +42,7 @@ async (page) => {
   await find('#query').press('Enter');
   await ready();
   await has('.groupTitle', '141');
+  await has('#safetyNotice', 'Revisa siempre las señales y las tarifas');
   await has('#scope', 'parquímetro');
   await has('.comparePair .P', 'ficha de 2024');
   await has('.comparePair .P .budgetLabel', '3,06');
@@ -67,8 +68,19 @@ async (page) => {
   await click('#profileForm .primary');
   await ready();
   await has('.groupTitle', '89');
+  const ordinaryStay = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/api/stay') &&
+      response.request().postDataJSON().segment === '19' &&
+      response.request().postDataJSON().start === '2026-12-14T10:00',
+  );
   await detail('19');
   await has('.quote', '3,75');
+  // The download can be stale when the workflow runs against the original seed.
+  const published = (await (await ordinaryStay).json()).plan.rate_basis === 'published';
+  await has('.quote', published ? 'Tarifa ordinaria' : 'Estimación');
+  for (const selector of ['.quote', '.timing'])
+    assert((await find(selector).innerText()).includes('≈') !== published, 'inconsistent amount');
   await has('#panel', 'Permiso sin confirmar');
   await click('#panel details summary');
   await has('#panel', 'OF 3.12');
@@ -79,6 +91,11 @@ async (page) => {
     .evaluateAll((anchors) => anchors.map((a) => a.getBoundingClientRect()));
   assert(links.length === 2 && links[0].bottom <= links[1].top, 'sources run together');
   await page.screenshot({ path: 'open-detail.png' });
+  await detail('84');
+  await has('.quote', 'Estimación');
+  await has('.quote', '≈');
+  await has('.decision', 'señal cercana');
+  await page.screenshot({ path: 'open-sign-check.png' });
   await detail('7', '11:01');
   await has('.quote', 'Sin total');
   await has('#panel', '60 min');
@@ -102,6 +119,8 @@ async (page) => {
   await has('#panel .record', '6,12');
   await has('#panel .record', '2024');
   await detail('P-99400388878');
+  await has('.decision .accessLine', 'Entrada y salida en horario según ficha');
+  await has('.decision .accessLine', 'Rotación sin verificar');
   await has('#panel .city', '4,10');
   await has('#panel .city', '2024');
   await click('#panel .city summary');
@@ -113,6 +132,7 @@ async (page) => {
   await ready();
   await page.setViewportSize({ width: 360, height: 800 });
   await detail('7', '10:30');
+  await has('#safetyNotice', 'Revisa sempre els senyals i les tarifes');
   await has('.quote', '1,60');
   await has('#panel', 'parquímetre');
   await click('#panel details summary');

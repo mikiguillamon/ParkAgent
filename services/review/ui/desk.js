@@ -80,6 +80,7 @@ function evidence(box,h){
    add(panel,'small',meta.publisher);
    add(panel,'p',side.value??'Sin valor comparable','value');
    add(panel,'small',meta.reference_kind+' · '+date(meta.reference));
+   if(meta.retrieved_at)add(panel,'small','Descarga · '+(meta.retrieved_at.length===10?date(meta.retrieved_at):stamp(meta.retrieved_at)));
    if(meta.effective_at)add(panel,'small','Efecto publicado · '+date(meta.effective_at));
    if(meta.first_identical_period)add(panel,'small','CSV idéntico en '+meta.first_identical_period.replace('_',' '));
    if(side.record_id!=null)add(panel,'small','Registro '+side.record_id);
@@ -103,6 +104,7 @@ function evidence(box,h){
  }
  if(h.issue.context)add(box,'small','Los registros próximos no identifican el lado ni el alcance del panel.');
  const key=h.issue.newest_reference;
+ if(h.issue.newest_download)add(box,'small','Descarga posterior en '+h.issue.newest_download);
  add(box,'small',(key?'Referencia posterior en '+key:'Sin dos referencias comparables')+' · Vigencia sin confirmar');
  if(h.issue.note){
    const result={moved:'Cambió la geometría del tramo',uncertain:'Lectura o contraste incompletos',same_hours:'Coinciden las franjas de ese día',different:'Las franjas de ese día difieren'};
@@ -125,9 +127,9 @@ function render(r){
      if(!['parking_access','parking_location'].includes(r.category))link(actions,'Consultar parking','/?tramo='+r.segment);
    }else if(r.category==='season_area'||r.category.startsWith('sign:')){
      link(actions,'Consultar tramo','/?tramo='+r.segment);
-   }else if(['blue_hours_only','dum_reservation','reservation_overlap','area_sign','area_map','area_map_hours'].includes(r.category)){
+   }else if((['area_csv','area_zip'].includes(r.category)&&/^\d+$/.test(r.segment))||['blue_hours_only','dum_reservation','reservation_overlap','area_sign','area_map','area_map_hours'].includes(r.category)){
      link(actions,'Consultar tramo','/?tramo='+r.segment);
-   }else if(!/^(AREA|NORM|L|EV)-/.test(r.segment)){
+   }else if(!/^(AREA|NORM|L|EV|FEST)-/.test(r.segment)){
    link(actions,'Ver en el comparador','/discrepancias.html#'+r.segment);
    if(["la Dreta de l'Eixample","Sant Gervasi - Galvany"].includes(r.area))link(actions,'Ver en el mapa','/mapa.html#'+r.segment);
    }

@@ -168,7 +168,9 @@ async (main) => {
     await rows();
     await has('[data-mode=free][aria-pressed=true]', /Gratis segons horari/);
     await has('.result', /Gratis fins a les 08:00/);
-    await has('.result', /Permís sense confirmar/);
+    await has('#scope', /Permís sense confirmar/);
+    await has('#safetyNotice', /Revisa sempre els senyals i les tarifes/);
+    assert(!(await get('.result').innerText()).includes('Permís sense confirmar'), 'repeated warning');
     await shot('lista-ca');
     await click('#expand');
     await page.setViewportSize({ width: 360, height: 800 });

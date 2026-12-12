@@ -1,4 +1,4 @@
-import { get, save, icon } from '/text.js';
+import { get, save, icon, translate } from '/text.js';
 
 const el = (id) => document.getElementById(id);
 const url = new URL(location.href);
@@ -59,6 +59,7 @@ function locale() {
   el('language').replaceChildren(icon('globe'), lang.toUpperCase());
   el('language').setAttribute('aria-label', ca ? 'Castellano' : 'Català');
   el('back').replaceChildren(icon('back'), 'Barcelona');
+  el('safetyNotice').replaceChildren(icon('info'), translate('safetyNotice', ca));
   el('title').textContent = t('Aparcar en otros municipios', 'Aparca en altres municipis');
   document.title = 'ParkAgent · ' + el('title').textContent;
   el('cities').setAttribute('aria-label', t('Municipio o área', 'Municipi o àrea'));
@@ -113,8 +114,8 @@ function setCity() {
   }
   el('description').textContent = girona
     ? t(
-        'El coste indicado en la cartografía puede haber cambiado. Confirma la señal, el horario y el permiso en esa acera.',
-        'El cost indicat a la cartografia pot haver canviat. Confirma el senyal, l’horari i el permís en aquella vorera.',
+        'Comprueba qué zona y horario indica la señal de tu acera.',
+        'Comprova quina zona i horari indica el senyal de la teva vorera.',
       )
     : vigo
       ? t(
@@ -122,8 +123,8 @@ function setCity() {
           'Lectures dels últims 6 minuts. Les places poden canviar abans d’arribar.',
         )
       : t(
-          'Aparca y sigue en transporte público. Comprueba los requisitos de validación y la tarifa de cada estación. ',
-          'Aparca i continua en transport públic. Comprova els requisits de validació i la tarifa de cada estació. ',
+          'Aparca y sigue en transporte público. Comprueba cómo validar en cada estación.',
+          'Aparca i continua en transport públic. Comprova com validar a cada estació.',
         );
   if (city.conditions_url) {
     el('description').append(' ');
@@ -471,7 +472,7 @@ form.onsubmit = async (e) => {
         'span',
         {
           outside: amount + t(' · sin tique', ' · sense tiquet'),
-          ticket: '≈ ' + amount + t(' · con tique', ' · amb tiquet'),
+          ticket: amount + t(' · con tique', ' · amb tiquet'),
           limit: t('Supera 2 h reguladas', 'Supera 2 h regulades'),
           split: t('Varias franjas · total pendiente', 'Diverses franges · total pendent'),
         }[r.reason],
@@ -499,8 +500,8 @@ form.onsubmit = async (e) => {
       summary,
       'small',
       t(
-        'Solo tasa orientativa. Permiso, acceso y disponibilidad pendientes.',
-        'Només taxa orientativa. Permís, accés i disponibilitat pendents.',
+        'Tasa para cada zona. Comprueba el permiso y el acceso. Sin plaza garantizada.',
+        'Taxa per a cada zona. Comprova el permís i l’accés. Sense plaça garantida.',
       ),
     );
     const links = add(summary, 'small', q.reviewed);

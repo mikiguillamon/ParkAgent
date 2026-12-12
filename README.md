@@ -2,6 +2,12 @@
 
 Asistente de aparcamiento para visitantes y profesionales de reparto. Compara calle y parkings de acceso público en Barcelona. Funciona en castellano y catalán, sin cuenta.
 
+## Fuentes y actualización automática
+
+[Cómo se renuevan los datos](docs/entrega-web-03.md#actualización-automática) · [Estado local de las descargas](http://127.0.0.1:8767/operaciones) · [Revisión continua](docs/adr/0002-revision-continua.md)
+
+ParkAgent contrasta dos veces al día los tramos, horarios y tarifas de AREA con el último trimestre revisado, el calendario y el documento de Hacienda. En una estancia ordinaria cubierta muestra directamente el importe. Cuando hay información parcial señala qué falta por comprobar. Revisa siempre las señales y las tarifas. El importe calculado no garantiza permiso ni plaza.
+
 ## Gratis según horario en Barcelona
 
 Prueba [la verde de Ali Bei, 42](https://park.mikiguillamon.com/?tramo=19#llegada=2026-12-14T20:00&salida=2026-12-15T08:00) y [la azul de Ali Bei, 32](https://park.mikiguillamon.com/?tramo=3687#llegada=2026-12-14T20:00&salida=2026-12-15T09:00). El buscador indica hasta cuándo queda a cero la tasa ordinaria de AREA y propone alternativas si te quedas más. Comprueba en la señal las reservas y condiciones de esa plaza. [Fuentes y mediciones](docs/horarios.md) · [Contraste de señales](docs/contraste-azul.md).
@@ -38,7 +44,7 @@ Cada cambio validado de `main` pasa a `staging`. La publicación requiere selecc
 
 [Guía de operación, acceso y recuperación](docs/entrega-web-03.md) · [Estado de las fuentes en el Mac](http://127.0.0.1:8767/operaciones) · [Pruebas y despliegue](.github/workflows/staging.yml)
 
-El doble clic en `ParkAgent.command` activa la comprobación diaria mientras la web está en marcha. El staging usa su propio volumen y su propia tarea diaria. Producción tiene una base y un ciclo de actualización independientes.
+El doble clic en `ParkAgent.command` activa dos comprobaciones diarias mientras la web está en marcha. El servidor de cada entorno mantiene su propio calendario y volumen. Puede renovar los datos aunque el Mac esté apagado.
 
 ## Arranque desde una copia limpia
 

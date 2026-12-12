@@ -1,5 +1,5 @@
 import { destinations, within } from './locations.js';
-import { areaFree, freeStay, hasTotal, excluded } from './choices.js';
+import { areaFree, freeStay, hasTotal, excluded, priceBasis } from './choices.js';
 import { tr } from './text.js';
 export const colors = {
   P: '#344986',
@@ -611,9 +611,11 @@ export class Atlas {
       else if (hasTotal(s))
         text =
           (s.zone === 'P' ? 'P ' : '') +
-          (s.quote.reason === 'publishedHour' ? '' : '≈ ') +
+          (priceBasis(s) ? '' : '≈ ') +
           (s.quote.cents / 100).toFixed(2).replace('.', ',') +
           ' €';
+      else if (active && s.zone === 'P' && s.quote?.entry && s.quote.exit && !s.quote.alerts)
+        text = tr('En horario', 'En horari');
       else if (active)
         text = !s.quote
           ? '…'

@@ -48,6 +48,23 @@ header {
   background: var(--forest);
   color: white;
 }
+#safetyNotice {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  padding: 5px 8px;
+  background: var(--mint);
+  color: var(--forest);
+}
+#safetyNotice svg {
+  width: 15px;
+  height: 15px;
+}
 nav,
 main {
   width: min(100% - 32px, 760px);

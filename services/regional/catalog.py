@@ -1,4 +1,4 @@
-"""Observations from two municipal feeds. Never inputs to Barcelona's rules or prices."""
+"""Observations from the regional feeds. Never inputs to Barcelona's rules or prices."""
 
 import json
 import subprocess
@@ -9,6 +9,8 @@ from pyproj import Transformer
 from shapely.geometry import shape
 
 from services.ingestion.fetch import digest
+
+from .interchange import AMB, CAPABILITIES, check_terms, stations
 
 CATALOG = Path(__file__).with_name("places.json")
 PIN = "e310a096ab06e49e911441275cde144e7ba617fa8fa85394d64f7d9702d8f40d"
@@ -35,11 +37,16 @@ VIGO = {
 }
 
 
-def fetch(city):
-    """Fixed HTTPS endpoints only, no redirects, proxy credentials or client parameters."""
-    if city not in (GIRONA, VIGO):
-        raise ValueError("Origen desconocido")
-    size, timeout = (2_000_000, 20) if city == GIRONA else (32_768, 4)
+ENDPOINTS = {
+    GIRONA["download"]: (2_000_000, 20, b"application/json"),
+    VIGO["download"]: (32_768, 4, b"application/json"),
+    AMB["download"]: (65_536, 20, b"application/geo+json"),
+    CAPABILITIES: (524_288, 20, b"text/xml"),
+}
+
+
+def _download(url):
+    size, timeout, mime = ENDPOINTS[url]
     output = subprocess.run(
         [
             "curl",
@@ -49,23 +56,32 @@ def fetch(city):
             "--proto",
             "=https",
             "--connect-timeout",
-            "2",
+            str(min(8, timeout // 2)),
             "--max-time",
             str(timeout),
             "--max-filesize",
             str(size),
             "--write-out",
             "\\n%{http_code} %{content_type}",
-            city["download"],
+            url,
         ],
         stdout=subprocess.PIPE,
         timeout=timeout + 1,
         check=True,
     ).stdout
     raw, _, info = output.rpartition(b"\n")
-    if info.split(b";")[0].strip().lower() != b"200 application/json" or not 0 < len(raw) <= size:
+    if info.split(b";")[0].strip().lower() != b"200 " + mime or not 0 < len(raw) <= size:
         raise ValueError("Formato o tamaño inesperado")
     return raw
+
+
+def fetch(city):
+    """Fixed HTTPS endpoints only, no redirects, proxy credentials or client parameters."""
+    if city not in (GIRONA, VIGO, AMB):
+        raise ValueError("Origen desconocido")
+    if city == AMB:
+        check_terms(_download(CAPABILITIES))
+    return _download(city["download"])
 
 
 def _girona(data):
@@ -146,6 +162,9 @@ def extract(city, raw, retrieved):
     if city == GIRONA:
         places = list(_girona(data))
         count = data["numberMatched"]
+    elif city == AMB:
+        places = list(stations(data))
+        count = len(places)
     elif city == VIGO and isinstance(data, list):
         places = [vigo_place(row) for row in data]
         count = len(data)

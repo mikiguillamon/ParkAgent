@@ -1,4 +1,4 @@
-"""Published AREA fee-free windows for ordinary cars, independent of permission."""
+"""Confidence in published AREA rates and fee-free windows, independent of permission."""
 
 from datetime import datetime, time, timedelta
 
@@ -14,13 +14,13 @@ TRAMS = "fd278b4aadfb2855bb67bc2b792fa5a654ec04edf29627daff6284044add34f5"
 INPUTS = ("B01", "B02", "B03", "B04", "B05", "BCN-TIP", "B07", "B10")
 
 
-def checked_inventory(sources, street_date, book):
+def checked_inventory(sources, street_date, book, panels=None):
     """Require a complete cross-check since the review, even on a portable seed."""
     if (
         not book
         or not street_date
         or sources.get("B01", {}).get("csv_sha256") != TRAMS
-        or not area_signs_ready(sources)
+        or not area_signs_ready(sources, panels)
     ):
         return False
     try:
@@ -36,6 +36,26 @@ def checked_inventory(sources, street_date, book):
         return False
 
 
+def recent(sources, checks, now):
+    """Daily and weekly operational margins. Neither dates a legal change."""
+
+    def fresh(item, hours):
+        age = now - datetime.fromisoformat(item["retrieved_at"])
+        return timedelta(0) <= age <= timedelta(hours=hours)
+
+    try:
+        if checks and (
+            not fresh(checks["calendar"]["source"], 36)
+            or not all(fresh(group["source"], 36) for group in checks["current"].values())
+            or checks["fiscal"]["status"] != "match"
+            or not fresh(checks["fiscal"]["source"], 36)
+        ):
+            return False
+        return all(fresh(sources[k], 36 if k == "B10" else 192) for k in INPUTS)
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
 def next_opening(props, start, book, keys):
     """Check every intervening date, including the day the meter starts again."""
     weekly = week(props["horario"])
@@ -43,7 +63,9 @@ def next_opening(props, start, book, keys):
         return None
     for offset in range(8):
         day = start.date() + timedelta(days=offset)
-        if not evidence.available(book, keys, day):
+        if day.isoformat() in book.get("calendar_conflicts", ()) or not evidence.available(
+            book, keys, day
+        ):
             return None
         holiday = prices.holiday(day)
         if holiday is None or (holiday and props["ID_HORARIO"] != "85"):
@@ -71,30 +93,45 @@ def _panels(signs, sources, date):
         }
 
 
-def annotate(quote, props, env, sources, book, keys, *, detail):
-    """Only annotate a zero metered fee from assessment. Never manufacture a total."""
+def annotate(quote, props, env, sources, book, keys, *, detail, panels=None, recent=False):
+    """Describe a published calculation or fee-free window. Never manufacture a total."""
     timing = quote["timing"]
-    if (
-        props["TIPUS_TRAM"] not in ("AZL", "VM")
-        or timing["state"] not in ("outside", "mixed")
-        or quote["group"] == "excluded"
-    ):
+    if props["TIPUS_TRAM"] not in ("AZL", "VM") or quote["group"] == "excluded":
         return
+    ordinary = (
+        timing["state"] == "inside"
+        and quote.get("source") == "OF312"
+        and quote["reason"] == "ordinary"
+        and quote["condition"] == "ticket"
+        and quote["cents"] is not None
+    )
     free = [p for p in timing["parts"] if p["reason"] == "outside" and p["fee_cents"] == 0]
-    if not free:
+    if not ordinary and (timing["state"] not in ("outside", "mixed") or not free):
         return
-    if not sources or not all(k in env for k in ("flags", "posts", "reservations", "works")):
-        quote["area_check"] = "inventory"
+    warning = "rate_check" if ordinary else "area_check"
+    if (
+        not sources
+        or not recent
+        or not all(k in env for k in ("flags", "posts", "reservations", "works"))
+    ):
+        quote[warning] = "inventory"
         return
-    signs = area_signs(props, env, sources)
+    signs = area_signs(props, env, sources, panels)
     control = map_check(props)
     if control and not control["agrees"]:
-        quote["area_check"] = "inventory"
+        quote[warning] = "inventory"
         return
     if detail and signs:
-        quote["evidence"][:0] = _panels(signs, sources, book["reviewed"])
+        checked_on = panels["as_of"] if panels else book["reviewed"]
+        quote["evidence"][:0] = _panels(signs, sources, checked_on)
     if any(not s["matches"] for s in signs):
-        quote["area_check"] = "sign"
+        quote[warning] = "sign"
+        return
+    if ordinary:
+        if timing["parts"][0]["start"][:10] >= book["reviewed"]:
+            quote["rate_basis"] = "published"
+        else:
+            quote[warning] = "inventory"
         return
     rule = "vm_schedule" if props["TIPUS_TRAM"] == "VM" else "azl_schedule"
     required = (*keys, rule, "meter_out")

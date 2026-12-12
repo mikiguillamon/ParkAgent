@@ -36,6 +36,21 @@ Los enlaces al flujo de trabajo aparecen al servir los HTML desde la aplicación
 
 En Barcelona se ordenan los cortes por el día de B08 y el instante UTC de recuperación. Se rechazan cortes nuevos que retrocedan en fecha o que no avancen en recuperación. La [política de fechas](../auditoria/via-publica.md) mantiene separadas fecha de referencia, de alta, de observación, de recuperación, de decisión y de vigencia. Se puede identificar la referencia posterior incluso cuando sigue sin saberse qué versión se aplica en la calle.
 
+## Contrastes automáticos de las fuentes públicas
+
+El [ciclo de descarga](../entrega-web-03.md#actualización-automática) conserva los dos valores y las fichas fuente en cada comparación. Una ausencia mantiene el último desacuerdo pendiente. El archivo interno no aprueba una regla.
+
+| Identificador de ejemplo | Alcance |
+|---|---|
+| `BCN:19:area_csv` | Tramo, incluidas todas las piezas de su geometría. Si solo cambian plazas o color, la diferencia es informativa. |
+| `BCN:AREA-B02-82:area_csv` | Horario del CSV actual. Se consultan las dos referencias de horario de cada tramo. |
+| `BCN:AREA-B03-46:area_zip` | Tarifa del trimestre pendiente. Tiene su propio historial, separado del CSV actual. |
+| `BCN:FEST-2026-12-15:holiday_calendar` | Día que aparece en un solo calendario. Se revisan la estancia, la próxima apertura y las franjas nocturnas que dependen de la víspera. |
+| `BCN:AREA-OF312:fiscal_document` | Huella del PDF publicado por Hacienda frente a la del extracto revisado. Un cambio de bytes requiere comprobar su contenido. |
+| `BCN:NORM-MATRIX:norm_due` | Aviso previo y fecha de revisión alcanzada, con el mismo identificador. |
+
+El alta del ZIP, la modificación que declara el catálogo, la marca de tiempo de cada evento ICS y la descarga de un PDF describen hechos distintos. La fecha de vigencia requiere evidencia propia.
+
 ## Revisión interna y plazos
 
 1. **Pendiente.** Se priorizan los avisos ciudadanos, las diferencias de horario con efectos posibles y las condiciones DUM. Los colores y las diferencias de capacidad por sí solos no suspenden un permiso.
@@ -43,7 +58,7 @@ En Barcelona se ordenan los cortes por el día de B08 y el instante UTC de recup
 3. **En la calle.** El equipo habilita una pregunta concreta durante siete días. Se muestra solo al buscar voluntariamente la zona en Comunidad. Se puede retirar antes. Tras dos respuestas de participantes distintos, un aviso temporal o el fin del plazo, el expediente vuelve al equipo.
 4. **Archivado.** Exige una revisión previa y un motivo. Vuelve a la cola a los 30 días, a las 24 horas para un expediente de restricción temporal o antes ante cambios materiales. La retirada o caducidad de evidencia activa también obliga a revisar. Una incidencia archivada puede seguir bloqueando recomendaciones.
 
-Los plazos son hipótesis ajustables del piloto. Se procesan al consultar o modificar el registro local. Con la aplicación apagada no hay un proceso en segundo plano. Los originales municipales se conservan fuera de la base de revisiones. Los datos que cambian durante las comprobaciones permanecen en `Data/review`, excluido de Git.
+Los plazos son hipótesis ajustables del piloto. Se procesan al consultar o modificar el registro local y durante cada actualización. Con el Mac apagado continúan los ciclos de los servidores en sus propias bases. Los originales municipales se conservan fuera de la base de revisiones. Los datos que cambian durante las comprobaciones permanecen en `Data/review`, excluido de Git.
 
 ## Aparcamientos en la segunda entrega
 

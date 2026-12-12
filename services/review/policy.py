@@ -1,13 +1,15 @@
 """Local regulatory watch. No network, external notices or rule activation."""
 
 import json
-from datetime import date
+from datetime import date, datetime
 
 from services.app import evidence
 from services.ingestion.fetch import digest
 from services.ingestion.provenance import record, side
 
 from .store import encode
+
+NOTICE_DAYS = 14
 
 
 def matrix_source(book):
@@ -89,12 +91,18 @@ def changes(old, new, registry):
 def observe(ledger, raw):
     """Commit separately from B01 and B11. A new review date is not a legal expiry."""
     now = ledger.now()
-    day = ledger.clock().astimezone(evidence.BCN).date().isoformat()
+    today = datetime.fromisoformat(now).astimezone(evidence.BCN).date()
+    day = today.isoformat()
     with ledger.db:
         ledger.db.execute("BEGIN IMMEDIATE")
         book, previous, checksum = edition(ledger, raw)
-        overdue = bool(book and day >= book["review_before"])
-        signature = digest(encode([book.get("checksum"), evidence.PIN, checksum, overdue]).encode())
+        deadline = date.fromisoformat(book["review_before"]) if book else None
+        overdue = bool(deadline and today >= deadline)
+        upcoming = deadline and 0 < (deadline - today).days <= NOTICE_DAYS
+        # Preserve existing snapshot identities outside the notice window. Never
+        # fingerprint a daily countdown, which would undo a reviewer's work.
+        phase = "upcoming" if upcoming else overdue
+        signature = digest(encode([book.get("checksum"), evidence.PIN, checksum, phase]).encode())
         last = ledger.db.execute(
             "SELECT version,digest FROM snapshots WHERE version LIKE 'M-%' ORDER BY rowid DESC LIMIT 1"
         ).fetchone()
@@ -125,18 +133,20 @@ def observe(ledger, raw):
                     ),
                 )
             )
-        if overdue:
+        if upcoming or overdue:
+            label = "Revisión normativa próxima" if upcoming else "Revisión normativa vencida"
+            deadline_label = "Revisar antes del " if upcoming else "Plazo de mantenimiento · "
             results.append(
                 (
                     "MATRIX",
                     record(
                         "norm_due",
-                        "Revisión normativa vencida",
+                        label,
                         side("matrix", book["version"], "Revisión del " + book["reviewed"]),
                         side(
                             "matrix",
                             "review_before",
-                            "Plazo de mantenimiento · " + book["review_before"],
+                            deadline_label + book["review_before"],
                         ),
                         sources,
                     ),

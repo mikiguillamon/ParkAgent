@@ -12,7 +12,7 @@ EXTRACT = Path(__file__).with_name("b07.json")
 CHECKSUM = "df3284567b9c24c403692a4f00814c34673d9d70bc97f4071d44b14fe127ecf5"
 
 
-def build():
+def build(*, base=None, manifest=STREET_PIN, when=None, revision=None):
     """Only materialise whitelisted municipal fields and IDs for spatial context."""
     import shapely as geo
     from shapely.geometry import shape
@@ -21,11 +21,13 @@ def build():
     from .inventories import FREE, day, registered, reservations, rows, works
     from .street import DEFAULT_DAY, Layer
 
-    base = ROOT / "Data/derived/BCN" / version()[:12]
-    files = json.loads(STREET_PIN.read_bytes())["files"]
+    revision = revision or version()
+    base = base or ROOT / "Data/derived/BCN" / revision[:12]
+    when = when or DEFAULT_DAY
+    files = json.loads(manifest.read_bytes())["files"]
     area = json.loads((base / "tramos.geojson").read_bytes())
     trace = json.loads((base / "discrepancias.json").read_bytes())
-    if area["version"] != trace["version"] or trace["version"] != version():
+    if area["version"] != trace["version"] or trace["version"] != revision:
         raise ValueError("Revisar el cruce con B01")
     for key in ("B07", "B10"):
         if files[key]["license_expression"] != "CC-BY-4.0":
@@ -38,12 +40,12 @@ def build():
     )
     b07 = Layer(
         "reservations",
-        [(g, item) for g, item in reservations(files, DEFAULT_DAY)[0] if item["category"] != FREE],
+        [(g, item) for g, item in reservations(files, when)[0] if item["category"] != FREE],
     )
-    b10 = Layer("works", works(files, DEFAULT_DAY)[0])
+    b10 = Layer("works", works(files, when)[0])
     records = []
     for r in rows(files, "B07"):
-        if r["tipus_reserva"] != FREE or not registered(r, DEFAULT_DAY):
+        if r["tipus_reserva"] != FREE or not registered(r, when):
             continue
         line = geo.from_wkt(r["geometria_etrs89"])
         shape_geo = geo.from_wkt(r["geometria_wgs84"])
@@ -78,7 +80,7 @@ def build():
             }
         )
     data = {
-        "as_of": DEFAULT_DAY.isoformat(),
+        "as_of": when.isoformat(),
         "attribution": "Ajuntament de Barcelona · Open Data BCN · B:SM · CC BY 4.0 · selección y cruces espaciales de ParkAgent",
         "category": FREE,
         "status": "observations_only",
@@ -95,14 +97,15 @@ def _load(body):
     return json.loads(body)
 
 
-def validated(sources):
-    try:
-        raw = EXTRACT.read_bytes()
-    except OSError:
-        return None
-    if digest(raw) != CHECKSUM:
-        return None
-    data = _load(raw)
+def validated(sources, data=None):
+    if data is None:
+        try:
+            raw = EXTRACT.read_bytes()
+        except OSError:
+            return None
+        if digest(raw) != CHECKSUM:
+            return None
+        data = _load(raw)
     source = sources.get("B07", {})
     if (
         source.get("sha256") != data["B07"]["sha256"]
@@ -114,9 +117,9 @@ def validated(sources):
     return data
 
 
-def free_records(sources):
+def free_records(sources, data=None):
     """Return observation counts, never occupancy. Invalid or missing sources fail closed."""
-    data = validated(sources)
+    data = validated(sources, data)
     if not data:
         return []
     area = sources.get("B01", {}).get("sha256") == data["B01"]
@@ -135,10 +138,10 @@ def free_records(sources):
     return results
 
 
-def review(trace):
+def review(trace, data=None):
     """Keep ambiguous B07-only objects separate from B01 segments and community tasks."""
     sources = trace["sources"]
-    data = validated(sources)
+    data = validated(sources, data)
     if not data:
         # An absent extract can never be silently replaced by the unregulated remainder.
         original = json.loads(STREET_PIN.read_bytes())["files"]["B07"]

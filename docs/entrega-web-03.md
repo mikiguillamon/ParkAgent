@@ -15,17 +15,32 @@ La aplicación conserva los perfiles, idiomas, navegación, calculadora del cart
 
 ## Actualización automática
 
-Al abrir `ParkAgent.command` el servidor de trabajo comprueba si ha actualizado los datos ese día en Barcelona. Mientras esté en marcha, lo comprueba cada 15 minutos. Si falla, espera una hora desde el intento antes de repetir. La consulta puede seguir usando la última versión válida. El servidor de demostración no ejecuta la actualización.
+El [actualizador de ParkAgent](../services/delivery/update.py) se ejecuta en Python. Funciona sin cuenta de IA, navegador abierto ni conexión con el Mac del equipo. En el servidor, Coolify lanza el comando con comprobaciones antes y después. El servidor también comprueba por sí mismo los turnos pendientes cada 15 minutos. Deja 15 minutos de margen al programador externo y recupera el último turno si falta. Un bloqueo de archivo y una segunda comprobación evitan solapamientos.
 
-En Coolify hay una tarea diaria a las **04:20 UTC** del servidor, equivalente a las 05:20 de invierno y las 06:20 de verano en Barcelona. Es independiente del Mac. La primera ejecución y las que llevan siete días naturales desde el último ciclo completo incluyen todos los inventarios. Los demás días reutilizan el último inventario semanal y actualizan los registros DUM, las zonas de carga y descarga y las obras.
+| Entorno | Primer turno | Segundo turno | Base |
+|---|---|---|---|
+| Staging | 04:20 UTC | 16:20 UTC | `staging.sqlite3` |
+| Producción | 04:50 UTC | 16:50 UTC | `production.sqlite3` |
+| Mac con `ParkAgent.command` | 00:00 en Barcelona | 12:00 en Barcelona | `barcelona.sqlite3` |
+
+En el Mac la comprobación se hace al abrir y cada 15 minutos mientras el servidor sigue en marcha. Si estuvo apagado, recupera el último turno. El plazo de reintento es de una hora desde el comienzo de un intento fallido. El simulador queda fuera del calendario. La opción `--if-due` del comando local respeta los turnos y devuelve `skipped` cuando ya se ha actualizado.
 
 | Frecuencia | Fuentes o comprobaciones |
 |---|---|
-| Diaria | B08, B09 y B10, revisión de fechas, cruces urbanos, comparación de los dos perfiles y detección de cambios. |
-| Semanal | Además, tramos, horarios, tarifas municipales, barrios, colores, señales, postes, tipologías, mobiliario, reservas y B11. |
-| Manual | Cambios del callejero, calendarios, derechos de reutilización y fichas privadas. Revisar mensualmente y ante discrepancias. No hay un rastreador de webs comerciales. |
+| Cada turno | CSV actuales de tramos B01, horarios B02 y tarifas B03, registro DUM B08, zonas B09, obras B10, [festivos municipales](https://ajuntament.barcelona.cat/calendarifestius/ca/index.html) y PDF de la ordenanza 3.12 enlazado desde [Hacienda](https://ajuntament.barcelona.cat/hisenda/ca/normativa). |
+| Inicial y cada siete días naturales | Histórico trimestral, barrios, colores, señales, postes, tipologías, mobiliario, reservas y parkings B11. También se comprueban los [inventarios de Girona, Vigo y AMB](regional.md#renovar-y-revisar) en bases de revisión independientes. |
+| A petición | Ocupación de Vigo con lecturas de menos de seis minutos y límite de una descarga cada tres minutos por proceso. |
+| Revisión del equipo | Nuevas reglas, vigencia de ordenanzas, excepciones, licencias, cambios del callejero y fichas privadas. El aviso de mantenimiento se abre 14 días antes de la fecha de revisión. |
 
-La actualización se limita al catálogo municipal abierto. Comprueba origen, tamaño, licencia, esquema, claves y trimestres antes de activar. El piloto detiene una caída superior al 10 % o un aumento superior al 25 % en recuentos de referencia. Se detiene también ante un cambio en el CSV de tarifas que requiera revisar los códigos, un cambio de límites municipales, un retroceso del día DUM o una antigüedad de más de siete días en ese registro. Estos umbrales son criterios operativos del piloto.
+### Qué activa el software
+
+Los CSV se comparan por identificador y conservan todas las geometrías de cada tramo. Si aparece un ZIP distinto, se mantiene como referencia el último trío revisado. Un trimestre a medio publicar queda visible en Operaciones. Los cambios de horario o tarifa suspenden el cálculo en los tramos que comparten ese código. El cambio de capacidad o de color por sí solo conserva el cálculo. Los conflictos entre calendarios afectan a las fechas implicadas. Si cambia el PDF de Hacienda se guarda la nueva huella y se abre un expediente. Ni la descarga ni la coincidencia del PDF prolongan la vigencia de una regla.
+
+Cada corte recalcula los cruces con las señales, reservas y obras a partir de sus originales. Se comprueba la huella de `checks.json` y la de la capa de vía pública al cargar el mapa y la revisión. Para la etiqueta de tarifa ordinaria o de gratuidad por horario, los controles frecuentes admiten 36 horas y los semanales 192 horas. Son márgenes operativos. Una descarga reciente solo indica cuándo se contrastó el archivo. Revisa siempre las señales y tarifas.
+
+Las distribuciones de Open Data BCN se reutilizan con atribución a Ajuntament de Barcelona y B:SM bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). El [calendario](https://ajuntament.barcelona.cat/calendarifestius/files/calendarifestius_ca.ics) se usa según el [aviso municipal](https://www.barcelona.cat/ca/avis-legal). Para la ordenanza se consulta el [texto normativo](https://www.boe.es/buscar/act.php?id=BOE-A-1996-8930#a13). ParkAgent comprueba el origen de los archivos, tamaño, licencia, esquema, claves y trimestres antes de activar. Una caída superior al 10 % o un aumento superior al 25 % de la cobertura de referencia, un cambio de límites municipales o un día DUM anterior al activo, futuro o de más de siete días detienen la activación.
+
+Si la descarga B11 falla por transporte, se conserva su inventario anterior y se reintenta en el siguiente turno. Un fallo regional queda aislado y se reintenta en el próximo ciclo. Si no se puede contrastar la ordenanza, se retiran los indicadores de tarifa confirmada y gratuidad por horario. Los incidentes y los plazos del equipo se consultan en los paneles internos.
 
 El proceso genera una versión nueva por separado y prueba ambas clases de vehículo en una base temporal. Conserva archivos por huella y registra las fechas de observación y recuperación por separado. Sin cambios en la misma fecha la ejecución no crea otra generación. Los dos inventarios se incorporan en una única transacción de SQLite. Un fallo previo al compromiso conserva la versión activa. Una carpeta de datos sin referencia en SQLite no se sirve. Recarga una pestaña abierta si aparece el aviso de cambio de versión.
 
@@ -33,7 +48,7 @@ Los cruces de obras abren un [expediente de revisión](adr/0002-revision-continu
 
 ## Diagnóstico y recuperación
 
-El panel **Cobertura y datos** muestra el último intento, estado, fase de error, comprobaciones diarias y semanales, versión e intersecciones. Cada base tiene al lado una carpeta con el sufijo `.jobs`. Contiene el último estado, el historial y hasta siete copias íntegras anteriores a activaciones. La carpeta de datos almacena también los cortes históricos. Revisar espacio disponible y antigüedad en operaciones. El actualizador se detiene si al empezar queda menos de 1 GiB libre.
+El panel **Cobertura y datos** muestra el último intento, estado, fase de error, comprobaciones por turno y semanales, versión e intersecciones. Cada base tiene al lado una carpeta con el sufijo `.jobs`. Contiene el último estado, el historial y hasta siete copias íntegras anteriores a activaciones. La carpeta de datos almacena también los cortes históricos. Revisar espacio disponible y antigüedad en operaciones. El actualizador se detiene si al empezar queda menos de 1 GiB libre.
 
 Para repetir una actualización desde la raíz, después de inicializar la base que corresponda, ejecuta uno de estos comandos según el entorno.
 

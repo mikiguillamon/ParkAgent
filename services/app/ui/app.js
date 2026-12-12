@@ -8,6 +8,7 @@ import {
   areaFreePart,
   laterOpening,
   hasTotal,
+  priceBasis,
   decision,
   difference,
   excluded,
@@ -515,12 +516,34 @@ const euro = (c) =>
     : new Intl.NumberFormat(ca ? 'ca-ES' : 'es-ES', { style: 'currency', currency: 'EUR' }).format(
         c / 100,
       );
-const total = (q) =>
-  q.cents == null
+const total = (s) =>
+  !hasTotal(s)
     ? t('noTotal')
-    : (q.reason === 'publishedHour' || q.cents === 0 || q.cost_state === 'verified' ? '' : '≈ ') +
-      euro(q.cents);
-const openness = (value) => t(value == null ? 'unknownLimit' : value ? 'open' : 'closed');
+    : (s.quote.cents === 0 || priceBasis(s) ? '' : '≈ ') + euro(s.quote.cents);
+function priceLabel(s) {
+  const q = s.quote;
+  if (q.synthetic || q.cost_state === 'simulation') return t('simulation');
+  if (q.reason === 'ordinary' && priceBasis(s) !== 'ordinary') return t('estimate');
+  return t(q.reason) === q.reason ? t('verifySign') : t(q.reason);
+}
+const priceDifference = (a, b) =>
+  priceBasis(a) && priceBasis(b)
+    ? tr('Diferencia de ', 'Diferència de ')
+    : tr('Diferencia estimada de ', 'Diferència estimada de ');
+function firstActionLabel(s) {
+  const q = s.quote;
+  if (q.first_action.kind === 'ticket' && priceBasis(s) === 'ordinary')
+    return tr('Tique si la señal permite aparcar', 'Tiquet si el senyal permet aparcar');
+  return actionLabel(q.synthetic ? { ...q.first_action, conditional: false } : q.first_action, ca);
+}
+function garageAccess(q) {
+  if (q.entry && q.exit)
+    return tr('Entrada y salida en horario según ficha', 'Entrada i sortida en horari segons fitxa');
+  const known = [];
+  if (q.entry != null) known.push(t('arrival') + ' · ' + t(q.entry ? 'open' : 'closed'));
+  if (q.exit != null) known.push(t('departure') + ' · ' + t(q.exit ? 'open' : 'closed'));
+  return known.join(' · ');
+}
 const batch = (ids, params = stay()) => ({
   ...params,
   ids,
@@ -583,7 +606,7 @@ function recommendations(box, usable, balance) {
     add(
       metrics,
       'strong',
-      ref ? 'Ref. ' + budgetAmount(ref) : until ? 'AREA 0 €' : total(s.quote),
+      ref ? 'Ref. ' + budgetAmount(ref) : until ? 'AREA 0 €' : total(s),
       ref ? 'budgetLabel' : '',
     );
     add(metrics, 'small', s.walk == null ? distance(s.distance) : walkText(s)).title =
@@ -595,7 +618,7 @@ function recommendations(box, usable, balance) {
     const extra =
       cheapest.walk != null && closest.walk != null ? cheapest.walk - closest.walk : null;
     const note =
-      tr('Diferencia estimada de ', 'Diferència estimada de ') +
+      priceDifference(closest, cheapest) +
       euro(delta) +
       (extra > 0
         ? tr(' por ', ' per ') + extra + tr(' min más a pie', ' min més a peu')
@@ -664,7 +687,16 @@ const interval = (from, to) => shortDate(from) + ' · ' + clock(from) + ' – ' 
 
 function stateTag(box, s) {
   const name = decision(s);
-  const text = name === 'areaFree' ? freeText(s.quote.area_free_until) : t(name);
+  // The actual reason is already present in the price block or the list preview.
+  if (name === 'noData' && s.zone !== 'L' && s.quote?.reason) return;
+  const text =
+    name === 'areaFree'
+      ? freeText(s.quote.area_free_until)
+      : name === 'paid' && s.quote.rate_check
+        ? tr('De pago según horario', 'De pagament segons horari')
+        : name === 'noData' && s.zone === 'L'
+          ? t('verifySign')
+          : t(name);
   const mark = add(box, 'span', text, 'status ' + name);
   mark.prepend(
     icon(
@@ -686,8 +718,10 @@ function condition(key) {
 }
 
 function areaCheck(q) {
-  if (q.area_check === 'sign') return t('checkNearby');
-  if (q.area_check === 'inventory') return t('checkInventory');
+  const check = q.area_check || q.rate_check;
+  if (check === 'sign') return t('checkNearby');
+  if (check === 'fiscal') return t('checkTax');
+  if (check === 'inventory') return t('checkInventory');
   return '';
 }
 
@@ -718,7 +752,7 @@ function feeBlock(box, q) {
     'strong',
     tr('Tasa AREA condicionada', 'Taxa AREA condicionada') + ' · ' + euro(q.fee_cents),
   );
-  add(note, 'small', label + ' ' + tr('El permiso sigue pendiente.', 'El permís queda pendent.'));
+  add(note, 'small', label);
 }
 
 function decisionBlock(box, s, q, params) {
@@ -746,19 +780,25 @@ function decisionBlock(box, s, q, params) {
     const label = add(
       summary,
       'strong',
-      localClock(action.at, params.start) +
-        ' · ' +
-        actionLabel(q.synthetic ? { ...action, conditional: false } : action, ca),
+      localClock(action.at, params.start) + ' · ' + firstActionLabel(spot),
       'firstAction',
     );
     label.prepend(icon('clock'));
     label.title = t('firstAction');
   } else if (q.use === 'compatible_known_rules') add(summary, 'strong', t('noAction'));
   const detail = condition(q.condition);
-  if (areaCheck(q)) add(summary, 'small', areaCheck(q), 'difference');
+  if (q.park) {
+    const access =
+      garageAccess(q) || tr('Consulta el horario de acceso', 'Consulta l’horari d’accés');
+    const rotation = t(q.park.rotation ? 'rotation' : 'checkRotation');
+    add(summary, 'small', access + ' · ' + rotation, 'accessLine');
+  }
+  const check = areaCheck(q);
+  if (check) add(summary, 'small', check, 'difference');
   if (
     detail &&
     !['ticket', 'free'].includes(q.condition) &&
+    !(q.condition === 'garage' && q.budget) &&
     !(q.area_check && q.condition === 'outside')
   )
     add(summary, 'small', detail);
@@ -982,12 +1022,12 @@ function timingBlock(box, s, params) {
     if (until)
       notes.push('AREA ' + euro(p.fee_cents) + ' · ' + freeText(until) + ' · ' + openingDay(until));
     else if (p.cents != null)
-      notes.push((p.cents > 0 && q.cost_state !== 'verified' ? '≈ ' : '') + euro(p.cents));
+      notes.push((p.cents > 0 && !priceBasis(s) ? '≈ ' : '') + euro(p.cents));
     else if (p.reference_cents != null)
       notes.push(tr('Por separado ≈ ', 'Per separat ≈ ') + euro(p.reference_cents));
     else if (p.fee_cents != null && !q.area_check)
       notes.push(tr('Posible tasa ', 'Possible taxa ') + euro(p.fee_cents));
-    if (p.action)
+    if (p.action && (parts.length > 1 || !q.first_action))
       notes.push(actionLabel(q.synthetic ? { ...p.action, conditional: false } : p.action, ca));
     else if (!until && condition(p.reason) && parts.length > 1) notes.push(condition(p.reason));
     if (notes.length) add(desc, 'small', notes.join(' · '));
@@ -1030,7 +1070,7 @@ function renderList() {
         : 'scope',
   );
   if (priced.some((s) => s.zone !== 'P' && s.quote.cost_state !== 'simulation'))
-    add(scope, 'span', t('streetWarning'), 'streetWarning');
+    add(scope, 'span', t('streetWarning'), 'rateNote');
   if (priced.some((s) => s.quote.cost_state === 'simulation'))
     add(scope, 'span', t('fiction'), 'streetWarning');
   if (timingMode === 'free' || free.length) add(scope, 'span', t('freeSign'), 'streetWarning');
@@ -1082,40 +1122,41 @@ function renderList() {
     const lines = [];
     if (s.zone === 'P') {
       if (s.rotation) lines.push(t('rotation'));
-      if (q?.entry && q.exit) lines.push(tr('En horario', 'En horari'));
+      const access = q && garageAccess(q);
+      if (access) lines.push(access);
     } else if (until) lines.push(openingDay(until));
     else if (q?.state) lines.push(t(q.state));
     if (lines.length) info.append(' · ' + lines.join(' · '));
-    let reason = q ? t(q.reason) : '…';
+    let reason = q ? priceLabel(s) : '…';
     if (q?.cents != null && s.zone !== 'P')
       reason = t(q.use === 'compatible_known_rules' ? 'compatible_known_rules' : 'verifySign');
-    if (until) reason = t('verifySign');
+    if (until) reason = '';
     if (q?.needs_loading) reason = condition(q.condition) || t('noDUM');
     if (q?.first_action && q.first_action.kind !== 'check' && !excluded(q))
-      reason =
-        localClock(q.first_action.at, stay().start) + ' · ' + actionLabel(q.first_action, ca);
+      reason = localClock(q.first_action.at, stay().start) + ' · ' + firstActionLabel(s);
     else if (q?.timing?.first) reason += ' · ' + changeText(q.timing.first);
     if (q?.alerts) reason = t('reported');
     if (q?.area_check) reason = areaCheck(q);
+    if (q?.rate_check) reason = t({ sign: 'report_sign', fiscal: 'taxReview', inventory: 'inventoryReview' }[q.rate_check]);
     if (s.work) reason = t('work') + ' · ' + reason;
     if (q?.review) reason += ' · ' + t('dispute');
     if ((s.conflict || q?.state === 'conflict') && q?.reason !== 'dispute')
       reason = t('dispute') + ' · ' + reason;
-    add(
-      desc,
-      'small',
-      reason,
-      'preview' + (s.conflict || s.work || q?.alerts || group(s) === 2 ? ' difference' : ''),
-    );
+    if (reason)
+      add(
+        desc,
+        'small',
+        reason,
+        'preview' +
+          (s.conflict || s.work || q?.alerts || q?.rate_check || group(s) === 2
+            ? ' difference'
+            : ''),
+      );
     if (q?.budget && q.budget.kind !== 'city')
       add(desc, 'small', budgetTitle(q.budget) + ' · ' + budgetAmount(q.budget), 'budgetLabel');
     const metrics = add(b, 'span', '', 'metrics');
-    add(
-      metrics,
-      'strong',
-      until ? 'AREA 0 €' : q ? total(q) : '…',
-      until ? 'areaRate' : q?.cents == null ? 'muted' : '',
-    );
+    if (until || hasTotal(s))
+      add(metrics, 'strong', until ? 'AREA 0 €' : total(s), until ? 'areaRate' : '');
     add(metrics, 'small', distance(s.distance));
     if (s.walk != null) add(metrics, 'small', walkText(s), 'walkTime').title = t('walkEstimate');
     b.onfocus = b.onmouseenter = () => {
@@ -1606,19 +1647,21 @@ function budgetBlock(box, q, compact = false) {
   );
 }
 function priceBlock(box, s, q) {
+  const spot = { ...s, quote: q };
   const header = add(box, 'div', '', 'quote');
   const left = add(header, 'span');
-  if (areaFree({ ...s, quote: q })) {
+  if (areaFree(spot)) {
     add(left, 'strong', freeText(q.area_free_until), 'areaFree');
     add(left, 'small', t('areaFee') + ' · ' + openingDay(q.area_free_until), 'horizon');
   } else {
-    add(left, 'strong', q.budget ? tr('Tarifa por confirmar', 'Tarifa per confirmar') : total(q));
-    if (!hasTotal({ quote: q })) header.classList.add('pendingQuote');
-    add(
-      left,
-      'small',
-      q.synthetic ? t('simulation') : t(q.reason) === q.reason ? t('verifySign') : t(q.reason),
-    );
+    if (!hasTotal(spot)) header.classList.add('pendingQuote');
+    if (q.budget) {
+      add(left, 'strong', tr('Tarifa por confirmar', 'Tarifa per confirmar'));
+      add(left, 'small', tr('Referencia de precio', 'Referència de preu'));
+    } else {
+      add(left, 'strong', total(spot));
+      add(left, 'small', priceLabel(spot));
+    }
   }
   const right = add(header, 'span');
   add(right, 'strong', q.minutes + ' min');
@@ -1688,18 +1731,7 @@ function priceBlock(box, s, q) {
     return;
   }
   if (!q.park && q.hour_cents == null) return;
-  if (!q.park)
-    add(
-      box,
-      'p',
-      tr(
-        'Comprueba la señal y el parquímetro. Calculamos hasta ',
-        'Comprova el senyal i el parquímetre. Calculem fins a ',
-      ) +
-        q.limit +
-        ' min.',
-      'streetWarning',
-    );
+  if (!q.park && q.cost_state !== 'simulation') add(box, 'p', t('streetWarning'), 'hint rateNote');
   const d = fold(box, t('priceDetails'));
   if (q.park) {
     add(d, 'p', tr('Turismo · Rotación sin reserva', 'Turisme · Rotació sense reserva'));
@@ -1744,7 +1776,7 @@ function priceBlock(box, s, q) {
             ' = ' +
             rate,
     );
-    add(d, 'p', q.minutes + ' min × ' + rate + ' ÷ 60 ≈ ' + euro(q.cents));
+    add(d, 'p', q.minutes + ' min × ' + rate + ' ÷ 60 → ' + total(spot));
     add(
       d,
       'small',
@@ -1771,7 +1803,9 @@ function priceBlock(box, s, q) {
     add(d, 'small', 'Ajuntament de Barcelona', 'ratePublisher');
     external(d, 'OF 3.12 · BOPB · ' + date(q.published), q.url);
     external(d, tr('Calendario municipal', 'Calendari municipal') + ' · 2026–2027', q.calendar_url);
-    add(d, 'small', tr('Fuentes consultadas el ', 'Fonts consultades el ') + date(q.observed));
+    add(d, 'small', tr('Normativa revisada el ', 'Normativa revisada el ') + date(q.observed));
+    if (q.area_checked)
+      add(d, 'small', tr('Contraste de AREA y festivos del ', 'Contrast de l’AREA i festius del ') + date(q.area_checked));
     return;
   }
   external(
@@ -1784,22 +1818,6 @@ function garage(box, s, q) {
   const p = q.park,
     op = p.operator;
   add(box, 'small', p.address + ' · ' + s.area);
-  add(
-    box,
-    'p',
-    (p.rotation ? t('rotation') : t('checkRotation')) +
-      ' · ' +
-      (q.entry && q.exit
-        ? tr('Entrada y salida en horario', 'Entrada i sortida en horari')
-        : t('arrival') +
-          ' · ' +
-          openness(q.entry) +
-          ' · ' +
-          t('departure') +
-          ' · ' +
-          openness(q.exit)),
-    'accessLine',
-  );
   if (profile.profile === 'delivery' && profile.deliveryCar !== 'yes')
     add(
       box,
@@ -1845,12 +1863,11 @@ function garage(box, s, q) {
     'https://www.smou.cat/parquing',
     'caseLink',
   );
-  facts(box, [
-    [t('owner'), p.owner ? t(p.owner) : t('unknownLimit')],
-    [t('parkingHours'), p.hours || t('unknownLimit')],
-    [t('occupancy'), t('unknownOccupancy')],
-    [tr('A pie', 'A peu'), t('noExit')],
-  ]);
+  if (p.owner || p.hours)
+    facts(box, [
+      ...(p.owner ? [[t('owner'), t(p.owner)]] : []),
+      ...(p.hours ? [[t('parkingHours'), p.hours]] : []),
+    ]);
   const d = fold(box, t('evidence'), !!p.conflicts.length);
   const meta = atlas.data.parking_source;
   if (meta.schema === 2 && p.tags.includes(36800726) && Object.keys(p.rates).length)
@@ -1990,7 +2007,7 @@ function alternatives(box, s, q, params, seq, walking) {
     const spot = { ...s, quote };
     const first = quote.timing?.parts?.[0];
     const whole = areaFree(spot);
-    const message = whole ? t('areaFree') : hasTotal(spot) ? total(quote) : t(quote.reason);
+    const message = whole ? t('areaFree') : hasTotal(spot) ? total(spot) : priceLabel(spot);
     add(feedback, 'strong', interval(option.start, option.end) + ' · ' + message);
     const until = whole
       ? quote.area_free_until
@@ -2001,18 +2018,13 @@ function alternatives(box, s, q, params, seq, walking) {
     if (walking != null) notes.push(walkText({ walk: walking }));
     // Do not subtract prices for different durations or for different evidence.
     const delta = q.minutes === quote.minutes && difference({ ...s, quote: q }, spot);
-    if (delta > 0) notes.push(tr('Diferencia estimada ', 'Diferència estimada ') + euro(delta));
+    if (delta > 0) notes.push(priceDifference({ ...s, quote: q }, spot) + euro(delta));
     add(feedback, 'small', notes.join(' · '));
     if (quote.first_action)
       add(
         feedback,
         'small',
-        localClock(quote.first_action.at, option.start) +
-          ' · ' +
-          actionLabel(
-            quote.synthetic ? { ...quote.first_action, conditional: false } : quote.first_action,
-            ca,
-          ),
+        localClock(quote.first_action.at, option.start) + ' · ' + firstActionLabel(spot),
       );
     if (quote.timing?.first && quote.timing.first.at !== quote.first_action?.at)
       add(feedback, 'small', changeText(quote.timing.first));
@@ -2279,9 +2291,13 @@ function detail(s) {
         return;
       }
       const simulated = q.cost_state === 'simulation';
-      const banner = add(box, 'div', '', 'warning');
-      banner.append(icon('info'));
-      add(banner, 'strong', d.paused ? t('pause') : simulated ? t('fiction') : t(d.status));
+      if (!simulated && (d.paused || d.status !== 'unknown' || d.review || d.alerts.length)) {
+        const banner = add(box, 'div', '', 'warning');
+        banner.append(icon('info'));
+        add(banner, 'strong', d.paused ? t('pause') : t(d.status));
+      } else if (!simulated && !areaFree(atlas.active)) {
+        add(box, 'p', t('unknown') + '. ' + t('safety'), 'hint');
+      }
       if (d.status === 'out_of_coverage') {
         add(box, 'p', t('noResults'));
         return;
@@ -2293,16 +2309,6 @@ function detail(s) {
           [t('community'), date(a.date), t('report_' + a.kind), t('reported')].join(' · '),
           'amber',
         );
-      if (!simulated)
-        add(
-          box,
-          'p',
-          tr(
-            'Falta verificar qué reglas se aplican a esta acera durante toda la estancia.',
-            'Falta verificar quines regles s’apliquen a aquesta vorera durant tota l’estada.',
-          ),
-        );
-      add(box, 'p', t('safety'), 'hint');
       if (['DUM', 'VR', 'BUS'].includes(s.zone)) {
         let note = tr(
           'Reserva específica. Comprueba los requisitos de uso.',
@@ -2355,11 +2361,8 @@ function detail(s) {
       if (d.issues.length) internalLink(schedule, t('compare'), '/discrepancias.html#' + s.id);
       facts(box, [
         [t('profile'), vehicleText(profile)],
-        [t('cost'), total(q)],
-        [t('limit'), q.limit ? '≈ ' + q.limit + ' min' : t('unknownLimit')],
-        [tr('Capacidad publicada', 'Capacitat publicada'), d.capacity || '—'],
-        [t('occupancy'), t('unknownOccupancy')],
-        [t('side'), t('unsure')],
+        ...(q.limit ? [[t('limit'), q.limit + ' min']] : []),
+        ...(d.capacity ? [[tr('Capacidad publicada', 'Capacitat publicada'), d.capacity]] : []),
       ]);
       const env = d.environment;
       if (env.works.length || env.reservations.length || env.posts.length) {

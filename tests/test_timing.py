@@ -14,6 +14,7 @@ from services.ingestion.fetch import ROOT, version
 from services.ingestion.parking import catalog, operator_bytes
 from services.review.community import Community
 from services.review.store import Ledger
+from tests import seed_clock
 
 BASE = ROOT / "Data/derived/BCN" / version()[:12]
 
@@ -25,7 +26,9 @@ class TimingTests(TestCase):
         with patch("services.ingestion.parking.operator_bytes", return_value=operator_bytes(blank)):
             cls.city = City(BASE)
             cls.parking = catalog()[1]
-        cls.db = cls.enterClassContext(closing(Ledger(blank / "simulation.sqlite3")))
+        cls.db = cls.enterClassContext(
+            closing(Ledger(blank / "simulation.sqlite3", clock=seed_clock))
+        )
         cls.db.sync(BASE, paired_parking=cls.parking)
 
     def quote(self, start, end, uid="19", *, detail=True, db=None, **changes):
@@ -142,7 +145,10 @@ class TimingTests(TestCase):
         self.assertEqual(midnight["timing"]["state"], "outside")
 
     def test_active_alert_suspends_even_a_hint(self):
-        with TemporaryDirectory() as work, closing(Ledger(Path(work) / "simulation.sqlite3")) as db:
+        with (
+            TemporaryDirectory() as work,
+            closing(Ledger(Path(work) / "simulation.sqlite3", clock=seed_clock)) as db,
+        ):
             db.sync(BASE, paired_parking=self.parking)
             token = Community(db).report(
                 "user", {"kind": "temporary", "side": "even", "stationary": True, "segment": "19"}

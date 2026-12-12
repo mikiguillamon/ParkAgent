@@ -54,6 +54,7 @@ async (page) => {
     await page.goto(base + '/municipios?lang=es');
     await page.locator('#content').waitFor({ state: 'visible', timeout: 7000 });
     await has('#count', '8 resultados');
+    await has('#safetyNotice', 'Revisa siempre las señales y las tarifas');
     await has('#source', 'Àrea Metropolitana de Barcelona');
     await page.locator('#query').fill('cornella');
     await has('#results', 'Cornellà');
@@ -93,6 +94,7 @@ async (page) => {
     await button('Gratis según ficha').click();
     await button('Català').click();
     await has('#count', '29 resultats');
+    await has('#safetyNotice', 'Revisa sempre els senyals i les tarifes');
     await has('#results', 'Gratuïta segons fitxa');
     await fit();
     await page.screenshot({ path: 'regional-girona.png' });

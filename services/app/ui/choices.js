@@ -135,6 +135,7 @@ function areaWindow(s, fee) {
     !s.work &&
     !excluded(q) &&
     !q.area_check &&
+    !q.rate_check &&
     !q.review &&
     !q.alerts?.length &&
     !q.budget &&
@@ -164,16 +165,47 @@ export function decision(s) {
   return 'noData';
 }
 
+// An unresolved AREA price can stay in the list without winning on price.
+const rankableTotal = (s) => hasTotal(s) && !s.quote.rate_check && !s.quote.area_check;
+
 // Ordinary estimates can be compared on the same basis. Never present an
 // unresolved zero, a budget or a disputed record as the winning alternative.
 export function comparable(s) {
   const q = s.quote;
   return (
-    hasTotal(s) &&
+    rankableTotal(s) &&
     (q.cents === 0
       ? freeStay(s)
       : !s.conflict && !s.work && !q.review && !q.alerts?.length && q.state !== 'conflict')
   );
+}
+
+// A published hour and an ordinary AREA calculation have a precise amount
+// within their stated terms. Neither proves permission, access or occupancy.
+export function priceBasis(s) {
+  const q = s.quote;
+  if (!comparable(s)) return null;
+  if (q.cost_state === 'verified') return 'verified';
+  if (q.cost_state !== 'ordinary' || q.synthetic) return null;
+  if (
+    s.zone === 'P' &&
+    q.source === 'operator' &&
+    q.reason === 'publishedHour' &&
+    q.minutes === 60 &&
+    q.hour_cents === q.cents
+  )
+    return 'publishedHour';
+  if (
+    ['AZL', 'VM'].includes(s.zone) &&
+    q.source === 'OF312' &&
+    q.rate_basis === 'published' &&
+    q.reason === 'ordinary' &&
+    q.condition === 'ticket' &&
+    q.use === 'conditional' &&
+    q.timing?.state === 'inside'
+  )
+    return 'ordinary';
+  return null;
 }
 
 export function difference(a, b) {
@@ -191,7 +223,7 @@ export function difference(a, b) {
 }
 
 // Ranking can use the AREA fee. Savings and total-price filters still require totals.
-const rankCents = (s) => (areaFree(s) ? 0 : hasTotal(s) ? s.quote.cents : Infinity);
+const rankCents = (s) => (areaFree(s) ? 0 : rankableTotal(s) ? s.quote.cents : Infinity);
 export const score = (s) => (s.walk != null ? rankCents(s) + walkingWeight * s.walk : Infinity);
 const near = (a, b) => a.distance - b.distance || a.id.localeCompare(b.id);
 export const cheap = (a, b) =>

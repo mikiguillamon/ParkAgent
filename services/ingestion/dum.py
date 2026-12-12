@@ -6,22 +6,15 @@ import io
 import json
 import re
 from collections import defaultdict
-from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from uuid import UUID
 
 from .fetch import (
-    API,
     CHECK,
-    HOST,
-    MIME,
     PIN,
     RAW,
-    archive,
-    check_terms,
+    collect_file,
     digest,
-    download,
     read_checked,
 )
 from .tables import ATTRS, group_by_id, index_unique, load_series
@@ -33,36 +26,7 @@ FEEDS = {
 
 
 def collect(key: str) -> dict:
-    slug, name = FEEDS[key]
-    data = download(API + slug, "json")
-    meta = json.loads(data)["result"]
-    if meta["name"] != slug or meta["state"] != "active":
-        raise ValueError(f"Ficha inesperada para {key}")
-    check_terms(meta, key)
-    [resource] = [r for r in meta["resources"] if r["name"] == name and r["state"] == "active"]
-    url = f"{HOST}/dataset/{UUID(meta['id'])}/resource/{UUID(resource['id'])}/download"
-    if resource["url"] != url or resource.get("token_required") == "Yes":
-        raise ValueError(f"URL inesperada en {key}")
-    kind = name.split(".")[-1]
-    content = download(url, kind)
-    return {
-        "source_url": HOST + "/dataset/" + slug,
-        "dataset_id": meta["id"],
-        "publisher": meta["author"],
-        "license_expression": meta.get("license_id"),
-        "terms_url": meta.get("license_url"),
-        "metadata_sha256": archive(data),
-        "distribution_id": resource["id"],
-        "name": name,
-        "url": url,
-        "mime": MIME[kind],
-        "last_modified": resource.get("last_modified"),
-        "catalog_bytes": int(resource["size"]),
-        "size": len(content),
-        "sha256": archive(content),
-        "retrieved_at": datetime.now(UTC).isoformat(),
-        "effective_at": None,
-    }
+    return collect_file(key, *FEEDS[key])
 
 
 def same_dum_rate(area, daily):

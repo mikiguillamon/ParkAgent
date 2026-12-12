@@ -209,6 +209,21 @@ header a:hover {
   border-left: 1px solid #ffffff36;
   padding-left: 14px;
 }
+#safetyNotice {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  padding: 5px 8px;
+  background: var(--mint);
+  color: var(--forest);
+}
+#safetyNotice svg {
+  width: 15px;
+  height: 15px;
+}
 main {
   flex: 1;
   min-height: 0;
@@ -973,6 +988,15 @@ fieldset {
     font-size: 11px;
   }
 }
+@media (max-width: 880px) and (max-height: 780px) {
+  .planner:not(.opened) .zoom {
+    grid-auto-flow: column;
+  }
+  .planner:not(.opened) .zoom button + button {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+}
 
 /* Comparison and routing */
 .P {
@@ -1051,11 +1075,6 @@ fieldset {
 .result .metrics strong {
   font-size: 16px;
   color: var(--accent);
-}
-.result .metrics .muted {
-  font-size: 13px;
-  color: var(--muted);
-  font-weight: 500;
 }
 #panel .quote {
   display: flex;
@@ -1264,7 +1283,10 @@ fieldset {
   color: var(--zone);
   font-weight: 600;
 }
-#panel > .accessLine,
+#panel .accessLine {
+  color: var(--ink);
+  font-weight: 600;
+}
 #panel > .difference {
   margin-top: 7px;
 }
@@ -1323,11 +1345,14 @@ fieldset {
   font-weight: 600;
   line-height: 1.4;
 }
-#panel .streetWarning + details {
+#scope .rateNote {
+  display: block;
+}
+#panel .rateNote + details {
   margin-top: 0;
   padding-block: 10px;
 }
-#panel .streetWarning + details summary {
+#panel .rateNote + details summary {
   font-size: 14px;
   color: var(--accent);
 }

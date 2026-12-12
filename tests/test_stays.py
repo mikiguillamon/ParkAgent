@@ -16,6 +16,7 @@ from services.ingestion.parking import catalog, operator_bytes
 from services.review.store import Ledger
 from services.rules.engine import evaluate, first_window
 from services.rules.model import Profile, Rule, Segment, Use, Window
+from tests import seed_clock
 from tests.synthetic_stays import BEGIN, CHANGE, END, RULES
 
 BASE = ROOT / "Data/derived/BCN" / version()[:12]
@@ -92,7 +93,9 @@ class BarcelonaTests(TestCase):
     @classmethod
     def setUpClass(cls):
         path = Path(cls.enterClassContext(TemporaryDirectory()))
-        cls.db = cls.enterClassContext(closing(Ledger(path / "simulation.sqlite3")))
+        cls.db = cls.enterClassContext(
+            closing(Ledger(path / "simulation.sqlite3", clock=seed_clock))
+        )
         with patch("services.ingestion.parking.operator_bytes", return_value=operator_bytes(path)):
             cls.city = City(BASE)
             cls.db.sync(BASE, paired_parking=catalog()[1])

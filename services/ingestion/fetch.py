@@ -24,7 +24,20 @@ AUX = {
     "BCN-COL": ("colors-aparcaments-superficie", "COLORES.csv"),
     "BCN-BAR": ("20170706-districtes-barris", "BarcelonaCiutat_Barris.json"),
 }
-MIME = {"csv": "text/csv", "json": "application/json", "zip": "application/zip"}
+FEST_ICS = "https://ajuntament.barcelona.cat/calendarifestius/files/calendarifestius_ca.ics"
+TAX_INDEX = "https://ajuntament.barcelona.cat/hisenda/ca/normativa"
+TAX_PDF = re.compile(
+    r"https://ajuntament\.barcelona\.cat/hisenda/sites/default/files/normativa/"
+    r"[0-9]{4}-[0-9]{2}/[a-zA-Z0-9._-]+\.pdf"
+)
+MIME = {
+    "csv": "text/csv",
+    "json": "application/json",
+    "zip": "application/zip",
+    "ics": "text/calendar",
+    "html": "text/html",
+    "pdf": "application/pdf",
+}
 MAX_BYTES = 16 * 1024 * 1024
 
 
@@ -52,7 +65,15 @@ def read_checked(entry: dict) -> bytes:
 def download(url: str, kind: str, redirects: int = 2, *, limit: int = MAX_BYTES) -> bytes:
     if not 0 < limit <= 48 * 1024 * 1024:
         raise ValueError("Límite de descarga no válido")
-    if not url.startswith((HOST + "/dataset/", API, HOST.removesuffix("/data") + "/resources/")):
+    if kind in ("ics", "html", "pdf"):
+        if not (
+            (kind == "ics" and url == FEST_ICS)
+            or (kind == "html" and url == TAX_INDEX)
+            or (kind == "pdf" and TAX_PDF.fullmatch(url))
+        ):
+            raise ValueError("Origen de festivos o normativa inesperado")
+        redirects = 0
+    elif not url.startswith((HOST + "/dataset/", API, HOST.removesuffix("/data") + "/resources/")):
         raise ValueError("Origen ajeno a Open Data BCN")
     with tempfile.TemporaryDirectory() as tmp:
         target = Path(tmp) / "download"
@@ -115,6 +136,38 @@ def archive(body: bytes) -> str:
 def check_terms(meta: dict, key: str) -> None:
     if meta.get("license_id") != "CC-BY-4.0" or meta.get("token_required") == "Yes":
         raise ValueError(f"Revisar acceso y licencia para {key}")
+
+
+def collect_file(key: str, slug: str, name: str) -> dict:
+    data = download(API + slug, "json")
+    meta = json.loads(data)["result"]
+    if meta["name"] != slug or meta["state"] != "active":
+        raise ValueError(f"Ficha inesperada para {key}")
+    check_terms(meta, key)
+    [resource] = [r for r in meta["resources"] if r["name"] == name and r["state"] == "active"]
+    url = f"{HOST}/dataset/{UUID(meta['id'])}/resource/{UUID(resource['id'])}/download"
+    if resource["url"] != url or resource.get("token_required") == "Yes":
+        raise ValueError(f"URL inesperada en {key}")
+    kind = name.split(".")[-1]
+    content = download(url, kind)
+    return {
+        "source_url": HOST + "/dataset/" + slug,
+        "dataset_id": meta["id"],
+        "publisher": meta["author"],
+        "license_expression": meta.get("license_id"),
+        "terms_url": meta.get("license_url"),
+        "metadata_sha256": archive(data),
+        "distribution_id": resource["id"],
+        "name": name,
+        "url": url,
+        "mime": MIME[kind],
+        "last_modified": resource.get("last_modified"),
+        "catalog_bytes": int(resource["size"]),
+        "size": len(content),
+        "sha256": archive(content),
+        "retrieved_at": datetime.now(UTC).isoformat(),
+        "effective_at": None,
+    }
 
 
 def discover() -> dict:

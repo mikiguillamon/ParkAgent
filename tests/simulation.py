@@ -3,6 +3,7 @@
 import argparse
 import json
 from contextlib import closing, contextmanager
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -12,6 +13,7 @@ from services.ingestion.fetch import ROOT, version
 from services.ingestion.parking import CUT, catalog
 from services.review.store import Ledger
 from services.review.web import make_server
+from tests import seed_clock
 from tests.synthetic_stays import SyntheticCity
 
 
@@ -71,9 +73,13 @@ if __name__ == "__main__":
         if public
         else fixtures()
     )
-    with TemporaryDirectory() as work, source:
+    with (
+        TemporaryDirectory() as work,
+        source,
+        patch("services.review.web.Ledger", partial(Ledger, clock=seed_clock)),
+    ):
         path = Path(work) / "simulation.sqlite3"
-        with closing(Ledger(path)) as db:
+        with closing(Ledger(path, clock=seed_clock)) as db:
             db.sync(ROOT / "Data/derived/BCN" / version()[:12])
             db.sync_parking(catalog()[1])
         with make_server(path, port, simulation=True) as server:

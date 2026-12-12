@@ -9,12 +9,14 @@ from zoneinfo import ZoneInfo
 
 import shapely as geo
 
+from services.ingestion import current, holidays
 from services.ingestion.area import SOURCES, season_mismatch, validate_tables
 from services.ingestion.curbs import (
     aligned_dum,
     free_records,
     mixed_context,
     other_reservations,
+    read_checks,
     reservation_conflict,
 )
 from services.ingestion.fetch import PIN, read_checked
@@ -138,13 +140,22 @@ class City:
         self.addresses = {}
         self.evidence = {}
         self.street_date = None
+        self.checks = {}
         for file in sorted((base / "via").glob("*/evidencias.json"), reverse=True):
-            street = json.loads(file.read_bytes())
+            body = file.read_bytes()
+            street = json.loads(body)
             if street["metadata"]["base"] == self.version:
+                self.checks = read_checks(trace, file, body, street)
                 self.evidence = street["by_segment"]
                 self.sources.update(street["sources"])
                 self.street_date = street["metadata"]["as_of"]
                 break
+        if not self.checks and "checks_sha256" in trace:
+            raise ValueError("Falta el contraste del inventario activo")
+        self.calendar_conflicts = (
+            holidays.conflicts(self.checks["calendar"]) if self.checks else set()
+        )
+        self.changed = {}
         roads, blocks, meta = graph()
         segments = []
         for feature in layer["features"]:
@@ -158,6 +169,8 @@ class City:
             if not lines or not any(line[0] != line[-1] for line in lines):
                 continue
             self.addresses[uid] = p
+            if cases := current.holds(p, self.checks):
+                self.changed[uid] = cases
             evidence = self.evidence.get(uid, {})
             segments.append(
                 {
@@ -167,14 +180,17 @@ class City:
                     "zone": p["TIPUS_TRAM"],
                     "lines": lines,
                     "conflict": bool(
-                        p["incidencias"] or season_mismatch(p) or other_reservations(p, evidence)
+                        uid in self.changed
+                        or p["incidencias"]
+                        or season_mismatch(p)
+                        or other_reservations(p, evidence)
                     ),
                     "work": "work_intersection" in evidence.get("flags", []),
                 }
             )
         self.lots = {}
         lots = []
-        for lot in free_records(self.sources):
+        for lot in free_records(self.sources, self.checks.get("lots")):
             if not lot["area"] or not lot["address"]:
                 continue
             uid = "L-" + lot["id"]
@@ -250,6 +266,35 @@ class City:
                 record("B08", other["record_id"], other["value"])
         return schedules
 
+    def review_context(self, ledger, ids):
+        """Include shared schedules and dates still under review after a gap."""
+        missing = {}
+        dates = self.calendar_conflicts.copy()
+        for target, case, category in ledger.missing_checks():
+            if category == "holiday_calendar":
+                dates.add(target.removeprefix("FEST-"))
+            else:
+                missing.setdefault(target, []).append(case)
+        if not missing:
+            return self.changed, dates
+        changed = {}
+        for uid in ids:
+            cases = set(self.changed.get(uid, ()))
+            for key, ref in current.references(self.addresses.get(uid, {})):
+                cases.update(missing.get(current.target(key, ref), ()))
+            if cases:
+                changed[uid] = tuple(sorted(cases))
+        return changed, dates
+
+    @staticmethod
+    def calendar_holds(start, end, conflicts):
+        last = (end.astimezone(UTC) - timedelta(minutes=1)).astimezone(ZONE)
+        return tuple(
+            f"BCN:FEST-{day}:holiday_calendar"
+            for day in sorted(conflicts)
+            if start.date().isoformat() <= day <= last.date().isoformat()
+        )
+
     def preview(self, ledger, body):
         """Only describe schedule overlaps. Even a negative match cannot imply permission."""
         if body.get("version") != self.version or ledger.latest()["version"] != self.version:
@@ -260,6 +305,8 @@ class City:
         profile, start, end = params(body)
         paused = ledger.paused()
         alerts = ledger.alerts(ids)
+        changed, dates = self.review_context(ledger, ids)
+        calendar = bool(self.calendar_holds(start, end, dates))
         result = {}
         for uid in ids:
             props = self.addresses.get(uid)
@@ -267,7 +314,7 @@ class City:
                 continue
             entries = self.schedules(uid, start, end)
             state = window_state(entries)
-            if vh_conflict(props, start, end):
+            if uid in changed or calendar or vh_conflict(props, start, end):
                 state = "conflict"
             result[uid] = {
                 "state": state,
@@ -297,8 +344,15 @@ class City:
         if height and (not re.fullmatch("[1-4][0-9]{2}", height)):
             raise ValueError("height")
         profile, start, end = params(body)
-        book = evidence.current()
-        checked = off_hours.checked_inventory(self.sources, self.street_date, book)
+        now = ledger.clock()
+        book = evidence.current(today=now.astimezone(ZONE).date())
+        changed, dates = self.review_context(ledger, ids)
+        calendar = bool(self.calendar_holds(start, end, dates))
+        if book and dates:
+            book = book | {"calendar_conflicts": dates}
+        panels = self.checks.get("signs")
+        checked = off_hours.checked_inventory(self.sources, self.street_date, book, panels)
+        recent = checked and off_hours.recent(self.sources, self.checks, now)
         paused = ledger.paused()
         alerts = ledger.alerts(ids)
         result = {}
@@ -312,6 +366,8 @@ class City:
                 park = self.parks[uid]
                 if park["area"] in paused:
                     continue
+                if calendar or end.date().isoformat() in dates:
+                    park = park | {"alert": True}
                 entry = garage_price(
                     park,
                     profile,
@@ -319,6 +375,7 @@ class City:
                     end,
                     int(height) if height else None,
                     uid in alerts,
+                    calendar_conflicts=dates,
                 )
                 assessment.garage(entry)
                 budget = garage_budget(park, entry, start, end)
@@ -346,14 +403,20 @@ class City:
                     profile,
                     start,
                     end,
-                    blocked=uid in alerts or work or reservation,
+                    blocked=uid in alerts or work or reservation or uid in changed or calendar,
                     book=book,
                     detail=detail,
                     reservation=suspects,
-                    area_context=(env, self.sources if checked else None)
+                    area_context=(env, self.sources if checked else None, panels, recent)
                     if body["profile"] == "visitor"
                     else None,
                 )
+                if detail and self.checks and entry.get("source") == "OF312":
+                    entry["area_checked"] = self.street_date
+                if self.checks and self.checks.get("fiscal", {}).get("status") != "match":
+                    for field in ("area_check", "rate_check"):
+                        if entry.get(field) == "inventory":
+                            entry[field] = "fiscal"
                 if reservation and detail:
                     records = " · ".join(
                         f"{r['id']} · {r['category']} · {r['schedule'] or '—'}" for r in suspects
@@ -371,7 +434,7 @@ class City:
                             "ca": "Una reserva pròxima indica un altre ús, horari o excepció. Falta confirmar la vorera.",
                         },
                     )
-                if vh or reservation:
+                if vh or reservation or uid in changed or calendar:
                     state = "conflict"
                 elif state == "outside" and entry["timing"]["state"] == "unknown":
                     state = "unreadable"
@@ -413,6 +476,10 @@ class City:
         holds = ledger.holds(uid, self.version)
         if "REVIEW_VERSION_MISMATCH" in holds:
             raise ValueError("stale")
+        changed, dates = self.review_context(ledger, [uid])
+        holds = tuple(
+            dict.fromkeys((*holds, *changed.get(uid, ()), *self.calendar_holds(start, end, dates)))
+        )
         covered = bool(props and "AREA_PAUSED" not in holds)
         env = self.evidence.get(uid, {})
         candidate = Segment(

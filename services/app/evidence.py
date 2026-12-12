@@ -17,16 +17,21 @@ def _edition(raw):
     return json.loads(raw)
 
 
-def current(*, today=None):
-    """Check bytes on every request, even with an already loaded City."""
+def verified():
+    """Keep the original document identity available for monitoring after expiry."""
     try:
         raw = MATRIX.read_bytes()
     except OSError:
         return None
     if hashlib.sha256(raw).hexdigest() != PIN:
         return None
-    book = _edition(raw)
-    if (today or datetime.now(BCN).date()).isoformat() >= book["review_before"]:
+    return _edition(raw)
+
+
+def current(*, today=None):
+    """Check bytes on every request, even with an already loaded City."""
+    book = verified()
+    if not book or (today or datetime.now(BCN).date()).isoformat() >= book["review_before"]:
         return None
     return book
 

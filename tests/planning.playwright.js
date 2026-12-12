@@ -96,6 +96,7 @@ async (page) => {
   await click('#explore');
   await ready();
   await has('.result .metrics strong', 'AREA 0 €');
+  await has('.groupTitle', 'Gratis según horario');
   await has('.comparePair', 'Gratis hasta las');
   await click('[data-mode=free]');
   await has('#count', '125 ');

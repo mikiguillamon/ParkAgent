@@ -10,14 +10,14 @@ from contextlib import closing
 from email.message import Message
 from http import HTTPStatus
 from io import BytesIO
-from threading import Lock
+from threading import Lock, Thread
 from urllib.parse import urlsplit
 
 from waitress import serve
 
 from services.app.prices import LOCAL_RATES
 from services.delivery.seed import restore
-from services.delivery.update import DERIVED, UPDATES
+from services.delivery.update import DERIVED, UPDATES, refresh_while_open
 from services.ingestion.fetch import RAW, version
 from services.ingestion.parking import catalog
 from services.review.store import DEFAULT_DB, Ledger
@@ -246,6 +246,12 @@ def main():
             city.map_data["parking_counts"]["prices"],
             "tarifas de parking",
         )
+    Thread(
+        target=refresh_while_open,
+        args=(database, database.stem),
+        name="parkagent-refresh",
+        daemon=True,
+    ).start()
     serve(
         app,
         host="0.0.0.0",

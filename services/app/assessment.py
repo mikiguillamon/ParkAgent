@@ -60,6 +60,10 @@ def _future(props, start, end, quote, profile, book):
     tz = start.tzinfo
     expiry = datetime.fromisoformat(book["review_before"]).replace(tzinfo=tz)
     stop = min(expiry, (instant(start) + timedelta(days=7)).astimezone(tz))
+    for day in book.get("calendar_conflicts", ()):
+        boundary = datetime.fromisoformat(day).replace(tzinfo=tz)
+        if start < boundary < stop:
+            stop = boundary
     text = props["horario"]
     windows = observed_windows(text, start, stop)
     if windows is None:
@@ -439,8 +443,10 @@ def assess(
             "only_inside": props["soloEnHorario"],
         }
     if valid and not blocked and area_context and not resident:
-        env, sources = area_context
-        off_hours.annotate(quote, props, env, sources, book, keys, detail=detail)
+        env, sources, panels, recent = area_context
+        off_hours.annotate(
+            quote, props, env, sources, book, keys, detail=detail, panels=panels, recent=recent
+        )
         if quote.get("area_check"):
             # An older UI must not promote the previous green hint either.
             schedule["free_hint"] = False
@@ -497,7 +503,10 @@ def access_notice(profile, start, end, book):
         for t in covered
         if t.weekday() < 5
         and time(7) <= t.time() <= time(20)
-        and prices.holiday(t.date()) is not True
+        and (
+            prices.holiday(t.date()) is not True
+            or t.date().isoformat() in book.get("calendar_conflicts", ())
+        )
     ]
     if not affected and profile.badge == "none":
         return None

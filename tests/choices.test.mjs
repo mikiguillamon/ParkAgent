@@ -10,9 +10,77 @@ import {
   laterOpening,
   decision,
   difference,
+  priceBasis,
   cheap,
 } from '../services/app/ui/choices.js';
 import { calendar, due } from '../services/app/ui/reminders.js';
+
+test('La tarifa publicada de AREA permite dar el importe sin certificar el permiso', () => {
+  const quote = {
+    cents: 375,
+    reason: 'ordinary',
+    cost_state: 'ordinary',
+    source: 'OF312',
+    rate_basis: 'published',
+    condition: 'ticket',
+    use: 'conditional',
+    timing: { state: 'inside' },
+  };
+  const spot = { quote, zone: 'VM' };
+  for (const zone of ['VM', 'AZL']) {
+    assert.equal(priceBasis({ quote, zone }), 'ordinary');
+    assert.equal(decision({ quote, zone }), 'paid');
+    assert.equal(quote.use, 'conditional');
+  }
+  for (const fields of [
+    { source: 'synthetic' },
+    { rate_basis: undefined },
+    { rate_basis: 'estimate' },
+    { cost_state: 'simulation' },
+    { cost_state: 'partial' },
+    { use: 'unknown' },
+    { condition: 'resident' },
+    { timing: { state: 'mixed' } },
+    { state: 'conflict' },
+    { review: true },
+    { group: 'excluded' },
+    { alerts: [{ kind: 'schedule' }] },
+    { area_check: 'sign' },
+    { area_check: 'inventory' },
+    { rate_check: 'sign' },
+    { rate_check: 'inventory' },
+    { budget: { kind: 'record', amount: 375 } },
+    { cents: null },
+    { cents: 0 },
+  ])
+    assert.equal(priceBasis({ ...spot, quote: { ...quote, ...fields } }), null);
+  for (const fields of [{ work: true }, { conflict: true }, { zone: 'P' }, { zone: 'L' }])
+    assert.equal(priceBasis({ ...spot, ...fields }), null);
+  for (const rate_check of ['sign', 'inventory']) {
+    const pending = { ...spot, quote: { ...quote, cents: 100, rate_check } };
+    assert.equal(difference(spot, pending), null);
+    assert.equal(picks([pending, spot]).cheapest, spot);
+    assert.equal([pending, spot].sort(cheap)[0], spot);
+    assert.equal(score({ ...pending, walk: 1 }), Infinity);
+  }
+});
+
+test('La hora publicada de un parking se distingue de una proyección por minuto', () => {
+  const quote = {
+    cents: 310,
+    hour_cents: 310,
+    minutes: 60,
+    source: 'operator',
+    reason: 'publishedHour',
+    cost_state: 'ordinary',
+  };
+  const check = (fields) => priceBasis({ zone: 'P', quote: { ...quote, ...fields } });
+  assert.equal(check({}), 'publishedHour');
+  assert.equal(check({ reason: 'perMinute' }), null);
+  assert.equal(check({ minutes: 61 }), null);
+  assert.equal(check({ cents: 311 }), null);
+  assert.equal(check({ review: true }), null);
+});
 
 test('Un presupuesto o un descarte nunca gana por precio ni equilibrio', () => {
   const close = { id: '1', walk: 0, distance: 0, quote: { cents: 375 } };

@@ -17,6 +17,8 @@ export function save(key, value) {
 export let ca = get('lang') === 'ca';
 export const tr = (es, cat) => (ca ? cat : es);
 const words = {
+  safetyNotice:
+    'Revisa siempre las señales y las tarifas.|Revisa sempre els senyals i les tarifes.',
   regional: 'Municipios|Municipis',
   balance: 'Equilibrio|Equilibri',
   report_sign: 'Señal pendiente de contraste|Senyal pendent de contrast',
@@ -34,7 +36,7 @@ const words = {
   noData: 'Sin datos suficientes|Sense prou dades',
   noFree:
     'Sin opciones con permiso y coste cero confirmados para toda la estancia.|Cap opció amb permís i cost zero confirmats per a tota l’estada.',
-  checkSign: 'Falta confirmar el uso en esta acera.|Cal confirmar l’ús en aquesta vorera.',
+  checkSign: 'Comprueba el uso en esta acera.|Comprova l’ús en aquesta vorera.',
   onlyInside:
     'El horario lleva una marca especial. Falta confirmar el uso fuera de la franja.|L’horari té una marca especial. Cal confirmar l’ús fora de la franja.',
   ticket: 'Si la señal confirma el uso, necesitas tique.|Si el senyal confirma l’ús, cal tiquet.',
@@ -65,8 +67,7 @@ const words = {
   subtotal: 'Parte calculada|Part calculada',
   firstAction: 'Primera acción|Primera acció',
   noAction: 'Sin acciones pendientes|Sense accions pendents',
-  outsideUse:
-    'El uso fuera de horario sigue por confirmar.|L’ús fora d’horari queda per confirmar.',
+  outsideUse: 'Comprueba las reservas fuera de horario.|Comprova les reserves fora d’horari.',
   shortStayChoice: '¿Y si salgo 15 min antes?|I si surto 15 min abans?',
   shiftChoice: '¿Y si llego 15 min después?|I si arribo 15 min després?',
   extension: '¿Y si me quedo 30 min más?|I si em quedo 30 min més?',
@@ -110,19 +111,23 @@ const words = {
   alt: 'Ver alternativas para toda la estancia|Veure alternatives per a tota l’estada',
   expandRadius: 'Ampliar a |Amplia a ',
   freeCheck:
-    'Solo la tasa AREA. Revisa la señal y las reservas. Permiso y plaza sin confirmar.|Només la taxa AREA. Revisa el senyal i les reserves. Permís i plaça sense confirmar.',
+    'Solo la tasa AREA. Permiso y plaza sin confirmar.|Només la taxa AREA. Permís i plaça sense confirmar.',
   checkNearby:
     'Hay dudas sobre el horario de una señal cercana. Comprueba el cartel de esta acera.|Hi ha dubtes sobre l’horari d’un senyal proper. Comprova el cartell d’aquesta vorera.',
   checkInventory:
     'Inventario sin contrastar para esta fecha. Comprueba la señal.|Inventari sense contrastar per a aquesta data. Comprova el senyal.',
+  inventoryReview: 'Inventario pendiente de contraste|Inventari pendent de contrast',
+  taxReview: 'Tarifa en revisión|Tarifa en revisió',
+  checkTax:
+    'La tarifa está en revisión. Comprueba el importe en el parquímetro.|La tarifa està en revisió. Comprova l’import al parquímetre.',
   freeScope:
     'Tasa AREA según horario · Sin plaza garantizada|Taxa AREA segons horari · Sense plaça garantida',
   freeSign:
-    'Permiso sin confirmar. Revisa la señal y las reservas.|Permís sense confirmar. Revisa el senyal i les reserves.',
+    'Permiso sin confirmar. Comprueba las reservas.|Permís sense confirmar. Comprova les reserves.',
   noAssumption:
     'Fuera de horario también puede haber reservas. Comprueba el permiso en la señal.|Fora d’horari també hi pot haver reserves. Comprova el permís al senyal.',
   walkEstimate:
-    'Tiempo a pie aproximado según el callejero a 75 m/min. Comprueba accesos y cruces.|Temps a peu aproximat segons la guia de carrers a 75 m/min. Comprova accessos i encreuaments.',
+    'Según el callejero, a 75 m/min. Comprueba accesos y cruces.|Segons el plànol, a 75 m/min. Comprova accessos i encreuaments.',
   changeAlert:
     'Se acerca un cambio de horario o el límite del cálculo. Comprueba la señal.|S’acosta un canvi d’horari o el límit del càlcul. Comprova el senyal.',
   addCalendar: 'Descargar aviso para el calendario|Descarrega un avís per al calendari',
@@ -136,7 +141,7 @@ const words = {
   P: 'Parking|Pàrquing',
   L: 'Libre según inventario|Lliure segons inventari',
   lotsNote:
-    'B07 · El inventario municipal usa la etiqueta «Estacionament lliure». Falta confirmar el uso, la vigencia y la tasa para tu estancia.|B07 · L’inventari municipal fa servir l’etiqueta «Estacionament lliure». Cal confirmar l’ús, la vigència i la taxa per a la teva estada.',
+    'B07 · «Estacionament lliure» en el inventario municipal. Comprueba si puedes aparcar gratis en esta plaza.|B07 · «Estacionament lliure» a l’inventari municipal. Comprova si pots aparcar gratis en aquesta plaça.',
   lotsOffer: 'Ver indicios de «Estacionament lliure»|Veure indicis d’«Estacionament lliure»',
   street: 'Calle|Carrer',
   near: 'Cercanía|Proximitat',
@@ -156,20 +161,21 @@ const words = {
   reserved: 'Uso reservado|Ús reservat',
   partial: 'Falta cubrir la estancia|Falta cobrir l’estada',
   overnight: 'Pernocta sin confirmar|Pernoctació sense confirmar',
-  overLimit: 'Supera el límite orientativo|Supera el límit orientatiu',
+  overLimit: 'Supera el límite del cálculo|Supera el límit del càlcul',
   publishedHour: 'Hora publicada|Hora publicada',
   perMinute: 'Estimación por minuto|Estimació per minut',
-  ordinary: 'Total sin episodio de contaminación|Total sense episodi de contaminació',
+  ordinary: 'Tarifa ordinaria del AREA|Tarifa ordinària de l’AREA',
+  estimate: 'Estimación con tarifa ordinaria|Estimació amb tarifa ordinària',
   streetWarning:
-    'Sin episodio de contaminación. Comprueba señal y parquímetro.|Sense episodi de contaminació. Comprova el senyal i el parquímetre.',
+    'Cálculo sin episodio de contaminación. Consulta el parquímetro.|Càlcul sense episodi de contaminació. Consulta el parquímetre.',
   season: 'Cambio de temporada por verificar|Canvi de temporada per verificar',
   shortStay: 'Estancia demasiado breve para estimar|Estada massa curta per estimar',
   beforeRate: 'Fecha anterior a la ordenanza|Data anterior a l’ordenança',
   holiday: 'Festivo sin tarifa confirmada|Festiu sense tarifa confirmada',
   unassignedRate: 'Tarifa sin vehículo identificado|Tarifa sense vehicle identificat',
   excluded: 'Descartadas para esta estancia|Descartades per a aquesta estada',
-  unconfirmed: 'Por comprobar|Per comprovar',
-  priceGroup: 'Con precio orientativo|Amb preu orientatiu',
+  unconfirmed: 'Sin precio completo|Sense preu complet',
+  priceGroup: 'Con precio|Amb preu',
   straight: 'En línea recta|En línia recta',
   choose: 'Elige el destino|Tria la destinació',
   outsideCity:
@@ -242,7 +248,7 @@ const words = {
   radius: 'Radio de búsqueda|Radi de cerca',
   list: 'Cambiar tamaño de la lista|Canvia la mida de la llista',
   scope:
-    'Total orientativo · Línea recta · Sin plaza garantizada|Total orientatiu · Línia recta · Sense plaça garantida',
+    'Distancias en línea recta · Sin plaza garantizada|Distàncies en línia recta · Sense plaça garantida',
   profile: 'Uso del vehículo|Ús del vehicle',
   vehicle: 'Mi vehículo|El meu vehicle',
   visitor: 'Visitante|Visitant',
@@ -288,7 +294,7 @@ const words = {
   area: 'Barrio|Barri',
   approx: 'Tramo de calle aproximado|Tram de carrer aproximat',
   safety:
-    'Comprueba la señal, las marcas y las restricciones temporales de esta acera antes de estacionar.|Comprova el senyal, les marques i les restriccions temporals d’aquesta vorera abans d’estacionar.',
+    'Comprueba las marcas y restricciones temporales de esta acera.|Comprova les marques i restriccions temporals d’aquesta vorera.',
   cost: 'Coste estimado|Cost estimat',
   unknownCost: 'Sin calcular|Sense calcular',
   limit: 'Límite del cálculo|Límit del càlcul',
@@ -344,10 +350,11 @@ const words = {
   view: 'Ver ficha|Veure fitxa',
   showMore: 'Mostrar más|Mostra’n més',
 };
-export function t(key) {
+export function translate(key, catalan) {
   const v = (words[key] || key).split('|');
-  return ca && v.length > 1 ? v[1] : v[0];
+  return catalan && v.length > 1 ? v[1] : v[0];
 }
+export const t = (key) => translate(key, ca);
 const paths = {
   moon: 'M20 14A9 9 0 0 1 10 4a9 9 0 1 0 10 10Z',
   check: 'M4 13l5 5L20 6',

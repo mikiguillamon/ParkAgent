@@ -33,7 +33,7 @@ def main():
     parser.add_argument(
         "--refresh",
         action="store_true",
-        help="Actualizar datos abiertos a diario mientras la web está en marcha",
+        help="Actualizar datos abiertos cada mañana y tarde con la web en marcha",
     )
     parser.add_argument("--community-only", action="store_true")
     parser.add_argument("--open", action="store_true", help="Abrir la web local al arrancar")

@@ -20,6 +20,7 @@ from services.delivery.coverage import scopes
 from services.ingestion.fetch import ROOT, version
 from services.ingestion.parking import catalog, operator_bytes
 from services.review.store import Ledger
+from tests import seed_clock
 
 SCENARIOS = {
     "sabado": ("12T10:00", "12T11:00"),
@@ -125,7 +126,7 @@ def counters(q, segment, profile):
 
 
 def measure(city, ledger):
-    edition = current()
+    edition = current(today=seed_clock().date())
     if not edition:
         raise ValueError("Edición sin revisar")
     local, _, segments = scopes(city.map_data)
@@ -196,7 +197,7 @@ def measure(city, ledger):
                 "barrio": neighborhood,
                 "destinos": reach,
             }
-    if current() != edition:
+    if current(today=seed_clock().date()) != edition:
         raise ValueError("La edición ha cambiado")
     return output
 
@@ -206,7 +207,7 @@ def run():
     with (
         TemporaryDirectory() as work,
         patch("services.ingestion.parking.operator_bytes", return_value=operator_bytes(Path(work))),
-        closing(Ledger(Path(work) / "simulation.sqlite3")) as ledger,
+        closing(Ledger(Path(work) / "simulation.sqlite3", clock=seed_clock)) as ledger,
     ):
         city = City(base)
         ledger.sync(base, paired_parking=catalog()[1])
