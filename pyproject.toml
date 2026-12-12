@@ -1,0 +1,18 @@
+[project]
+name = "parkagent"
+version = "0.1.0"
+description = "Auditoría de estacionamiento en vía pública y evaluación de estancias"
+requires-python = ">=3.12"
+dependencies = [
+    "pyproj>=3.7,<4",
+    "shapely>=2.1,<3",
+]
+
+[dependency-groups]
+dev = ["hypothesis>=6,<7", "ruff>=0.13,<1"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+extend-select = ["I", "UP", "B"]

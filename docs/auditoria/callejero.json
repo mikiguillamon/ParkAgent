@@ -1,0 +1,14 @@
+{
+  "name": "graf_viari.shp",
+  "publisher": "Gerència d'Àrea d'Agenda 2030, Transició Digital i Esports",
+  "license_expression": "CC-BY-4.0",
+  "terms_url": "https://creativecommons.org/licenses/by/4.0/",
+  "source_url": "https://opendata-ajuntament.barcelona.cat/data/dataset/mapa-graf-viari-carrers-wms",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/6fd03b36-7503-42f0-9082-9040cb812423/resource/a11a534d-4aeb-497f-b6bd-2e170b4724aa/download",
+  "last_modified": "2021-06-10T09:00:27",
+  "retrieved_at": "2026-12-12T14:19:48.281514+00:00",
+  "sha256": "564758d1be2966c855598ec7bee6ba1b344cba625473cf6799b16e74bf88c8b1",
+  "metadata_sha256": "1ad916e0f885c4befc534ee00972f012b19abbb08c012e4bf3703cce70376c92",
+  "size": 1835276,
+  "effective_at": null
+}

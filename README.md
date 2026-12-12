@@ -1,0 +1,121 @@
+# ParkAgent
+
+Asistente local de aparcamiento en Barcelona para visitantes y profesionales de reparto. Compara calle y parkings de acceso público por distancia y coste de la estancia. Funciona en castellano y catalán, sin cuenta.
+
+**Datos de la copia pública.** El inventario municipal se distribuye con atribución. Los ficheros opcionales de tarifas y accesos de operadores permanecen en el Mac, excluidos de Git y de Docker. En una instalación sin esos ficheros hay 70 centros con indicios de rotación y se puede introducir la tarifa del cartel en la calculadora. Los ejemplos y cifras de la segunda entrega corresponden al equipo local.
+
+## Abrir la web
+
+En este Mac, con los datos preparados, abre [ParkAgent.command](ParkAgent.command) con doble clic. Se inicia el servidor local y se abre el navegador. Si el servicio está en marcha, ve directamente al [mapa y buscador](http://127.0.0.1:8767/). Para arrancar desde la terminal sin abrir el navegador, usa el siguiente comando en la raíz.
+
+```sh
+.venv/bin/python -m services.review serve --port 8767
+```
+
+## Segunda entrega web · 12 de diciembre de 2026
+
+1. Busca una dirección o barrio, pega una ubicación compartida o marca el destino en el mapa. El GPS es opcional. Para probar, deja **Ali Bei, 42**, elige el 14/12/2026 de 10:00 a 11:00 y el perfil Visitante con distintivo C.
+2. Compara el importe de la estancia y la distancia en línea recta. Abre [Estació Barcelona Nord](http://127.0.0.1:8767/?tramo=P-93308083222) para ver las dos entradas. En la ficha puedes cambiar la salida o calcular con la tarifa del cartel.
+3. Elige Waze, Google Maps o Mapas de Apple. Vuelve a Explorar para cambiar de opción. Solo **He aparcado aquí** guarda el aparcamiento y permite ir a pie al destino y volver al coche.
+
+El mapa incluye 10.469 tramos en 67 barrios y 478 parkings en 50 barrios. Hay indicios de rotación en 74 parkings y precios de turismo observados en 34. Los importes son orientativos. **No se confirma el permiso en calle, la vigencia de la tarifa ni la disponibilidad de plaza.** El simulador sigue usando ejemplos ficticios.
+
+[Guía, fuentes y pruebas de la segunda entrega](docs/entrega-web-02.md) · [Comunidad](http://127.0.0.1:8767/comunidad) · [Bandeja de revisión](http://127.0.0.1:8767/revision) · [Cobertura e importaciones](http://127.0.0.1:8767/operaciones) · [Primera entrega](docs/entrega-web.md)
+
+## Evidencia y revisión
+
+El [sistema de revisión continua](docs/adr/0002-revision-continua.md) enlaza la [auditoría inicial](docs/auditoria/README.md) y el [contraste de vía pública](docs/auditoria/via-publica.md) con la bandeja interna y la participación ciudadana local.
+
+- [Comparador de Barcelona](Data/derived/BCN/b033d6f48549/via/2026-12-12-631c845eb1c3/discrepancias.html) · Busca `8999` para ver qué fuentes difieren sobre el sábado, cuál tiene la referencia más reciente y qué fecha se conoce. [Descargar el CSV local](Data/derived/BCN/b033d6f48549/discrepancias.csv).
+- [Mapa interno sin conexión](Data/derived/BCN/b033d6f48549/via/2026-12-12-631c845eb1c3/mapa.html) · Selecciona «Tres horarios para contrastar» en la Dreta de l’Eixample o «Intersección con obras» en Sant Gervasi - Galvany. «Ver entorno» muestra el detalle. «Fuentes y fechas» enlaza a las fichas públicas.
+- [Datos pendientes](docs/datos-pendientes.md) · Alternativas abiertas y mejoras que justificarían valorar futuras solicitudes. En esta fase trabajamos sin contactar con terceros.
+- [Hoja de visitas](Data/field/visitas-b033d6f48549.csv) · Copia de trabajo independiente de la regeneración. Abrir como UTF-8 y conservar la columna `caso` como texto.
+- [Decisión técnica y límites del motor](docs/adr/0001-fase-0.md) · Contrato, hipótesis y próximos pasos.
+- [Plan maestro](Data/Pre/plan_maestro_aparcamiento_urbano.md) y [catálogo inicial](Data/Pre/catalogo_fuentes_aparcamiento.json) · Originales sin modificar.
+
+## Probar la revisión continua
+
+Con los datos locales ya preparados, ejecuta desde la raíz y deja el proceso abierto mientras uses la aplicación.
+
+```sh
+.venv/bin/python -m services.review demo
+```
+
+1. Abre el [expediente 8999 de Pau Claris](http://127.0.0.1:8765/revision#BCN%3A8999%3Adum_text). Compara las fechas y los dos textos de horario.
+2. Prueba [Comunidad](http://127.0.0.1:8765/comunidad?tramo=8999). Elige el tramo y simula lo que indica la señal para el sábado. También puedes registrar un cambio en otra calle, consultar «Mis avisos» y retirar la aportación.
+3. Vuelve al panel y pulsa «Actualizar». Comprueba la respuesta y el historial. Para revisar ya el caso, pulsa «Retirar pregunta y revisar». Elige un motivo para archivar o déjalo pendiente.
+
+La demostración usa `Data/review/simulacion.sqlite3`. Inicia una sola pregunta en el primer arranque y conserva lo que hagas entre sesiones. Para repetirla tras responder, retira primero tu aportación y habilita la pregunta de nuevo desde el expediente. Detén el proceso con Control+C.
+
+El registro de trabajo está separado, en `Data/review/barcelona.sqlite3`. La interfaz sirve únicamente en este ordenador. No se envían mensajes ni se activa ninguna regla al archivar.
+
+```sh
+.venv/bin/python -m services.review summary
+.venv/bin/python -m services.review serve --port 8767
+```
+
+Para comprobar solo la interfaz de participación se admite `--community-only`. La API del prototipo se limita al equipo local. El [diseño de revisión](docs/adr/0002-revision-continua.md) distingue las funciones operativas y las pendientes antes de una beta.
+
+## Reproducir la auditoría
+
+Desde la raíz, con Python 3.12 o posterior, `uv`, `curl` y la base de zonas horarias del sistema. Probado con Python 3.14 en macOS.
+
+```sh
+uv sync --locked --cache-dir .uv-cache
+source .venv/bin/activate
+python -m services.ingestion.fetch --restore
+python -m services.ingestion.audit --field --reviews
+python -m services.ingestion.street_sources --restore
+python -m services.ingestion.street
+python -m services.app.streets --restore
+python -m services.ingestion.parking
+python -m unittest discover -v
+ruff check services tests
+ruff format --check services tests
+node --test tests/locations.test.mjs
+```
+
+Las restauraciones descargan solo lo que falte del [manifiesto base](docs/auditoria/fuentes.json), el [inventario de vía pública](docs/auditoria/via-publica.json) y el [callejero](docs/auditoria/callejero.json). Si cambian los bytes, se detienen. La auditoría usa el [contraste DUM fechado](docs/auditoria/dum.json). Las pruebas de integración se omiten si faltan sus originales. Para recalcular el contraste histórico desde los originales diarios de B08 y B09 guardados en este equipo, ejecutar `python -m services.ingestion.dum --verify`. Una descarga posterior de la misma URL podría corresponder a otro día.
+
+El primer paso de auditoría genera el mapa y el comparador base, el CSV y el JSON de incidencias. El cruce de vía pública genera una segunda versión del mapa y del comparador en `via/<fecha>-<hash>`, con la evidencia espacial adicional. Los HTML funcionan sin servidor ni conexión. Solo se necesita internet para seguir los enlaces a las fichas oficiales.
+
+Las carpetas de datos locales están excluidas de Git. Conservar una copia de `Data/raw`, `Data/field` y `Data/review` antes de cambiar de equipo, con la aplicación detenida. `Data/derived/BCN/<versión>` se regenera. El archivo `tramos.geojson` admite inspección en QGIS. `--field` conserva la hoja existente en `Data/field`. El [extracto B11 y su manifiesto](docs/auditoria/parkings/2026-12-12/) se leen sin descargar nada. Para verificar también los bytes originales de B11, conserva el archivo local y añade `--extract`. Las pruebas de enlaces usan Node.js, probado con la versión 24.
+
+## Probar el motor
+
+Los ejemplos usan fechas de 2026 con el desfase local de Barcelona. Las tarifas, los permisos y el calendario son ficticios.
+
+```sh
+python -m services.rules.demo --demo dum --perfil visitante --llegada 2026-12-14T21:00+01:00 --salida 2026-12-15T09:00+01:00
+python -m services.rules.demo --demo dum --perfil reparto --llegada 2026-12-15T08:00+01:00 --salida 2026-12-15T08:30+01:00
+python -m services.rules.demo --demo pago --perfil visitante --llegada 2026-12-14T13:30+01:00 --salida 2026-12-14T16:30+01:00
+python -m services.rules.demo --tramo 9884 --perfil reparto --llegada 2026-12-12T10:00+01:00 --salida 2026-12-12T10:20+01:00
+```
+
+| Consulta | Resultado esperado |
+|---|---|
+| Visitante de noche en el ejemplo DUM | `prohibited` desde las 08:00 |
+| Reparto autorizado durante 30 minutos | `conditional` con validación pendiente |
+| Pago con pausa expresamente gratuita | Tres intervalos y 240 céntimos en total |
+| ID municipal 9884 | `unknown`, incidencia de horario y coste nulo |
+
+## Investigar un corte nuevo
+
+Los comandos de descarga devuelven las rutas de los manifiestos. Los resultados nuevos permanecen separados del corte de referencia.
+
+```sh
+BASE=$(python -m services.ingestion.fetch) &&
+  CONTRASTE=$(python -m services.ingestion.dum --manifest "$BASE") &&
+  python -m services.ingestion.audit --manifest "$BASE" --contrast "$CONTRASTE"
+```
+
+Tras comprobar el corte, incorpora su directorio completo mediante `python -m services.review sync --base Data/derived/BCN/<versión>`, sustituyendo `<versión>` por el identificador de 12 caracteres. También puedes añadir `--reviews` al comando de auditoría para incorporar los resultados al terminar. Las consultas de tramos reales usan la última versión incorporada. La ingesta se ejecuta bajo demanda.
+
+El [importador](services/ingestion/fetch.py) exige recursos del mismo trimestre y valida origen, MIME, tamaño y SHA-256. El [lector](services/ingestion/tables.py) comprueba el contenido del ZIP y el esquema antes de procesarlo. Si cambia un campo o falta un trimestre, revisar el histórico, los periodos sin pareja y el adaptador antes de sustituir las referencias en `docs/auditoria`. La actualización de la referencia requiere volver a evaluar los casos de prueba y la muestra de campo.
+
+Para analizar una descarga de vía pública de otro día contra la base AREA de referencia, indica la fecha local del análisis. La fecha filtra los registros del archivo disponible. No reconstruye el estado histórico de la calle.
+
+```sh
+VIA=$(python -m services.ingestion.street_sources) &&
+  python -m services.ingestion.street --manifest "$VIA" --date "$(TZ=Europe/Madrid date +%F)"
+```

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ParkAgent · Comunidad local</title>
+  <link rel="stylesheet" href="/style.css" />
+  <body class="community">
+    <header>
+      <div class="wrap line">
+        <strong class="brand"><i>P</i>ParkAgent</strong>
+        <div class="links">
+          <a id="home" href="/" data-ca="← Explora">← Explorar</a
+          ><button type="button" id="lang">ES</button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <p class="demo-only note">
+        <span data-ca="Simulació local · Pots provar el formulari amb dades fictícies."
+          >Simulación local · Puedes probar el formulario con datos ficticios.</span
+        >
+        <a href="/revision#8999" data-ca="Torna al tauler →">Volver al panel →</a>
+      </p>
+      <p class="label" data-ca="Comunitat">Comunidad</p>
+      <h1 data-ca="Què veus al teu carrer?">¿Qué ves en tu calle?</h1>
+      <p
+        data-ca="Participa a peu o amb el vehicle estacionat. Les teves observacions ajuden a revisar els senyals. No confirmen que s’hi pugui aparcar."
+      >
+        Participa a pie o con el vehículo estacionado. Tus observaciones ayudan a revisar las señales. No
+        confirman que se pueda aparcar.
+      </p>
+      <nav class="switch" aria-label="Participar">
+        <button id="tasks" aria-pressed="true" data-ca="Comprova">Comprobar</button>
+        <button id="report" aria-pressed="false" data-ca="Avisa d’un canvi">Avisar de un cambio</button>
+        <button id="mine" aria-pressed="false" data-ca="Els meus avisos">Mis avisos</button>
+      </nav>
+      <div id="feedback" role="status"></div>
+      <section class="panel" id="find">
+        <form id="searchForm">
+          <label for="query" id="prompt">Busca una comprobación por calle, barrio o tramo</label>
+          <div class="inline">
+            <input id="query" required maxlength="100" placeholder="Ej. Pau Claris, 166 o 8999" /><button
+              class="primary"
+              data-ca="Cerca"
+            >
+              Buscar
+            </button>
+          </div>
+        </form>
+        <div id="results"></div>
+      </section>
+      <section class="panel" id="response" hidden>
+        <button class="subtle" id="cancel" data-ca="← Torna sense respondre">
+          ← Volver sin responder
+        </button>
+        <p class="label" id="location"></p>
+        <h2 id="address"></h2>
+        <form id="observation">
+          <label for="kind" id="question"></label>
+          <select id="kind" required></select>
+          <fieldset id="times" hidden>
+            <legend data-ca="Franges d’aquest dia">Franjas de ese día</legend>
+            <div class="pair">
+              <label data-ca="Des de">Desde<input type="time" id="start" /></label
+              ><label data-ca="Fins a">Hasta<input type="time" id="end" /></label>
+            </div>
+            <label class="check"
+              ><input type="checkbox" id="split" /><span data-ca=" Hi ha una segona franja">
+                Hay una segunda franja</span
+              ></label
+            >
+            <div class="pair" id="second" hidden>
+              <label data-ca="Des de">Desde<input type="time" id="start2" /></label
+              ><label data-ca="Fins a">Hasta<input type="time" id="end2" /></label>
+            </div>
+          </fieldset>
+          <label for="side" data-ca="A quina vorera és el senyal?">¿En qué acera está la señal?</label>
+          <select id="side" required>
+            <option value="" data-ca="Tria una opció">Elige una opción</option>
+            <option value="even" data-ca="Números parells">Números pares</option>
+            <option value="odd" data-ca="Números senars">Números impares</option>
+            <option value="unknown" data-ca="No ho puc determinar">No lo puedo determinar</option>
+          </select>
+          <label class="check"
+            ><input id="stopped" type="checkbox" required /><span
+              class="demo-only"
+              data-ca="Simulo que soc en aquest lloc amb el vehicle estacionat."
+              >Simulo que estoy en este lugar con el vehículo estacionado.</span
+            ><span class="live-only" data-ca="Soc en aquest lloc ara, a peu o amb el vehicle estacionat."
+              >Estoy en este lugar ahora, a pie o con el vehículo estacionado.</span
+            ></label
+          >
+          <button class="primary" id="send" data-ca="Desa l’observació local">
+            Guardar observación local
+          </button>
+        </form>
+      </section>
+      <section id="receipts" hidden></section>
+      <footer
+        data-ca="Sense fotos ni seguiment GPS. Es desen el tram triat, l’hora i la resposta en aquest equip durant un màxim previst de 30 dies, o 24 hores si és temporal. Pots retirar l’aportació des d’«Els meus avisos» en aquest navegador. Ningú rep missatges."
+      >
+        Sin fotos ni seguimiento GPS. Se guarda el tramo elegido, la hora y la respuesta en este equipo
+        durante un máximo previsto de 30 días, o 24 horas si es temporal. Puedes retirar tu aportación
+        desde «Mis avisos» en este navegador. Nadie recibe mensajes.
+      </footer>
+    </main>
+    <script type="module" src="/community.js"></script>
+  </body>
+</html>

@@ -1,0 +1,629 @@
+{
+  "version": "b033d6f48549642757da05147fdfcd18437a580d00904e538c7ab3d78881359a",
+  "manifest_sha256": "5823ac4df71baeddf7846b66bc18977521e1166e8598dd4c75b0e7186370886d",
+  "contrast_sha256": "7def264c369157bdd18a2615f989b42eb3be0f5db09045ae93f42fe36a36fe40",
+  "status": "quarantine",
+  "history": [
+    {
+      "period": "2024_4T",
+      "tables": {
+        "B01": {
+          "csv_sha256": "692b51240bbe8b185e46b56a74596e4a160d8648bf8c973df42f7d1619adfe97",
+          "rows": 17311,
+          "bom": true
+        },
+        "B02": {
+          "csv_sha256": "8079a1c8f337d02809dc55cab35563fc7312c259e4de06f25e2bcd4e3cc8abc3",
+          "rows": 104,
+          "bom": true
+        },
+        "B03": {
+          "csv_sha256": "866d20d130471c2fda06a06de66044a8d5d0c8f21a201fec89ce65f00b08b36c",
+          "rows": 25,
+          "bom": true
+        }
+      },
+      "ids": 10608
+    },
+    {
+      "period": "2025_1T",
+      "tables": {
+        "B01": {
+          "csv_sha256": "fd278b4aadfb2855bb67bc2b792fa5a654ec04edf29627daff6284044add34f5",
+          "rows": 17275,
+          "bom": true
+        },
+        "B02": {
+          "csv_sha256": "13103419ecf181c79249edc62aed4dcfc38c339de554298692a2f85b9026e36b",
+          "rows": 105,
+          "bom": true
+        },
+        "B03": {
+          "csv_sha256": "996d5d094d8f2e662bbbb730954eb2c583ceac8cbd116a1af9b321d1583930a4",
+          "rows": 27,
+          "bom": true
+        }
+      },
+      "ids": 10596,
+      "diff": {
+        "geometry": {
+          "added": 49,
+          "removed": 61,
+          "changed": 11
+        },
+        "attributes": {
+          "added": 49,
+          "removed": 61,
+          "changed": 586
+        },
+        "schedules": {
+          "added": 1,
+          "removed": 0,
+          "changed": 0
+        },
+        "tariffs": {
+          "added": 2,
+          "removed": 0,
+          "changed": 3
+        }
+      }
+    },
+    {
+      "period": "2025_2T",
+      "tables": {
+        "B01": {
+          "csv_sha256": "fd278b4aadfb2855bb67bc2b792fa5a654ec04edf29627daff6284044add34f5",
+          "rows": 17275,
+          "bom": true
+        },
+        "B02": {
+          "csv_sha256": "13103419ecf181c79249edc62aed4dcfc38c339de554298692a2f85b9026e36b",
+          "rows": 105,
+          "bom": true
+        },
+        "B03": {
+          "csv_sha256": "996d5d094d8f2e662bbbb730954eb2c583ceac8cbd116a1af9b321d1583930a4",
+          "rows": 27,
+          "bom": true
+        }
+      },
+      "ids": 10596,
+      "diff": {
+        "geometry": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "attributes": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "schedules": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "tariffs": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        }
+      }
+    },
+    {
+      "period": "2025_3T",
+      "tables": {
+        "B01": {
+          "csv_sha256": "fd278b4aadfb2855bb67bc2b792fa5a654ec04edf29627daff6284044add34f5",
+          "rows": 17275,
+          "bom": true
+        },
+        "B02": {
+          "csv_sha256": "13103419ecf181c79249edc62aed4dcfc38c339de554298692a2f85b9026e36b",
+          "rows": 105,
+          "bom": true
+        },
+        "B03": {
+          "csv_sha256": "996d5d094d8f2e662bbbb730954eb2c583ceac8cbd116a1af9b321d1583930a4",
+          "rows": 27,
+          "bom": true
+        }
+      },
+      "ids": 10596,
+      "diff": {
+        "geometry": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "attributes": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "schedules": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "tariffs": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        }
+      }
+    },
+    {
+      "period": "2025_4T",
+      "tables": {
+        "B01": {
+          "csv_sha256": "fd278b4aadfb2855bb67bc2b792fa5a654ec04edf29627daff6284044add34f5",
+          "rows": 17275,
+          "bom": true
+        },
+        "B02": {
+          "csv_sha256": "13103419ecf181c79249edc62aed4dcfc38c339de554298692a2f85b9026e36b",
+          "rows": 105,
+          "bom": true
+        },
+        "B03": {
+          "csv_sha256": "996d5d094d8f2e662bbbb730954eb2c583ceac8cbd116a1af9b321d1583930a4",
+          "rows": 27,
+          "bom": true
+        }
+      },
+      "ids": 10596,
+      "diff": {
+        "geometry": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "attributes": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "schedules": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "tariffs": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        }
+      }
+    },
+    {
+      "period": "2026_1T",
+      "tables": {
+        "B01": {
+          "csv_sha256": "fd278b4aadfb2855bb67bc2b792fa5a654ec04edf29627daff6284044add34f5",
+          "rows": 17275,
+          "bom": true
+        },
+        "B02": {
+          "csv_sha256": "13103419ecf181c79249edc62aed4dcfc38c339de554298692a2f85b9026e36b",
+          "rows": 105,
+          "bom": true
+        },
+        "B03": {
+          "csv_sha256": "996d5d094d8f2e662bbbb730954eb2c583ceac8cbd116a1af9b321d1583930a4",
+          "rows": 27,
+          "bom": true
+        }
+      },
+      "ids": 10596,
+      "diff": {
+        "geometry": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "attributes": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "schedules": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "tariffs": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        }
+      }
+    },
+    {
+      "period": "2026_3T",
+      "tables": {
+        "B01": {
+          "csv_sha256": "fd278b4aadfb2855bb67bc2b792fa5a654ec04edf29627daff6284044add34f5",
+          "rows": 17275,
+          "bom": true
+        },
+        "B02": {
+          "csv_sha256": "13103419ecf181c79249edc62aed4dcfc38c339de554298692a2f85b9026e36b",
+          "rows": 105,
+          "bom": true
+        },
+        "B03": {
+          "csv_sha256": "996d5d094d8f2e662bbbb730954eb2c583ceac8cbd116a1af9b321d1583930a4",
+          "rows": 27,
+          "bom": true
+        }
+      },
+      "ids": 10596,
+      "diff": {
+        "geometry": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "attributes": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "schedules": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "tariffs": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        }
+      }
+    }
+  ],
+  "fields": {
+    "B01": {
+      "ID_TRAM": {
+        "empty": 0,
+        "distinct": 10596,
+        "examples": [
+          "7",
+          "8",
+          "13"
+        ]
+      },
+      "UTM_IX": {
+        "empty": 0,
+        "distinct": 17110,
+        "examples": [
+          "431371.206",
+          "431322.330",
+          "431288.758"
+        ]
+      },
+      "UTM_FX": {
+        "empty": 0,
+        "distinct": 17150,
+        "examples": [
+          "431359.176",
+          "431311.483",
+          "431273.443"
+        ]
+      },
+      "UTM_IY": {
+        "empty": 0,
+        "distinct": 17112,
+        "examples": [
+          "4582803.652",
+          "4582399.137",
+          "4582305.752"
+        ]
+      },
+      "UTM_FY": {
+        "empty": 0,
+        "distinct": 17161,
+        "examples": [
+          "4582803.655",
+          "4582420.894",
+          "4582322.247"
+        ]
+      },
+      "LATITUD_I": {
+        "empty": 0,
+        "distinct": 17134,
+        "examples": [
+          "41.393835137424",
+          "41.390187728711",
+          "41.389343795848"
+        ]
+      },
+      "LONGITUD_I": {
+        "empty": 0,
+        "distinct": 17134,
+        "examples": [
+          "2.17906934937",
+          "2.178530657554",
+          "2.17813975191"
+        ]
+      },
+      "LATITUD_F": {
+        "empty": 0,
+        "distinct": 17171,
+        "examples": [
+          "41.39383413787",
+          "41.390382755548",
+          "41.389491048696"
+        ]
+      },
+      "LONGITUD_F": {
+        "empty": 0,
+        "distinct": 17171,
+        "examples": [
+          "2.178925470618",
+          "2.17839846809",
+          "2.177954726381"
+        ]
+      },
+      "ID_TARIFA": {
+        "empty": 0,
+        "distinct": 11,
+        "examples": [
+          "46",
+          "52",
+          "54"
+        ]
+      },
+      "ID_HORARIO": {
+        "empty": 0,
+        "distinct": 56,
+        "examples": [
+          "82",
+          "76",
+          "81"
+        ]
+      },
+      "ID_TARIFA1": {
+        "empty": 5632,
+        "distinct": 1,
+        "examples": [
+          "52"
+        ]
+      },
+      "ID_HORARIO1": {
+        "empty": 0,
+        "distinct": 56,
+        "examples": [
+          "82",
+          "76",
+          "81"
+        ]
+      },
+      "TIPUS_TRAM": {
+        "empty": 0,
+        "distinct": 5,
+        "examples": [
+          "AZL",
+          "VR",
+          "VM"
+        ]
+      },
+      "ADREÇA": {
+        "empty": 0,
+        "distinct": 10585,
+        "examples": [
+          "ROGER DE FLOR, 79, C",
+          "LLUIS EL PIADOS, 9 , C",
+          "MENDEZ NUÑEZ, 9, C"
+        ]
+      },
+      "COLOR_RGB": {
+        "empty": 0,
+        "distinct": 5,
+        "examples": [
+          "0000FF",
+          "008000",
+          "00FF00"
+        ]
+      },
+      "PLACES": {
+        "empty": 0,
+        "distinct": 71,
+        "examples": [
+          "5",
+          "10",
+          "9"
+        ]
+      }
+    },
+    "B02": {
+      "ID_HORARI": {
+        "empty": 0,
+        "distinct": 105,
+        "examples": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      "CODI_HORARI": {
+        "empty": 0,
+        "distinct": 105,
+        "examples": [
+          "H1",
+          "H2",
+          "H3"
+        ]
+      },
+      "DESCRIPCIO": {
+        "empty": 0,
+        "distinct": 98,
+        "examples": [
+          "de Dl a Ds de 09:00 a 14:00 i de 16:00  a 20:00",
+          "de Dl a Dv de 09:00 a 14:00 i de 16:00  a 20:00",
+          "de Dl a Dv de 09:00 a 14:00 i de 16:00  a 20:00, Ds de 09:00 a 14:00"
+        ]
+      },
+      "DESC_CURTA": {
+        "empty": 0,
+        "distinct": 95,
+        "examples": [
+          "de Dl a Ds 9-14 i 16-20",
+          "de Dl a Dv 9-14 i 16-20",
+          "de Dl a Dv 9-14 i 16-20 Ds 9-14"
+        ]
+      },
+      "INCLUS_FESTIUS": {
+        "empty": 0,
+        "distinct": 2,
+        "examples": [
+          "0",
+          "1"
+        ]
+      },
+      "PARQUING_SOLS_DINS_HORARI": {
+        "empty": 0,
+        "distinct": 2,
+        "examples": [
+          "0",
+          "1"
+        ]
+      }
+    },
+    "B03": {
+      "ID_TARIFA": {
+        "empty": 0,
+        "distinct": 27,
+        "examples": [
+          "46",
+          "47",
+          "48"
+        ]
+      },
+      "ID_TIPUS_CONFIGURACIO": {
+        "empty": 0,
+        "distinct": 8,
+        "examples": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      "ID_TIPUS_TARIFA": {
+        "empty": 0,
+        "distinct": 8,
+        "examples": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      "CODI_TARIFA": {
+        "empty": 0,
+        "distinct": 27,
+        "examples": [
+          "A",
+          "B",
+          "C"
+        ]
+      },
+      "TIPUS_FRACCIO": {
+        "empty": 0,
+        "distinct": 3,
+        "examples": [
+          "1",
+          "2",
+          "0"
+        ]
+      },
+      "TEMPS_MAXIM": {
+        "empty": 0,
+        "distinct": 9,
+        "examples": [
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      "TEMPS_MINIM": {
+        "empty": 0,
+        "distinct": 2,
+        "examples": [
+          "0",
+          "1"
+        ]
+      },
+      "DESCRIPCIO": {
+        "empty": 0,
+        "distinct": 24,
+        "examples": [
+          "2,50 euros/hora Temp.max Est. 2 hores",
+          "2,25 euros/hora Temp.max Est. 2 hores",
+          "1,96 euros/hora Temp.max Est. 3 hores"
+        ]
+      },
+      "DESC_CURTA": {
+        "empty": 0,
+        "distinct": 24,
+        "examples": [
+          "2,50 E/h <= 2h",
+          "2,25 E/h <= 2h",
+          "1,96 E/h <= 3h"
+        ]
+      },
+      "IMPORT_FRACCIO": {
+        "empty": 0,
+        "distinct": 15,
+        "examples": [
+          "2.5",
+          "2.25",
+          "1.96"
+        ]
+      },
+      "IMPORT_MAXIM": {
+        "empty": 0,
+        "distinct": 19,
+        "examples": [
+          "5",
+          "4.5",
+          "5.88"
+        ]
+      }
+    }
+  },
+  "multiple_parts": 3462,
+  "categories": {
+    "AZL": 929,
+    "VR": 370,
+    "VM": 6266,
+    "BUS": 22,
+    "DUM": 3009
+  },
+  "issues_by_id": {
+    "color_mismatch": 392,
+    "check_geometry": 50,
+    "boundary": 76,
+    "invalid_capacity": 1,
+    "missing_schedule": 1,
+    "missing_tariff": 1,
+    "outside": 1,
+    "dum_capacity": 207,
+    "dum_missing": 69,
+    "dum_text": 162,
+    "dum_hours_only": 15,
+    "malformed_time": 94
+  },
+  "flagged_ids": 928,
+  "references_resolved": 10595,
+  "coordinate_difference": {
+    "max_m": 0.8934,
+    "median_m": 0.7033
+  },
+  "proposed_areas": [
+    "la Dreta de l'Eixample",
+    "Sant Gervasi - Galvany"
+  ],
+  "visits": 200
+}

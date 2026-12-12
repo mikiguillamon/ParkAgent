@@ -1,0 +1,239 @@
+"""Loopback-only prototype. The operator owns the whole machine, including the simulator."""
+
+import hashlib
+import json
+import re
+import secrets
+from contextlib import closing
+from datetime import datetime
+from enum import Enum
+from http.cookies import SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Lock
+from urllib.parse import parse_qs, urlsplit
+
+from services.app.planner import City, period, simulate
+from services.app.prices import manual_price
+from services.ingestion.fetch import ROOT
+from services.ingestion.parking import catalog
+
+from .community import Community
+from .store import Ledger
+
+WEB = Path(__file__).with_name("ui")
+ASSETS = {
+    "/comunidad": "community.html",
+    "/common.js": "common.js",
+    "/community.js": "community.js",
+    "/style.css": "style.css",
+}
+INTERNAL = {"/revision": "desk.html", "/desk.js": "desk.js"}
+APP = ROOT / "services/app/ui"
+PLANNER = {
+    "/": "index.html",
+    "/operaciones": "operations.html",
+    **{
+        "/" + name: name
+        for name in (
+            "app.js",
+            "map.js",
+            "locations.js",
+            "calculator.js",
+            "app.css",
+            "text.js",
+            "icon.svg",
+            "operations.js",
+            "manifest.webmanifest",
+            "sw.js",
+        )
+    },
+}
+TYPES = {
+    ".html": "text/html",
+    ".css": "text/css",
+    ".js": "text/javascript",
+    ".svg": "image/svg+xml",
+    ".webmanifest": "application/manifest+json",
+}
+
+
+def json_default(obj):
+    if isinstance(obj, datetime):
+        return obj.isoformat()
+    if isinstance(obj, Enum):
+        return obj.value
+    raise TypeError("Objeto no serializable")
+
+
+def review_dir(version):
+    base = ROOT / "Data/derived/BCN" / version[:12]
+    for path in sorted((base / "via").glob("*/resumen.json"), reverse=True):
+        if json.loads(path.read_bytes())["base"] == version:
+            return path.parent
+    return base
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass  # Don't log street searches or cookie values.
+
+    def reply(self, status, data, mime="application/json", cookie=None, compressed=False):
+        if not compressed and mime == "application/json":
+            data = json.dumps(data, ensure_ascii=False, default=json_default).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        if compressed:
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        csp = "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        if self.path.split("?")[0] in ("/mapa.html", "/discrepancias.html"):
+            csp += "; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+        self.send_header("Content-Security-Policy", csp)
+        if cookie:
+            self.send_header(
+                "Set-Cookie",
+                f"participant={cookie}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000",
+            )
+        self.end_headers()
+        self.wfile.write(data)
+
+    def serve(self, posting):
+        host = f"127.0.0.1:{self.server.server_port}"
+        if self.headers.get("Host") != host or (
+            posting and self.headers.get("Origin") != "http://" + host
+        ):
+            return self.reply(403, {"error": "Solo acceso local"})
+        url = urlsplit(self.path)
+        path = url.path
+        if not posting and path == "/favicon.ico":
+            return self.reply(204, b"", "image/x-icon")
+        public = path in ASSETS or path in (
+            "/text.js",
+            "/api/tasks",
+            "/api/places",
+            "/api/mine",
+            "/api/report",
+            "/api/answer",
+            "/api/withdraw",
+        )
+        if not public and self.server.community_only:
+            return self.reply(403, {"error": "Solo comunidad"})
+        cookie = SimpleCookie(self.headers.get("Cookie", "")).get("participant")
+        identity = cookie.value if cookie and re.fullmatch("[a-f0-9]{64}", cookie.value) else None
+        assets = ASSETS | INTERNAL
+        if not posting and (path in assets or path in PLANNER):
+            asset = APP / PLANNER[path] if path in PLANNER else WEB / assets[path]
+            token = secrets.token_hex(32) if path in ("/comunidad", "/") and not identity else None
+            content = asset.read_bytes()
+            if self.server.community_only and path == "/comunidad":
+                content = content.replace(b"<body ", b"<body data-community-only ")
+            if self.server.simulation and asset.suffix == ".html":
+                content = content.replace(b"<body ", b"<body data-simulation ")
+            return self.reply(200, content, TYPES[asset.suffix], token)
+        query = parse_qs(url.query)
+        search = query.get("q", [""])[0][:100]
+        if posting:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 4096 or self.headers.get_content_type() != "application/json":
+                raise ValueError("Se requiere un formulario JSON breve")
+            body = json.loads(self.rfile.read(length))
+            if not isinstance(body, dict) or any(
+                type(v)
+                is not {
+                    "stationary": bool,
+                    "hours": list,
+                    "generation": int,
+                    "revision": int,
+                    "enabled": bool,
+                    "authorized": bool,
+                }.get(k, str)
+                for k, v in body.items()
+            ):
+                raise ValueError("Formulario inválido")
+        if public and not identity:
+            return self.reply(403, {"error": "Abre el panel de comunidad para participar"})
+        actor = hashlib.sha256(identity.encode()).hexdigest() if identity else None
+        if posting and path == "/api/calculator":
+            return self.reply(200, manual_price(body, *period(body)))
+        with closing(Ledger(self.server.database)) as ledger:
+            community = Community(ledger)
+            if (not posting and path == "/api/city") or (
+                posting and path in ("/api/stay", "/api/preview", "/api/compare", "/api/option")
+            ):
+                with self.server.city_lock:
+                    version = ledger.latest()["version"]
+                    if not self.server.city or self.server.city.version != version:
+                        self.server.city = City(ROOT / "Data/derived/BCN" / version[:12])
+                    city = self.server.city
+                if not posting:
+                    return self.reply(200, city.compressed, compressed=True)
+                if path in ("/api/compare", "/api/option"):
+                    return self.reply(200, city.compare(ledger, body, path == "/api/option"))
+                if path == "/api/preview":
+                    return self.reply(200, city.preview(ledger, body))
+                return self.reply(200, city.stay(ledger, body, actor or ""))
+            if posting and path == "/api/simulate":
+                return self.reply(200, simulate(body))
+            if not posting and path == "/api/coverage":
+                return self.reply(
+                    200, {"paused": ledger.paused(), "version": ledger.latest()["version"]}
+                )
+            if not posting and path == "/api/operations":
+                return self.reply(200, {**ledger.operations(), "parking": catalog()[1]["metrics"]})
+            if posting and path == "/api/area":
+                ledger.set_area(body["area"], body["enabled"], body["reason"])
+                return self.reply(200, {**ledger.operations(), "parking": catalog()[1]["metrics"]})
+            if not posting:
+                if path in ("/mapa.html", "/discrepancias.html"):
+                    file = review_dir(ledger.latest()["version"]) / path[1:]
+                    if not file.exists():
+                        return self.reply(404, {"error": "Regenera la auditoría de este corte"})
+                    html = file.read_bytes().replace(b"/*REVIEW_SERVER*/false", b"true")
+                    return self.reply(200, html, "text/html")
+                if path == "/api/queue":
+                    return self.reply(
+                        200, {"snapshot": dict(ledger.latest()), "cases": ledger.queue()}
+                    )
+                if path == "/api/detail":
+                    return self.reply(200, ledger.detail(query["id"][0]))
+                if path == "/api/tasks":
+                    return self.reply(200, community.tasks(actor, search))
+                if path == "/api/places":
+                    return self.reply(200, community.places(search))
+                if path == "/api/mine":
+                    return self.reply(200, community.mine(actor))
+            elif path == "/api/decision":
+                ledger.moderate(
+                    body["id"], body["revision"], body["action"], body.get("reason", "")
+                )
+                return self.reply(200, ledger.detail(body["id"]))
+            elif path == "/api/answer":
+                return self.reply(200, {"token": community.answer(actor, body)})
+            elif path == "/api/report":
+                return self.reply(200, {"token": community.report(actor, body)})
+            elif path == "/api/withdraw":
+                community.withdraw(actor, body["token"])
+                return self.reply(200, {"withdrawn": True})
+        self.reply(404, {"error": "Ruta desconocida"})
+
+    def do_GET(self):
+        try:
+            self.serve(self.command == "POST")
+        except (ValueError, KeyError) as exc:
+            self.reply(400, {"error": str(exc) if isinstance(exc, ValueError) else "Faltan campos"})
+
+    do_POST = do_GET
+
+
+def make_server(database, port, community_only=False, simulation=False):
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.database = database
+    server.community_only = community_only
+    server.simulation = simulation
+    server.city = None
+    server.city_lock = Lock()
+    return server

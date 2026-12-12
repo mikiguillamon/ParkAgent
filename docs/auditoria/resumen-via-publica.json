@@ -1,0 +1,145 @@
+{
+  "as_of": "2026-12-12",
+  "base": "b033d6f48549642757da05147fdfcd18437a580d00904e538c7ab3d78881359a",
+  "manifest_sha256": "631c845eb1c3b32d532539febe24b7ea16530d3bec3e3622035fcac684704083",
+  "status": "observations_only",
+  "radii_m": {
+    "posts": 6,
+    "reservations": 3,
+    "works": 30
+  },
+  "sample": {
+    "sign_nearby": 126,
+    "work_nearby": 14,
+    "reservation_nearby": 117,
+    "work_intersection": 5,
+    "dum_not_found": 29,
+    "reservation_aligned": 43,
+    "dum_nearby": 71,
+    "dum_single_alignment": 40,
+    "dum_schedule_candidate": 40,
+    "dum_multiple": 1
+  },
+  "inventory": {
+    "signs": {
+      "support_rows": 151065,
+      "open_supports": 70804,
+      "rows": 262293,
+      "open_rows": 133835,
+      "unknown_code": 20196,
+      "ambiguous_code": 1410,
+      "latest_registration": "2025-07-18",
+      "selected_supports": 28813
+    },
+    "furniture": {
+      "rows": 10787,
+      "latest_registration": "2026-11-06",
+      "types": {
+        "Sevillano vermell": 85,
+        "Sevillano blau": 1783,
+        "Barcelona 92 Carril Bici": 6566,
+        "Sevillano Verd": 1713,
+        "Barcelona 92 Carril Bici2": 38,
+        "G. Via de les Corts Catalanes": 70,
+        "Varis llocs": 43,
+        "Pilona flexible": 389,
+        "BCN92 Carril Bici Extraíble": 26,
+        "Barcelona 92 Carril Bici3": 23,
+        "Sevillano negre": 25,
+        "Retenedor": 6,
+        "Barcelona 92 Carril Bici Negra": 20
+      }
+    },
+    "reservations": {
+      "rows": 36240,
+      "dum_with_schedule": 3086,
+      "dum_after_2025_q1": 549,
+      "latest_registration": "2026-10-29",
+      "types": {
+        "PMR": 7540,
+        "Càrrega i descàrrega DUM": 3104,
+        "Altres": 186,
+        "Motos calçada": 17507,
+        "Bicicletes vorera": 3122,
+        "Terrassa bar o restaurante Covid-19": 707,
+        "Salut": 176,
+        "Bicicletes calçada": 1310,
+        "Motos vorera": 371,
+        "Policia": 43,
+        "Hotel": 144,
+        "Vehicles elèctric": 105,
+        "Cos Consular": 75,
+        "Bus Escolar": 62,
+        "Càrrega i descàrrega": 95,
+        "Bus / Autocar": 48,
+        "Taxis": 439,
+        "Correus": 43,
+        "Entorns escolars \"Protegim Escoles\"": 235,
+        "Ajuntament": 31,
+        "Oficial": 5,
+        "Jutjats": 9,
+        "Generalitat": 19,
+        "Càrrega i descàrrega mercat": 18,
+        "Estatal": 2,
+        "Estacionament lliure": 844
+      }
+    },
+    "works": {
+      "rows": 2021,
+      "in_progress_rows": 307,
+      "outside_period": 46,
+      "bad_geometry": 4,
+      "codes": 1836,
+      "candidate_codes": 230,
+      "mapped_codes": 226,
+      "polygons": 257
+    }
+  },
+  "by_area": {
+    "Barcelona": {
+      "segments": 10596,
+      "dum": 3009,
+      "reservation_nearby": 4986,
+      "sign_nearby": 5535,
+      "work_nearby": 1273,
+      "work_intersection": 296,
+      "reservation_aligned": 1193,
+      "dum_not_found": 1098,
+      "dum_nearby": 1911,
+      "dum_single_alignment": 1068,
+      "dum_schedule_candidate": 1066,
+      "dum_schedule_for_review": 28,
+      "dum_multiple": 71,
+      "invalid_area_geometry": 1
+    },
+    "la Dreta de l'Eixample": {
+      "segments": 394,
+      "dum": 209,
+      "sign_nearby": 241,
+      "work_nearby": 28,
+      "reservation_nearby": 257,
+      "reservation_aligned": 105,
+      "dum_not_found": 58,
+      "dum_nearby": 151,
+      "dum_single_alignment": 97,
+      "dum_schedule_candidate": 97,
+      "dum_multiple": 5,
+      "dum_schedule_for_review": 5,
+      "work_intersection": 5
+    },
+    "Sant Gervasi - Galvany": {
+      "segments": 408,
+      "dum": 144,
+      "work_nearby": 35,
+      "work_intersection": 10,
+      "sign_nearby": 226,
+      "reservation_nearby": 221,
+      "reservation_aligned": 51,
+      "dum_nearby": 75,
+      "dum_single_alignment": 40,
+      "dum_schedule_candidate": 40,
+      "dum_not_found": 69,
+      "dum_multiple": 6
+    }
+  }
+}

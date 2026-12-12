@@ -1,0 +1,35 @@
+{
+  "name": "aparcaments-bcn",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/aparcaments-bcn",
+  "publisher": "Gerència d'Àrea Agenda 2030, Transició Digital i Esports",
+  "license": "CC-BY-4.0",
+  "terms": "https://creativecommons.org/licenses/by/4.0/",
+  "catalog_modified": "2023-10-31T07:29:16.333764",
+  "metadata_sha256": "ab99fc447d0dfe4cc7a15868b66e65a09543cdb9dcb03a0a739f2f02e54e5b1c",
+  "files": [
+    {
+      "id": "8104b9b9-217e-4c7d-b323-c7b4419d2800",
+      "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/a8b29664-ab16-4341-9460-33f60d048d82/resource/8104b9b9-217e-4c7d-b323-c7b4419d2800/download",
+      "created": "2021-04-21T12:28:22.423177",
+      "last_modified": "2023-10-31T08:28:50.813644",
+      "name": "opendatabcn_transports_aparcaments_aparcaments-csv.csv",
+      "catalog_size": 931300,
+      "size": 931300,
+      "sha256": "5bb0f45473d51b5c4cd38d07157a493713c3ccbaa158df9901211d1d6bac1535",
+      "retrieved_at": "2026-12-12T15:25:56.154305+00:00",
+      "effective_at": null
+    },
+    {
+      "id": "3ed73d45-8ea6-4cdf-8984-11a4c4cfc9e8",
+      "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/a8b29664-ab16-4341-9460-33f60d048d82/resource/3ed73d45-8ea6-4cdf-8984-11a4c4cfc9e8/download",
+      "created": "2021-03-24T17:42:17.188294",
+      "last_modified": "2023-10-31T08:29:16.301205",
+      "name": "opendatabcn_transports_aparcaments_aparcaments-js.json",
+      "catalog_size": 36890508,
+      "size": 36956387,
+      "sha256": "2d68f08175f1062c7228af73b627db0bfe67497feb49c316c1e996ed795cd838",
+      "retrieved_at": "2026-12-12T15:25:53.751750+00:00",
+      "effective_at": null
+    }
+  ]
+}

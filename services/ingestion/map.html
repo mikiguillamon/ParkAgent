@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>ParkAgent · Auditoría de Barcelona</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px 4%;max-width:1380px;color:#162f32;background:#f8f8f4;font:16px/1.45 system-ui,sans-serif}
+header,nav,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:16px;border-bottom:1px solid #bdcbc6}
+strong{font-size:19px;letter-spacing:-.7px}b{color:#006d68}
+small,footer,dt{font-size:13px;color:#496467}
+h1{font-size:clamp(27px,4vw,42px);line-height:1.13;letter-spacing:-.045em;margin:28px 0 8px}
+p{margin:0 0 22px}
+nav{justify-content:start;margin-bottom:14px}
+button,input,select{background:white;border:1px solid #b0bfbc;border-radius:6px;color:inherit;font:inherit;padding:9px 12px;max-width:100%}
+button,select{cursor:pointer}button:disabled{opacity:.4;cursor:default}
+button:hover:enabled{background:#e8f4ef}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #007b79}
+input{flex:1;min-width:180px}
+main{display:grid;grid-template-columns:1fr minmax(320px,32%);border:1px solid #c0cdca;background:white;border-radius:10px;overflow:hidden}
+figure{margin:0;position:relative;background:radial-gradient(#c6d6d3 .75px,transparent 1px) 0 0/18px 18px,#ecf2ef;display:flex;align-items:center}
+svg{display:block;width:100%;height:clamp(460px,57vh,660px);padding:22px 10px 38px}
+path, circle{vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+figcaption{position:absolute;left:1em;bottom:.6em;display:flex;gap:16px;font-size:13px;background:#ecf2eff2;padding:4px 8px}
+aside{padding:22px 24px;border-left:1px solid #c0cdca}
+h2{font-size:22px;letter-spacing:-.6px;line-height:1.2;overflow-wrap:anywhere;margin:15px 0}
+#alert{color:#87330c;background:#fff0df;border-left:3px solid #ca510e;padding:10px 14px;font-size:14px;margin:12px 0}
+dd{margin:4px 0 14px}dt{border-top:1px solid #dee5e3;padding-top:10px}
+footer{padding:14px 0}#counter{font-variant-numeric:tabular-nums}
+@media(max-width:820px){body{padding:16px}main{display:block}aside{border-left:0;border-top:1px solid #c0cdca}svg{height:360px}figcaption{left:4px;gap:9px}nav>*{flex:1 1 200px}}
+#zoom{position:absolute;top:12px;right:12px;z-index:1;box-shadow:0 2px 6px #163c3812}
+figcaption{flex-wrap:wrap;border-radius:4px}
+dd{overflow-wrap:anywhere}
+details{font-size:14px;overflow-wrap:anywhere;margin:10px 0}
+summary{cursor:pointer;color:#006560;font-weight:600}
+details div{margin-top:8px;padding-left:10px;border-left:2px solid #b7cfca}
+details small{display:block}
+a{color:#006560;text-underline-offset:2px}
+#recency{font-size:14px}
+main.enriched{grid-template-columns:1fr minmax(355px,36%)}
+main.enriched aside{display:flex;flex-direction:column;max-height:clamp(510px,63vh,760px)}
+main.enriched section{overflow:auto;padding-right:10px}
+main.enriched svg{height:clamp(510px,63vh,760px);padding:56px 10px 52px}
+main.enriched dd{font-size:15px;margin-bottom:12px}
+@media(max-width:820px){main.enriched aside{max-height:none}main.enriched svg{height:380px;padding:52px 8px 65px}figcaption{font-size:12px;gap:4px 10px}}
+</style>
+<header><strong><b>Park</b>Agent</strong><a id="home" href="/" hidden>Explorar Barcelona</a><small id="meta"></small><a href="discrepancias.html">Discrepancias de Barcelona →</a></header>
+<h1>Revisión de tramos en Barcelona</h1>
+<p>Uso interno. La vigencia y el lado de la calle están pendientes de verificación.</p>
+<nav aria-label="Filtros de revisión">
+<select id="area" aria-label="Barrio"></select>
+<select id="mode" aria-label="Selección"><option value="flag">Con incidencias</option><option value="sample">Muestra de campo</option><option value="all">Todos los tramos</option></select>
+<input type="search" id="query" placeholder="Buscar calle o ID en la selección" aria-label="Buscar calle o ID en la selección">
+</nav>
+<main>
+<figure>
+<button id="zoom" hidden>Ver entorno</button>
+<svg id="map" role="img" aria-label="Tramos del barrio, norte arriba. Usa Anterior y Siguiente para recorrerlos"></svg>
+<figcaption id="legend"><span style="color:#963406">◆ Incidencia</span><span style="color:#006960">━ Sin alerta inicial</span><span>◉ Selección</span></figcaption>
+<figcaption id="detailLegend" hidden style="display:none"><span>━ Tramo</span><span style="color:#934615">┄ Reserva</span><span style="color:#5633bc">● Soporte</span><span style="color:#13598c">▧ Obra</span></figcaption>
+</figure>
+<aside>
+<div class="line"><span id="counter"></span><div><button id="back" aria-label="Anterior">←</button> <button id="next" aria-label="Siguiente">→</button></div></div>
+<section aria-live="polite">
+<h2 id="address"></h2>
+<small id="type"></small>
+<div id="actions" hidden><a id="openCase">Revisión interna</a> · <a id="flagChange">Avisar de un cambio</a></div>
+<div id="alert"></div>
+<div id="recency"></div>
+<details id="trace"><summary>Fuentes y fechas</summary></details>
+<dl id="details"></dl>
+</section>
+</aside>
+</main>
+<footer><span id="credit"></span><span id="version"></span></footer>
+<script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id);
+if(/*REVIEW_SERVER*/false)el('home').hidden=false;
+const labels={dum_text:'Los textos de horario difieren',dum_capacity:'Las capacidades difieren',
+ dum_hours_only:'Cambia la condición de uso fuera de horario',dum_missing:'Zona ausente en B08',
+ malformed_time:'Formato de hora anómalo',invalid_capacity:'Capacidad no válida',
+ check_geometry:'Revisar geometría',color_mismatch:'Color distinto en el catálogo',
+ missing_schedule:'Horario sin referencia',missing_tariff:'Tarifa sin referencia'};
+const kinds={DUM:'Distribución de mercancías',AZL:'Área azul',VM:'Área verde',VR:'Residentes',BUS:'Autobús'};
+const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const svg=el('map');
+let matches=[],index=0,selected,detail=false,point,path,overview;
+function shape(tag,attrs){
+ const node=document.createElementNS(svg.namespaceURI,tag);
+ for(const [attr,value] of Object.entries(attrs))node.setAttribute(attr,value);
+ svg.append(node);
+ return node;
+}
+function field(key,val){
+ const title=document.createElement('dt'),value=document.createElement('dd');
+ title.textContent=key;
+ value.textContent=val;
+ el('details').append(title,value);
+}
+const stamp=value=>value?value.slice(0,10).split('-').reverse().join('/'):'fecha desconocida';
+function provenance(p){
+ const panel=el('trace'),note=el('recency');
+ panel.open=false;
+ panel.replaceChildren(panel.querySelector('summary'));
+ note.replaceChildren();
+ panel.hidden=!p;
+ if(!p)return;
+ const records=new Map();
+ function include(key,description){
+   if(!records.has(key))records.set(key,new Set());
+   if(description)records.get(key).add(description);
+ }
+ for(const issue of p.issues){
+   const key=issue.newest_reference;
+   const text=document.createElement('div');
+   text.textContent=issue.field+' · '+(key?'Referencia más reciente en '+data.sources[key].name+' ('+key+'), '+stamp(data.sources[key].reference):'Sin dos referencias comparables');
+   note.append(text);
+   for(const side of [issue.left,issue.right].filter(Boolean)){
+     include(side.source,[side.record_id!=null?'ID '+side.record_id:'',issue.field,side.value??'Sin valor comparable'].filter(v=>v!=='').join(' · '));
+   }
+ }
+ if(p.issues.length){
+   const warning=document.createElement('small');
+   warning.textContent='Vigencia sin confirmar. Las fechas pueden corresponder a archivos u observaciones.';
+   note.append(warning);
+   const link=document.createElement('a');
+   link.href='discrepancias.html#'+encodeURIComponent(p.ID_TRAM);
+   link.textContent='Comparar fuentes →';
+   note.append(document.createElement('br'),link);
+ }
+ include('B01','Tramo '+p.ID_TRAM);
+ include('B02','Horario '+p.ID_HORARIO);
+ if(p.street?.reservations.length)include('B07','La fecha de alta de la reserva no indica cuándo cambió el horario.');
+ if(p.street?.posts.length)for(const key of ['B04','B05','BCN-TIP'])include(key);
+ if(p.street?.works.length)include('B10');
+ for(const [key,values] of records){
+   const meta=data.sources[key],entry=document.createElement('div'),link=document.createElement('a');
+   link.textContent=key+' · '+meta.name;
+   if(meta.url.startsWith('https://opendata-ajuntament.barcelona.cat/')){
+     link.href=meta.url;link.target='_blank';link.rel='noopener noreferrer';
+   }
+   entry.append(link);
+   const identical=meta.first_identical_period?' · CSV idéntico en '+meta.first_identical_period.replace('_',' '):'';
+   for(const text of [meta.publisher,meta.reference_kind+' · '+stamp(meta.reference)+identical,...values]){
+     const row=document.createElement('small');row.textContent=text;entry.append(row);
+   }
+   panel.append(entry);
+ }
+}
+function observations(e){
+ const distance=r=>r.distance_m.toLocaleString('es-ES',{maximumFractionDigits:2})+' m';
+ for(const r of [...e.reservations].sort((a,b)=>Number(!!b.schedule)-Number(!!a.schedule))){
+   field('B07 · Reserva '+r.id+' · '+distance(r)+' · Alta '+stamp(r.since),
+     [r.category,r.schedule,r.aligned?'Solape bilateral ≥ 60 %':'Solo proximidad'].filter(Boolean).join(' · '));
+ }
+ for(const w of e.works){
+   field('B10 · '+w.id+' · '+(w.intersects?'Intersección':distance(w)),
+     (w.name||'Obra sin título')+' · '+stamp(w.start)+' a '+stamp(w.end));
+ }
+ for(const post of e.posts){
+   const signs=post.signals.filter(s=>s.label).map(s=>s.code+' · '+s.label+' · Alta '+stamp(s.since));
+   const other=post.signals.length-signs.length;
+   if(other)signs.push('Otros códigos sin interpretar ('+other+')');
+   field('B04 / B05 · Soporte '+post.id+' · '+distance(post),signs.join(' / '));
+ }
+ if(!e.posts.length&&!e.reservations.length&&!e.works.length)
+   field('Cruce espacial','Sin coincidencias en los radios de revisión.');
+}
+function focusMap(p){
+ const active=detail&&!!p;
+ el('zoom').textContent=active?'Ver barrio':'Ver entorno';
+ el('zoom').disabled=!p;
+ el('legend').style.display=active?'none':'flex';
+ el('detailLegend').style.display=active?'flex':'none';
+ el('detailLegend').hidden=!active;
+ svg.setAttribute('viewBox',overview);
+ if(!p)return;
+ selected=shape('g',{'pointer-events':'none'});
+ const mark=(tag,attrs)=>selected.append(shape(tag,attrs));
+ if(!active){
+   const [cx,cy]=p.point;
+   mark('circle',{cx,cy,r:47,fill:'white','fill-opacity':.7,stroke:'#152b30','stroke-width':2});
+   mark('path',{d:p.path,stroke:'#162f32','stroke-width':4,fill:'none'});
+   return;
+ }
+ const coords=p.lines.flat().map(point);
+ const xs=coords.map(c=>c[0]),ys=coords.map(c=>c[1]);
+ const x=Math.min(...xs),y=Math.min(...ys);
+ const pad=p.street.works.length?38:12;
+ svg.setAttribute('viewBox',[x-pad,y-pad,Math.max(...xs)-x+pad*2,Math.max(...ys)-y+pad*2].join(' '));
+ for(const {preview:g} of p.street.works){
+   for(const rings of (g.type==='Polygon'?[g.coordinates]:g.coordinates))
+     mark('path',{d:path(rings),stroke:'#2677a6',fill:'#79bae6','fill-opacity':.32,'fill-rule':'evenodd'});
+ }
+ mark('path',{d:p.path,stroke:'#162f32','stroke-width':5,fill:'none'});
+ for(const {preview:g} of p.street.reservations){
+   const lines=g.type==='LineString'?[g.coordinates]:g.coordinates;
+   mark('path',{d:path(lines),stroke:'#d56518','stroke-width':4,'stroke-dasharray':'7 5',fill:'none'});
+ }
+ for(const post of p.street.posts){
+   const [cx,cy]=point(post.preview.coordinates);
+   mark('circle',{cx,cy,r:pad===38?1.55:.68,stroke:'white','stroke-width':1.5,fill:'#6335ca'});
+ }
+}
+function select(i){
+ index=i;
+ selected?.remove();
+ const p=matches[i];
+ if(/*REVIEW_SERVER*/false){
+   el('actions').hidden=!p;
+   if(p){
+     el('openCase').href='/revision#'+encodeURIComponent(p.ID_TRAM);
+     el('flagChange').href='/comunidad?aviso=1&tramo='+encodeURIComponent(p.ID_TRAM);
+   }
+ }
+ el('counter').textContent=p?(i+1)+' de '+matches.length+(matches.length===1?' tramo':' tramos'):'0 tramos';
+ el('back').disabled=i<=0;
+ el('next').disabled=i>=matches.length-1;
+ el('address').textContent=p?.ADREÇA||'Sin resultados';
+ el('type').textContent=p?'ID '+p.ID_TRAM+' · '+(kinds[p.TIPUS_TRAM]||'Revisar categoría'):'Cambia el filtro o borra la búsqueda.';
+ el('alert').hidden=!p?.incidencias;
+ el('details').replaceChildren();
+ document.querySelector('section').scrollTop=0;
+ provenance(p);
+ focusMap(p);
+ if(!p)return;
+ el('alert').textContent=p.incidencias.split(', ').map(key=>labels[key]||key).join(' · ');
+ field('B02 · Horario · ZIP del '+stamp(data.sources.B02.reference),p.horario||'Sin referencia');
+ if(p.other.horario)field('B08 · Registro DUM del '+stamp(data.sources.B08.reference),p.other.horario);
+ if(p.issues.some(c=>c.issue==='dum_capacity'))field('Plazas declaradas · B01 y B08',p.PLACES+' frente a '+p.other.plazas);
+ if('soloEnHorario' in p.other)field('Solo en horario · B02 frente a B08',p.soloEnHorario+' frente a '+p.other.soloEnHorario);
+ if(p.street)observations(p.street);
+ if(!('plazas' in p.other))field('Plazas declaradas · B01',p.PLACES);
+ if(p.caso)field('Caso de campo',p.caso);
+ field('Inicio de la primera línea · latitud, longitud',p.lines[0][0].slice().reverse().map(v=>v.toFixed(6)).join(', '));
+}
+function draw(){
+ const area=data.areas[el('area').selectedIndex];
+ if(!area){select(0);return}
+ const [west,south,east,north]=area.bounds;
+ const dx=111200*Math.cos((north+south)*Math.PI/360);
+ point=([x,y])=>[(x-west)*dx,(north-y)*111200];
+ path=lines=>lines.map(line=>'M'+line.map(point).join('L')).join(' ');
+ svg.replaceChildren();
+ overview=[-70,-70,(east-west)*dx+140,(north-south)*111200+140].join(' ');
+ svg.setAttribute('viewBox',overview);
+ shape('path',{d:path(area.outline),stroke:'#90aaa5',fill:'#fafbf8','fill-rule':'evenodd'});
+ const q=clean(el('query').value.trim()),mode=el('mode').value;
+ matches=area.segments.filter(p=>(mode==='all'||(mode==='flag'?p.incidencias:mode==='sample'?p.caso:p.street?.flags.includes(mode)))&&
+   clean([p.ADREÇA,p.ID_TRAM,p.caso].join(' ')).includes(q));
+ for(const p of area.segments){
+   p.path=path(p.lines);
+   p.point=point(p.lines[0][0]);
+   shape('path',{d:p.path,fill:'none',stroke:'#c5d2cf','stroke-width':1.7});
+ }
+ matches.forEach((p,i)=>{
+   const tone=p.incidencias?'#c9490e':'#087f75';
+   shape('path',{d:p.path,fill:'none',stroke:tone,'stroke-width':3});
+   const target=shape('path',{d:p.path,fill:'none',stroke:'transparent','stroke-width':11,cursor:'pointer'});
+   target.addEventListener('click',()=>select(i));
+ });
+ select(0);
+}
+data.areas.forEach(a=>el('area').add(new Option(a.name)));
+el('meta').textContent='Inventario '+data.period+'   /   Contraste DUM '+data.date;
+el('credit').textContent=data.credit;
+el('version').textContent='Versión '+data.version;
+if(data.street){
+ document.querySelector('main').className='enriched';
+ document.querySelector('p').textContent='Revisión interna. La proximidad de señales, reservas u obras no confirma qué restricciones afectan al tramo.';
+ el('meta').textContent+='   /   Vía pública '+data.street.date;
+ el('version').textContent+=' · '+data.street.version;
+ for(const [key,label] of Object.entries({dum_nearby:'Reserva DUM cercana',dum_schedule_for_review:'Tres horarios para contrastar',reservation_nearby:'Reservas a 3 m o menos',sign_nearby:'Señales a 6 m o menos',work_nearby:'Obras a 30 m o menos',work_intersection:'Intersección con obras'})){
+   el('mode').add(new Option(label,key));
+ }
+ el('zoom').hidden=false;
+ el('zoom').onclick=()=>{detail=!detail;select(index)};
+}
+el('area').onchange=el('mode').onchange=el('query').oninput=draw;
+el('back').onclick=()=>select(index-1);
+el('next').onclick=()=>select(index+1);
+const initial=location.hash.slice(1);
+const targetArea=data.areas.findIndex(a=>a.segments.some(p=>p.ID_TRAM===initial));
+if(targetArea>=0){
+ el('area').selectedIndex=targetArea;
+ if(!data.areas[targetArea].segments.find(p=>p.ID_TRAM===initial).incidencias)el('mode').value='all';
+ el('query').value=initial;
+}
+draw();
+const target=matches.findIndex(p=>p.ID_TRAM===initial);
+if(target>=0)select(target);
+</script>
+</html>

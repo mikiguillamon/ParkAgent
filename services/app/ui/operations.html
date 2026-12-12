@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ParkAgent · Cobertura y datos</title>
+  <link rel="stylesheet" href="/style.css" />
+  <body class="desk">
+    <header>
+      <div class="wrap line">
+        <strong class="brand"><i>P</i>ParkAgent</strong>
+        <nav>
+          <a href="/">Explorar</a><a href="/revision">Revisión</a><strong>Cobertura</strong
+          ><a href="/mapa.html">Auditoría</a><a href="/discrepancias.html">Fuentes</a
+          ><a href="/comunidad">Comunidad ↗</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <p class="demo-only note">Simulación local · Los cambios quedan en una copia independiente.</p>
+      <p class="label" id="version">Barcelona</p>
+      <h1>Cobertura y datos</h1>
+      <p>
+        Suspende un barrio si hay problemas con sus datos. Los tramos y parkings desaparecen de la
+        búsqueda. Se conservan las incidencias y las observaciones.
+      </p>
+      <p class="note" id="parking"></p>
+      <div id="feedback" role="status"></div>
+      <div class="pair operations">
+        <section class="panel">
+          <h2>Estado por barrio</h2>
+          <p id="paused"></p>
+          <form id="coverage">
+            <label for="area">Barrio y tramos del inventario</label>
+            <select id="area" required></select>
+            <label for="reason">Motivo del cambio</label>
+            <select id="reason" required></select>
+            <button class="primary" id="submit" disabled>Aplicar</button>
+          </form>
+        </section>
+        <section class="panel">
+          <h2>Últimos cambios</h2>
+          <div id="history"></div>
+        </section>
+      </div>
+      <section class="panel">
+        <h2>Importaciones locales</h2>
+        <p>
+          La fecha de observación corresponde a la capa DUM. La descarga y la importación indican cuándo
+          recibimos los datos. Ninguna de estas fechas acredita vigencia.
+        </p>
+        <div id="imports"></div>
+      </section>
+      <footer>
+        Uso interno · Historial limitado a los últimos 50 movimientos de cada tipo · Zona horaria de
+        Barcelona
+      </footer>
+    </main>
+    <script type="module" src="/operations.js"></script>
+  </body>
+</html>

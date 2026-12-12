@@ -1,0 +1,9 @@
+Continuemos ParkAgent en /Users/mikiguillamon/ZZ_Dev/ParkAgent. Lee primero AGENTS.md y docs/relevo-02.md. Ahí tienes el estado de la primera entrega, las fuentes candidatas, las decisiones que siguen vigentes y los criterios de aceptación. Revisa la web actual y continúa sobre ella.
+
+Quiero que implementes y pruebes la segunda entrega web de Barcelona. La pregunta central es «¿Dónde puedo aparcar cerca de mi destino desde ahora o desde la hora que elija hasta mi salida, y cuánto me costará?». Quiero comparar opciones con la facilidad con la que se elige una ruta en Waze.
+
+Integra aparcamiento en calle y parkings de acceso público en el mismo mapa y listado. Calcula el precio total de la estancia en todos los casos que permitan las fuentes, con desglose, condiciones, fechas y confianza. Distingue precio, permiso y disponibilidad. Conserva los perfiles visitante y reparto, ES/CA y la revisión interna y comunitaria de discrepancias.
+
+Permíteme escribir una dirección o zona, marcar un punto, usar mi ubicación o pegar una ubicación compartida desde Waze, Google Maps, Mapas de Apple o una ficha de negocio de Google. Implementa también la recepción desde Compartir donde sea viable. Quiero escoger una opción, enviar su acceso de vehículos a Waze, Google Maps o Mapas de Apple y volver a por un plan B sin repetir la búsqueda. Conserva el destino original para el último tramo a pie.
+
+Trabaja en local con fuentes públicas o libres y recursos existentes. Sin contactos, correos, solicitudes institucionales, pagos ni despliegues. Si una integración tiene límites, implementa la mejor alternativa viable y explica qué se ha podido probar. Avanza hasta una versión funcional, no te quedes en la planificación. Al terminar, déjame la web local funcionando con enlaces, ejemplos reales para probarla, resultados de las pruebas y limitaciones.
