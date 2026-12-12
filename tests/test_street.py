@@ -225,7 +225,16 @@ class PublicInventoryTests(TestCase):
             with closing(Ledger(root / "Data/review/barcelona.sqlite3")) as ledger:
                 ledger.sync(base)
                 queue = ledger.queue()
-                self.assertEqual(len(queue), len(rows) + 20 + 2 + 160 + 3)
+                self.assertEqual(len(queue), len(rows) + 20 + 2 + 160 + 3 + 1)
+                map_case = ledger.detail("BCN:19:area_map")["history"][0]
+                check = map_case["issue"]
+                self.assertEqual(check["left"]["record_id"], "19")
+                self.assertIn("8 plazas", check["left"]["value"])
+                self.assertEqual(check["right"]["record_id"], "ALI BEI, 42, C (VM)")
+                self.assertIn("9 plazas", check["right"]["value"])
+                self.assertIsNone(check["newest_reference"])
+                self.assertIsNone(check["newest_effective"])
+                self.assertEqual(map_case["sources"]["AREA-MAP"]["reference"], "2026-12-12")
                 self.assertEqual(
                     {c["segment"] for c in queue if c["category"] == "blue_hours_only"},
                     {"555", "5272", "11028"},

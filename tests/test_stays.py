@@ -121,6 +121,8 @@ class BarcelonaTests(TestCase):
             "group",
         ):
             self.assertEqual(q[k], summary[k])
+        for k in ("area_free_until", "area_check"):
+            self.assertEqual(q.get(k), summary.get(k))
         self.assertFalse(q["free_verified"])
         self.assertEqual((q["occupancy"], q["access"]), ("unknown", "unknown"))
         if "timing" in q:
@@ -135,6 +137,112 @@ class BarcelonaTests(TestCase):
             self.assertEqual(local_time(body["end"]).astimezone(UTC), cursor)
             self.assertEqual(q, self.city.stay(self.db, body | {"segment": uid})["plan"])
         return q
+
+    def test_area_free_ends_at_the_next_meter_start_by_segment(self):
+        for uid, start, end, opening in (
+            ("19", "14T20:00", "15T08:00", "15T08:00"),
+            ("19", "12T10:00", "12T11:00", "14T08:00"),
+            ("3687", "12T10:00", "12T11:00", "14T09:00"),
+            ("100", "14T20:00", "15T08:00", "15T08:00"),
+            ("7", "14T20:00", "15T08:01", "15T09:00"),
+            ("7", "14T20:00", "15T09:00", "15T09:00"),
+            ("13", "12T20:00", "14T09:00", "14T09:00"),
+            ("14", "13T10:00", "13T11:00", "14T09:00"),
+            ("4578", "12T14:00", "12T14:01", "14T09:00"),
+            ("4934", "24T20:00", "25T09:00", "25T09:00"),
+        ):
+            with self.subTest(uid=uid, start=start, end=end):
+                q = self.quote(uid, start, end)
+                until = "2026-12-" + opening + ":00+01:00"
+                self.assertEqual(q["area_free_until"], until)
+                self.assertEqual(q["horizon"], {"until": until, "kind": "start"})
+                self.assertEqual(q["timing"]["parts"][0]["area_free_until"], until)
+                self.assertEqual((q["fee_kind"], q["fee_cents"]), ("outside", 0))
+                self.assertIsNone(q["cents"])
+                self.assertIsNone(q["first_action"])
+                self.assertEqual(q["use"], "unknown")
+                refs = {e["id"]: e for e in q["evidence"]}
+                self.assertEqual(refs["meter_out"]["source"], "SMOU-FAQ")
+                self.assertEqual(refs["area_hours"]["source"], "B02")
+                if uid in ("3687", "19"):
+                    self.assertEqual(refs["area_map"]["url"], "https://areaverda.cat/es/plano")
+                if uid == "100":
+                    self.assertIn("B04/1723762", refs)
+                if uid == "7":
+                    self.assertTrue(q["nearby_reservation"])
+
+    def test_area_free_never_covers_a_mixed_stay_or_guesses_other_uses(self):
+        for uid, hour in (("19", "08"), ("7", "09")):
+            with self.subTest(uid=uid):
+                q = self.quote(uid, "14T19:30", f"15T{hour}:01")
+                self.assertNotIn("area_free_until", q)
+                parts = q["timing"]["parts"]
+                self.assertEqual(
+                    [p.get("area_free_until") for p in parts],
+                    [None, f"2026-12-15T{hour}:00:00+01:00", None],
+                )
+                plus = self.quote(uid, "14T20:00", f"15T{hour}:01")
+                self.assertNotIn("area_free_until", plus)
+                self.assertEqual(plus["first_action"]["at"], parts[1]["area_free_until"])
+        for uid in (
+            "555",
+            "5272",
+            "11028",
+            "8",
+            "22",
+            "8707",
+            "8507",
+            "8999",
+            "967",
+            "13475",
+            "19050",
+            "6602",
+            "11507",
+            "L-111323",
+            "P-93308083222",
+        ):
+            with self.subTest(uid=uid):
+                self.assertNotIn("area_free_until", self.quote(uid, "14T22:00", "15T07:59"))
+        for uid, a, b in (
+            ("13", "12T10:00", "12T11:00"),
+            ("4578", "12T13:59", "12T14:01"),
+            ("4934", "13T10:00", "13T11:00"),
+            ("19", "25T10:00", "25T11:00"),
+            ("19", "24T22:00", "25T08:00"),
+            ("19", "31T22:00", "31T23:00"),
+        ):
+            self.assertNotIn("area_free_until", self.quote(uid, a, b))
+        for options in (DELIVERY, DELIVERY | {"deliveryCar": "yes"}, {"residence": "local"}):
+            self.assertNotIn("area_free_until", self.quote("19", "14T22:00", "15T07:00", **options))
+
+    def test_area_free_holds_on_missing_or_changed_sources_and_unresolved_panels(self):
+        def night(uid="19"):
+            return self.quote(uid, "14T22:00", "15T07:00")
+
+        for uid in ("4621", "5087", "18040", "196", "84"):
+            q = night(uid)
+            self.assertEqual(q["area_check"], "sign")
+            self.assertNotIn("area_free_until", q)
+            self.assertFalse(q["timing"]["free_hint"])
+            self.assertIsNone(q["horizon"])
+            self.assertIsNone(q["next_window"])
+            self.assertIn("B04", {item["source"] for item in q["evidence"]})
+        with patch.dict(self.city.evidence, {"19": {}}):
+            self.assertEqual(night()["area_check"], "inventory")
+            self.assertNotIn("area_free_until", night())
+        with patch.dict(self.city.sources["B01"], {"csv_sha256": "0" * 64}):
+            self.assertNotIn("area_free_until", night())
+        with patch("services.ingestion.curbs.SIGN_SHA", "0" * 64):
+            self.assertNotIn("area_free_until", night())
+            self.assertEqual(night("7")["area_check"], "inventory")
+        with patch.dict(self.city.sources["B07"], {"retrieved_at": "2023-01-01T10:00:00+00:00"}):
+            self.assertNotIn("area_free_until", night())
+        for source in ("SMOU-FAQ", "AREA-AZL", "OF312", "FEST"):
+            with self.subTest(source=source):
+                book = deepcopy(evidence.current())
+                book["sources"][source]["status"] = "withdrawn"
+                with patch.object(evidence, "current", return_value=book):
+                    self.assertNotIn("area_free_until", night("7"))
 
     def test_ali_bei_one_minute_later_and_ordinary_tax_only(self):
         start = "14T22:00"

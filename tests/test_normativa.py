@@ -142,6 +142,71 @@ class DocumentaryEvidenceTests(TestCase):
                     changed["sources"].pop(source)
                     self.assertFalse(available(key, "2026-12-12", changed))
 
+    def test_outside_meter_billing_ticket_and_permission_are_independent(self):
+        faq = self.sources["SMOU-FAQ"]
+        self.assertEqual(faq["url"], "https://www.smou.cat/es/faqs/parquimetro")
+        for source in ("SMOU-FAQ", "AREA-AZL", "AREA-VM", "AREA-NONRES"):
+            self.assertEqual(set(self.sources[source]["languages"]), {"ca", "en"})
+            for url in self.sources[source]["languages"].values():
+                self.assertEqual(urlsplit(url).scheme, "https")
+        for key in ("meter_out", "meter_limit", "meter_reserve", "outside_ticket"):
+            row = self.claims[key]
+            self.assertEqual(row["zones"], ["AZL", "VM"])
+            self.assertEqual(row["residency"], "ordinary_rate")
+            self.assertTrue(evidence.available(self.book, [key], REVIEW))
+            changed = deepcopy(self.book)
+            changed["sources"]["SMOU-FAQ"]["status"] = "reference"
+            self.assertFalse(evidence.available(changed, [key], REVIEW))
+            # The tax ordinance remains available even if a service FAQ is withdrawn.
+            self.assertTrue(evidence.available(changed, ["outside_fee"], REVIEW))
+        advance = self.claims["meter_out"]["conditions"]
+        self.assertTrue(advance["advance_start_supported"])
+        self.assertTrue(advance["requires_acceptance"])
+        self.assertEqual(advance["charge_starts"], "paid_window_open")
+        self.assertFalse(advance["proves_permission"])
+        self.assertFalse(
+            self.claims["meter_reserve"]["conditions"]["preauthorization_is_final_charge"]
+        )
+        self.assertEqual(self.claims["outside_ticket"]["result"], "unknown")
+        self.assertEqual(self.claims["meter_receipt"]["action"], "ticket")
+        self.assertEqual(self.claims["meter_limit"]["action"], "move")
+        limit = self.claims["meter_limit"]["conditions"]
+        self.assertFalse(limit["extension_beyond_limit"])
+        self.assertIsNone(limit["reset_after_break"])
+
+    def test_guides_are_zone_specific_and_cannot_fill_missing_signs(self):
+        blue, green = self.claims["azl_out"], self.claims["vm_out"]
+        self.assertEqual((blue["dimension"], blue["result"]), ("fee", "conditional"))
+        self.assertEqual((green["dimension"], green["result"]), ("use", "hint"))
+        for row in (blue, green):
+            self.assertFalse(row["conditions"]["proves_permission"])
+            self.assertTrue(row["conditions"]["alternate_use_must_be_checked"])
+        usual = self.claims["azl_schedule"]["conditions"]
+        self.assertEqual(usual["usual_windows"], [["09:00", "20:00"]])
+        for day in ("saturday", "sunday", "holidays"):
+            self.assertEqual(usual[day], "possible")
+        self.assertEqual(
+            self.claims["vm_schedule"]["conditions"]["possible_windows"],
+            [["08:00", "20:00"], ["08:00", "22:00"]],
+        )
+        self.assertEqual(
+            self.claims["vm_resident_schedule"]["conditions"]["usual_windows"],
+            [["08:00", "20:00"]],
+        )
+        for key in ("azl_schedule", "vm_schedule", "vm_resident_schedule"):
+            self.assertTrue(self.claims[key]["conditions"]["signed_hours_required"])
+        self.assertFalse(evidence.available(self.book, ["sign_examples"], REVIEW))
+        self.assertEqual(self.claims["parking_marks"]["result"], "unknown")
+
+    def test_rgc_change_of_municipal_powers_reference_in_october(self):
+        before, after = date(2026, 9, 30), date(2026, 10, 1)
+        self.assertEqual(self.sources["RD518"]["id"], "BOE-A-2026-13889")
+        self.assertTrue(evidence.available(self.book, ["municipal_legacy"], before))
+        self.assertFalse(evidence.available(self.book, ["municipal_legacy"], after))
+        self.assertFalse(evidence.available(self.book, ["municipal"], before))
+        self.assertTrue(evidence.available(self.book, ["municipal"], after))
+        self.assertIn("156", self.claims["municipal"]["locator"])
+
     def test_annual_calendar_labels_and_local_exceptions(self):
         calendar = self.sources["FEST"]["calendar"]
         self.assertEqual(calendar["2026"]["local"], ["05-25", "09-24"])

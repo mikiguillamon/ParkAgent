@@ -4,15 +4,44 @@ import json
 import re
 from collections import Counter
 from functools import lru_cache
+from pathlib import Path
 
 from services.review.schedules import parse
 
 from . import charging, unregulated
+from .area import WINDOWS
 from .fetch import CHECK, PIN, ROOT, digest, version
 from .inventories import DUM
 from .provenance import record, side
 
 free_records = unregulated.free_records
+
+SIGN_PATH = Path(__file__).with_name("area-signs.json")
+SIGN_SHA = "a342b9cf4ca2450751a47ef519c3d8042135aa07242c875e25f13c72a28a1f22"
+
+
+@lru_cache(maxsize=1)
+def _sign_index(path, stamp, expected):
+    raw = path.read_bytes()
+    return json.loads(raw) if digest(raw) == expected else None
+
+
+def _sign_data(sources):
+    try:
+        stat = SIGN_PATH.stat()
+        data = _sign_index(SIGN_PATH, (stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns), SIGN_SHA)
+    except OSError:
+        return None
+    if data and all(
+        (sources or {}).get(k, {}).get("sha256") == h for k, h in data["hashes"].items()
+    ):
+        return data
+    return None
+
+
+def area_signs_ready(sources):
+    return _sign_data(sources) is not None
+
 
 # Reviewed transcription of three B-7ab legends (no personal/free-text fields).
 # Open Data BCN · B:SM and Ajuntament de Barcelona · CC BY 4.0, selection 12/12/2026.
@@ -33,6 +62,332 @@ MIXED_HASHES = {
     "B07": "342db3ba520146e2b61884e4e01f8a60e5dce20bae99ae96e8e98489550b2b67",
     "B08": "33c82b29c80bcc1b78e434e08a458e70732d351555c994423994d33bf174178b",
 }
+
+
+# Open Data BCN · Ajuntament de Barcelona · CC BY 4.0, selection 12/12/2026.
+# Isolated posts are often missing from the old type-based street preview.
+SIGN_CODES = (
+    "A-21",
+    "A-22",
+    "A-23",
+    "A-24",
+    "A-25",
+    "A-27",
+    "A-28",
+    "CAJ_BCNETA",
+    "CAJBCNETA",
+    "M40",
+    "M41",
+    "B-7ab",
+    "B-8ab",
+    "B-9ab",
+    "MultiusResid",
+    "MontjuicZ10",
+)
+SIGN_LABELS = {
+    "12": ("Laborables de lunes a sábado 08–20 h", "Feiners de dilluns a dissabte 08–20 h"),
+    "13": ("Laborables de lunes a viernes 08–20 h", "Feiners de dilluns a divendres 08–20 h"),
+    "22": ("Laborables de lunes a viernes 08–22 h", "Feiners de dilluns a divendres 08–22 h"),
+    "81": ("Laborables de lunes a sábado 09–20 h", "Feiners de dilluns a dissabte 09–20 h"),
+    "82": ("Laborables de lunes a viernes 09–20 h", "Feiners de dilluns a divendres 09–20 h"),
+    "83": (
+        "Lunes a viernes 09–20 h y sábado 09–14 h",
+        "Dilluns a divendres 09–20 h i dissabte 09–14 h",
+    ),
+    "85": ("Cada día 09–20 h, festivos incluidos", "Cada dia 09–20 h, festius inclosos"),
+    "dual": ("Dos horarios en el mismo panel", "Dos horaris al mateix panell"),
+    "split5": ("Lunes a viernes 09–14 y 16–20 h", "Dilluns a divendres 09–14 i 16–20 h"),
+    "split6": ("Lunes a sábado 09–14 y 16–20 h", "Dilluns a dissabte 09–14 i 16–20 h"),
+    "exclusive": ("Exclusiva de residentes 08–20 h", "Exclusiva de residents 08–20 h"),
+    "all": ("Exclusiva de residentes 24 h", "Exclusiva de residents 24 h"),
+    "event": ("Reserva vinculada a eventos de Montjuïc", "Reserva vinculada a actes de Montjuïc"),
+    "mixed": (
+        "Verde tras la DUM, lunes a viernes 11–20 h",
+        "Verda després de la DUM, dilluns a divendres 11–20 h",
+    ),
+}
+SIGN_LABELS["resident"] = tuple(
+    a + b
+    for a, b in zip(
+        SIGN_LABELS["12"],
+        (" · Residentes de lunes a viernes", " · Residents de dilluns a divendres"),
+        strict=True,
+    )
+)
+
+
+def _classify(code, text):
+    """Retain a reviewed class only. Extra or ambiguous clauses cannot be accepted."""
+    if not text:
+        return "empty"
+    if code.startswith("Montjuic") and "esdeveniment" in text:
+        return "event"
+    if code.startswith("A-28") and "exclusiu residents" in text:
+        return (
+            "all"
+            if "residents 24h" in text
+            else "exclusive"
+            if "residents 8-20" in text
+            else "unknown"
+        )
+    if code == "B-8ab" and "verda" in text and "11 a 20" in text and "dill a div" in text:
+        return "mixed"
+    if not code.startswith(("A-25", "A-27")):
+        return "unknown"
+    # Reduce only punctuation, spacing and the few documented abbreviations.
+    t = re.sub(r"\s*-\s*", "-", text.replace(" h", "h"))
+    t = re.sub(r"\blab(?:orables)?\.? de dill(?:uns)? a ", "", t)
+    t = t.removeprefix("tiquet de control obligatori ")
+    t = re.sub(r"\bdiv(?:endres)? (?:de )?", "dv ", t)
+    t = re.sub(r"\bdiss(?:abtes?)? (?:de )?", "ds ", t)
+    if t.count("9-20h") > 1 or ("9-20h" in t and "16-20h" in t):
+        return "dual"
+    if re.fullmatch(r"ds 8-20h resident(?:e)?s:? dv 8-20h", t):
+        return "resident"
+    if t in ("dv 9-20h i ds 9-14h", "dv 9-20h ds 9-14h"):
+        return "83"
+    return {
+        "dv 8-20h": "13",
+        "ds 8-20h": "12",
+        "dv 8-22h": "22",
+        "dv 9-20h": "82",
+        "ds 9-20h": "81",
+        "de dilluns a diumenges 9-20h inclòs festius": "85",
+        "dv 9-14 i 16-20h": "split5",
+        "ds 9-14 i 16-20h": "split6",
+    }.get(t, "unknown")
+
+
+def build_sign_index():
+    """Rebuild, without writing or copying any legend or contact field."""
+    import math
+    from collections import defaultdict
+
+    import shapely as geo
+    from shapely.geometry import shape
+
+    from .audit import PROJECT
+    from .inventories import day, metro_coordinates, registered, rows, usable
+    from .street import DEFAULT_DAY
+    from .street_sources import STREET_PIN
+
+    base = ROOT / "Data/derived/BCN" / version()[:12]
+    area = json.loads((base / "tramos.geojson").read_bytes())
+    files = json.loads(STREET_PIN.read_bytes())["files"]
+    trace = json.loads((base / "discrepancias.json").read_bytes())
+    if area["version"] != trace["version"] or trace["version"] != version():
+        raise ValueError("Revisar el cruce de señales con AREA")
+    hashes = {k: trace["sources"][k]["sha256"] for k in ("B01", "B02")}
+    for k in ("B04", "B05", "BCN-TIP"):
+        if files[k]["license_expression"] != "CC-BY-4.0":
+            raise ValueError("Revisar la licencia de " + k)
+        hashes[k] = files[k]["sha256"]
+    types = defaultdict(set)
+    for r in rows(files, "BCN-TIP"):
+        types[r["Codi_Senyal"]].add(r["Descripció_Senyal"].strip())
+    posts = {
+        r["ID_Suport"]: metro_coordinates(r)
+        for r in rows(files, "B05")
+        if registered(r, DEFAULT_DAY)
+    }
+    panels = defaultdict(list)
+    for r in rows(files, "B04"):
+        code, post = r["Codi_Senyal"], r["ID_Suport"]
+        if not registered(r, DEFAULT_DAY) or post not in posts:
+            continue
+        text = " ".join(r["Desc_Llegenda"].lower().split())
+        if not code.startswith(SIGN_CODES) and not (
+            code in {"CAJ", "C-31e", "C-33a"}
+            and re.search(r"\b(?:blava|verda|residents?|residentes?)\b", text)
+        ):
+            continue
+        if not math.dist(posts[post], metro_coordinates(r)) <= 1 or not usable(
+            geo.Point(posts[post])
+        ):
+            raise ValueError("Soporte B05 de AREA sin confirmar")
+        panels[post].append(
+            [r["ID_Senyal"], code, day(r["Data_Alta"]).isoformat(), _classify(code, text)]
+        )
+    keys = sorted(panels)
+    idx = geo.STRtree([geo.Point(posts[k]) for k in keys])
+    result = {}
+    labels = {}
+    for feature in area["features"]:
+        p = feature["properties"]
+        if p["TIPUS_TRAM"] not in ("AZL", "VM"):
+            continue
+        line = geo.transform(shape(feature["geometry"]), PROJECT.transform, interleaved=False)
+        if not usable(line):
+            continue
+        matches = []
+        for i in idx.query(line, predicate="dwithin", distance=6):
+            post = keys[i]
+            distance = round(line.distance(geo.Point(posts[post])), 2)
+            for row in panels[post]:
+                matches.append([*row, post, distance])
+                code = row[1]
+                if len(types[code]) == 1:
+                    labels[code] = next(iter(types[code]))
+        if matches:
+            result[p["ID_TRAM"]] = sorted(matches)
+    return (
+        json.dumps(
+            {
+                "as_of": DEFAULT_DAY.isoformat(),
+                "attribution": "Ajuntament de Barcelona · Open Data BCN · B:SM · CC BY 4.0 · selección, normalización y cruce espacial de ParkAgent",
+                "hashes": hashes,
+                "types": labels,
+                "columns": ["id", "code", "since", "schedule_key", "post", "distance_m"],
+                "by_segment": result,
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        + "\n"
+    ).encode()
+
+
+def _zone(code):
+    if code.startswith(("A-25", "CAJ_BCNETABLAU")):
+        return "AZL"
+    if code.startswith("A-27"):
+        return "VM"
+    if code.startswith(("A-28", "CAJ_BCNETAVERD", "CAJBCNETA", "MultiusResid", "B-9ab")):
+        return "VR"
+    return "other"
+
+
+def area_signs(props, env, sources):
+    """Compare nearby panel schedules, never infer the regulated curb."""
+    if props.get("TIPUS_TRAM") not in {"VM", "AZL"}:
+        return []
+    data = _sign_data(sources)
+    index = {x[0]: x for x in data["by_segment"].get(props["ID_TRAM"], [])} if data else {}
+    for post in env.get("posts", []):
+        for s in post["signals"]:
+            code = s["code"]
+            if not code.startswith(SIGN_CODES):
+                continue
+            uid = s["id"]
+            original = index.get(uid)
+            if (
+                not original
+                or (s.get("label") and s["label"] != data["types"].get(code))
+                or (code, s["since"], post["id"], post["distance_m"])
+                != (
+                    original[1],
+                    original[2],
+                    original[4],
+                    original[5],
+                )
+            ):
+                index[uid] = [uid, code, s["since"], "unverified", post["id"], post["distance_m"]]
+    result = []
+    for uid, code, since, group, post, distance in sorted(index.values()):
+        zone = _zone(code)
+        obsolete = "OBSO" in code or "FIN" in code
+        es, ca = SIGN_LABELS.get(group, (None, None))
+        key = "12" if group == "resident" else group
+        matches = (
+            not obsolete
+            and zone == props["TIPUS_TRAM"]
+            and key in WINDOWS
+            and props.get("ID_HORARIO") == props.get("ID_HORARIO1") == key
+            and props.get("horario") == props.get("horario1") == WINDOWS[key]
+        )
+        result.append(
+            {
+                "id": uid,
+                "code": code,
+                "post": post,
+                "since": since,
+                "distance_m": distance,
+                "label": data["types"].get(code) if data else None,
+                "legend": es,
+                "legend_ca": ca,
+                "reviewed": group not in ("unverified", "unknown"),
+                "zone": zone,
+                "schedule_key": group,
+                "obsolete": obsolete,
+                "matches": matches,
+            }
+        )
+    return result
+
+
+def _sign_warning(trace):
+    """Unverified supplementary coverage is a city-wide review item."""
+    registry = trace["sources"]
+    try:
+        raw = SIGN_PATH.read_bytes()
+        actual = digest(raw)
+    except OSError:
+        actual = None
+    registry["AREA-INDEX"] = {
+        "name": "Índice de señales AREA",
+        "publisher": "ParkAgent",
+        "sha256": SIGN_SHA,
+        "reference": "2026-12-12",
+        "reference_kind": "Corte revisado",
+        "effective_at": None,
+    }
+    pair = [side("AREA-INDEX", "esperado", SIGN_SHA), side("AREA-INDEX", "instalado", actual)]
+    if actual == SIGN_SHA:
+        pair = []
+        for key, expected in json.loads(raw)["hashes"].items():
+            observed = registry[key]
+            if observed["sha256"] != expected:
+                pair.extend(
+                    (
+                        side("AREA-INDEX", key, expected),
+                        side(key, observed["distribution_url"], observed["sha256"]),
+                    )
+                )
+    issue = record("area_sign_source", "Actualizar contraste de señales AREA", *pair[:2], registry)
+    issue["context"] = pair[2:]
+    trace["cases"]["AREA-SIGNS"] = [issue]
+
+
+def area_sign_case(p, panels, sources):
+    """Keep the generic type, the concrete panel and the timetable distinct."""
+    typed = {"A-25a", "A-25b", "A-25c"}
+    matches = all(r["matches"] for r in panels)
+    if matches and not any(r["code"] in typed for r in panels):
+        return None
+    schedule = side("B02", p["ID_HORARIO"], p["horario"])
+    context = [side("B01", p["ID_TRAM"], p["ADREÇA"]) | {"zone": p["TIPUS_TRAM"]}]
+    for panel in sorted(
+        panels, key=lambda x: (x["matches"], not x["legend"], x["code"] not in typed, x["id"])
+    ):
+        concrete = side("B04", panel["id"], panel["legend"]) | {
+            "registered": panel["since"],
+            "matches": panel["matches"],
+            "reviewed": panel["reviewed"],
+            "code": panel["code"],
+            "post": panel["post"],
+            "obsolete": panel["obsolete"],
+            "zone": panel["zone"],
+            "schedule_key": panel["schedule_key"],
+            "verified": False,
+        }
+        generic = side("BCN-TIP", panel["code"], panel["label"])
+        post = side("B05", panel["post"], f"Soporte a {panel['distance_m']:.2f} m del tramo")
+        # Compare with the actual legend when it is different. Otherwise it is
+        # the catalogue type, not the sign itself, which contradicts the hours.
+        pair = [generic, concrete] if matches else [concrete, generic]
+        context.extend([*pair, post])
+    issue = record(
+        "area_sign",
+        "Azul · contrastar leyenda y tipo de señal"
+        if matches
+        else "AREA · horario o uso de la señal sin confirmar",
+        schedule,
+        context.pop(1),
+        sources,
+    )
+    issue["context"] = context
+    return issue
 
 
 def mixed_context(props, sources):
@@ -249,9 +604,11 @@ def review_curbs(trace, features, base):
             )
         ):
             raise ValueError("Capa de reservas incompleta o de otro corte")
-        for key in ("B04", "B05", "B07", "B10"):
+        for key in ("B04", "B05", "B07", "B10", "BCN-TIP"):
             trace["sources"][key] = via["sources"][key]
         trace["sources"]["B07"]["context_sha256"] = digest(body)
+        if not area_signs_ready(trace["sources"]):
+            _sign_warning(trace)
         unregulated.review(trace)
         charging.review(trace)
     for feature in features:
@@ -260,6 +617,12 @@ def review_curbs(trace, features, base):
         if p.get("TIPUS_TRAM") == "AZL" and p.get("soloEnHorario") == "1":
             trace["cases"].setdefault(uid, []).append(blue_case(p, trace["sources"]))
         evidence = observations.get(uid, {})
+        if (
+            observations
+            and (signs := area_signs(p, evidence, trace["sources"]))
+            and (issue := area_sign_case(p, signs, trace["sources"]))
+        ):
+            trace["cases"].setdefault(uid, []).append(issue)
         if reservations := other_reservations(p, evidence):
             issue = overlap_case(p, reservations, trace["sources"])
             trace["cases"].setdefault(uid, []).append(issue)
@@ -273,6 +636,8 @@ def report():
     from .fetch import read_checked
     from .tables import load_series
 
+    if build_sign_index() != SIGN_PATH.read_bytes() or digest(SIGN_PATH.read_bytes()) != SIGN_SHA:
+        raise ValueError("El contraste de señales no coincide con los inventarios fijados")
     base = ROOT / "Data/derived/BCN" / version()[:12]
     trace = json.loads((base / "discrepancias.json").read_bytes())
     layer = json.loads((base / "tramos.geojson").read_bytes())
@@ -304,7 +669,8 @@ def report():
             c["issue"]
             for items in trace["cases"].values()
             for c in items
-            if c["issue"] in {"blue_hours_only", "dum_reservation", "reservation_overlap"}
+            if c["issue"]
+            in {"area_sign", "blue_hours_only", "dum_reservation", "reservation_overlap"}
         ),
         "aligned_B07_among_time_conflicts": Counter(
             c["context"][0]["alignment"]

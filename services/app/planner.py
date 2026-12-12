@@ -25,7 +25,7 @@ from services.rules.demo import synthetic
 from services.rules.engine import evaluate
 from services.rules.model import Profile, Segment
 
-from . import assessment, evidence
+from . import assessment, evidence, off_hours
 from .prices import garage_budget, garage_price
 from .streets import ORIGIN, SCALE, graph, screen
 from .timing import vh_conflict
@@ -298,6 +298,7 @@ class City:
             raise ValueError("height")
         profile, start, end = params(body)
         book = evidence.current()
+        checked = off_hours.checked_inventory(self.sources, self.street_date, book)
         paused = ledger.paused()
         alerts = ledger.alerts(ids)
         result = {}
@@ -349,6 +350,9 @@ class City:
                     book=book,
                     detail=detail,
                     reservation=suspects,
+                    area_context=(env, self.sources if checked else None)
+                    if body["profile"] == "visitor"
+                    else None,
                 )
                 if reservation and detail:
                     records = " · ".join(

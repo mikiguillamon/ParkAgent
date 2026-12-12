@@ -59,6 +59,38 @@ def read_vh(path=VH_EVIDENCE):
 
 VH = read_vh()
 
+# Two manual checks of the public, indicative viewer. It exposes the address
+# and type, without the B01 ID or the date on which the hours took effect.
+MAP_SOURCE = {
+    "name": "Plano orientativo de AREA",
+    "publisher": "Barcelona de Serveis Municipals",
+    "url": "https://areaverda.cat/es/plano",
+    "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+    "reference": "2026-12-12",
+    "reference_kind": "Consulta visual del plano, sin fecha de vigencia",
+    "retrieved_at": "2026-12-12T19:55:28+00:00",
+    "effective_at": None,
+    "sha256": None,
+}
+# Address, family, observed hours (normalised to a B02 template), capacity.
+MAP_CHECKS = {
+    "19": ("ALI BEI, 42, C", "VM", "13", "9"),
+    "3687": ("ALI BEI, 32, C", "AZL", "82", "6"),
+}
+
+
+def map_check(p):
+    observed = MAP_CHECKS.get(p["ID_TRAM"])
+    if not observed or (p.get("ADREÇA"), p["TIPUS_TRAM"]) != observed[:2]:
+        return None
+    address, zone, hours, capacity = observed
+    return {
+        "locator": f"{address} ({zone})",
+        "hours": WINDOWS[hours],
+        "capacity": capacity,
+        "agrees": p.get("horario") == p.get("horario1") == WINDOWS[hours],
+    }
+
 
 def vh_candidate(p):
     """The neighborhood can raise a question, never assign the VH pilot to a curb."""
@@ -135,8 +167,39 @@ def review_prices(trace, features):
         return
     registry.update(SOURCES)
     registry["AREA-VH"] = VH
+    registry["AREA-MAP"] = MAP_SOURCE
     for f in features:
         p = f["properties"]
+        check = map_check(p)
+        if check and check["capacity"] != p.get("PLACES"):
+            issue = record(
+                "area_map",
+                "Contrastar capacidad con el plano de AREA",
+                side(
+                    "B01",
+                    p["ID_TRAM"],
+                    f"{p['ADREÇA']} · {p['PLACES']} plazas · B02/{p['ID_HORARIO']}",
+                ),
+                side(
+                    "AREA-MAP", check["locator"], f"{check['capacity']} plazas · {check['hours']}"
+                ),
+                registry,
+            )
+            issue["context"] = [side("B02", p["ID_HORARIO"], p["horario"])]
+            # A visual observation does not date the underlying record.
+            issue["newest_reference"] = None
+            trace["cases"].setdefault(p["ID_TRAM"], []).append(issue)
+        if check and not check["agrees"]:
+            issue = record(
+                "area_map_hours",
+                "Contrastar horario con el plano de AREA",
+                side("B02", p["ID_HORARIO"], p["horario"]),
+                side("AREA-MAP", check["locator"], check["hours"]),
+                registry,
+            )
+            issue["context"] = [side("B01", p["ID_TRAM"], p["ADREÇA"])]
+            issue["newest_reference"] = None
+            trace["cases"].setdefault(p["ID_TRAM"], []).append(issue)
         issue = season_question(p, registry)
         if issue:
             trace["cases"].setdefault(p["ID_TRAM"], []).append(issue)

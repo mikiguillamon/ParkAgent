@@ -9,7 +9,7 @@ from datetime import datetime, time, timedelta
 from services.ingestion.area import BEACH, PUBLIC, SOURCES, season_mismatch, vh_candidate
 from services.rules.model import instant
 
-from . import evidence, prices
+from . import evidence, off_hours, prices
 from .timing import timing, vh_conflict
 from .windows import RESIDENT_ALL, RESIDENT_DAY, observed_windows
 
@@ -263,7 +263,19 @@ RESERVATION_REFS = {
 }
 
 
-def assess(props, schedules, profile, start, end, *, blocked, book, detail, reservation=()):
+def assess(
+    props,
+    schedules,
+    profile,
+    start,
+    end,
+    *,
+    blocked,
+    book,
+    detail,
+    reservation=(),
+    area_context=None,
+):
     zone = props["TIPUS_TRAM"]
     vh = vh_conflict(props, start, end)
     resident = profile.resident_sector == "local" and zone in ("VM", "VR")
@@ -426,7 +438,16 @@ def assess(props, schedules, profile, start, end, *, blocked, book, detail, rese
             "B03": props["ID_TARIFA"],
             "only_inside": props["soloEnHorario"],
         }
-    else:
+    if valid and not blocked and area_context and not resident:
+        env, sources = area_context
+        off_hours.annotate(quote, props, env, sources, book, keys, detail=detail)
+        if quote.get("area_check"):
+            # An older UI must not promote the previous green hint either.
+            schedule["free_hint"] = False
+            schedule.pop("free_source", None)
+            if detail:
+                quote["horizon"] = quote["next_window"] = None
+    if not detail:
         for key in ("parts", "free_source", "vh_source"):
             schedule.pop(key, None)
     return quote

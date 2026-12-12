@@ -1,6 +1,6 @@
 # Aparcar en Barcelona · expediente del 12 de diciembre de 2026
 
-La [matriz 2026-12-12.2](../services/app/normativa.json) reúne 32 fuentes, 74 conclusiones documentales en castellano y catalán y siete desacuerdos abiertos. Separa cuatro preguntas para toda la estancia en hora de Barcelona.
+La [matriz 2026-12-12.3](../services/app/normativa.json) reúne 37 fuentes, 83 conclusiones documentales en castellano y catalán y siete desacuerdos abiertos. Separa cuatro preguntas para toda la estancia en hora de Barcelona.
 
 1. ¿Puedo ocupar **este lado** con este vehículo y actividad? Hacen falta una regla aplicable, su alcance físico, sus excepciones y la ausencia de restricciones incompatibles.
 2. ¿Cuánto se devenga? Se puede conocer la tasa de una parte y desconocer el total. Por ejemplo, al salir del horario AREA puede empezar una reserva.
@@ -8,6 +8,39 @@ La [matriz 2026-12-12.2](../services/app/normativa.json) reúne 32 fuentes, 74 c
 4. ¿Hay sitio y puedo llegar en coche? La ocupación y el acceso por la ruta se evalúan aparte.
 
 Hay **cero autorizaciones de bordillo** derivadas de esta edición. Las guías y horarios permiten dar indicios o advertencias y, en los supuestos respaldados, calcular la tasa. Para confirmar un permiso sigue haciendo falta la revisión descrita en los [criterios de fase 0](adr/0001-fase-0.md). La aplicación de una referencia a un perfil declarado tampoco acredita su matrícula o su contrato.
+
+## ¿Qué es gratis al terminar el horario?
+
+**La tasa de esa azul o verde es de 0 € si toda la estancia queda fuera de su horario efectivo de pago.** Lo sustentan los arts. 2.1.a y 6.1.a de la [OF 3.12][OF312]. También lo explica BSM para la rotación por minutos en [SMOU][SMOU-FAQ], [catalán](https://www.smou.cat/faqs/parquimetre) e [inglés](https://www.smou.cat/en/faqs/parking-meter). El servicio permite iniciar un tique con antelación y empieza a cobrar al abrir la franja. Esto resuelve cuándo empieza el cobro ordinario de una operación aceptada. Sigue haciendo falta identificar qué uso rige antes.
+
+| Pregunta | Azul | Verde mixta |
+|---|---|---|
+| ¿La guía permite aparcar libremente fuera de hora? | [AREA en castellano][AREA-AZL], [catalán](https://areaverda.cat/ca/informacio/tipus-de-places/area-blava) e [inglés](https://areaverda.cat/en/blue) explica el horario y remite a la señal de cada tramo. No he encontrado una declaración general de permiso exterior para la azul. | [AREA en castellano][AREA-VM], [catalán](https://areaverda.cat/ca/informacio/tipus-de-places/area-verda) e [inglés](https://areaverda.cat/en/green-area) indica expresamente uso libre fuera del horario aplicable y advierte de condiciones locales. Es un indicio sujeto a comprobación. |
+| ¿Entre 08:00 y 09:00? | Antes de la apertura habitual de las 09:00. Verificar reservas de mañana. | Ya puede estar regulada desde las 08:00. |
+| ¿Entre 20:00 y 22:00? | Después del cierre habitual de las 20:00. Verificar el uso siguiente. | El cierre para visitantes puede ser a las 20:00 o a las 22:00. [VH][AREA-VH] anuncia dos horas adicionales de lunes a viernes laborables para visitantes. Para residentes de esa zona se mantienen las 20:00. |
+| ¿Sábado y domingo? | Hay sábados parciales y completos, y zonas que cobran también domingos. | La pauta de visitante puede incluir el sábado. La guía de verde mixta sitúa el domingo fuera de los horarios ordinarios. |
+| ¿Festivo? | Hay azules con inclusión expresa, entre ellas [Litoral][AREA-AUTUMN]. | Se necesita la excepción aplicable al horario concreto. El calendario local por sí solo no resuelve el cobro. |
+
+El [decreto municipal][DECRET] establece la pauta general y atribuye a la señal el horario de cada tramo. La [carta de servicios de BSM, modalidad 1](https://ajuntament.barcelona.cat/transparencia/sites/default/files/2025-05/20231220_bsm_casab_-carta-de-servicios.pdf#page=10) agrupa azul y verde de rotación y remite a las tarifas municipales. Las [noticias de verano][AREA-BEACH] y [otoño][AREA-AUTUMN] acreditan excepciones concretas. Ninguna de estas fuentes atribuye a la azul la frase de la verde sobre uso libre exterior. Tampoco una respuesta local sobre [verde en Horta en 2022](https://ajuntament.barcelona.cat/horta-guinardo/sites/default/files/plenari/actes/acta_consell_de_barri_dhorta_31052022.pdf#page=4) sirve para decidir el permiso en la azul.
+
+**¿Hace falta tique?** La [guía de no residentes][AREA-NONRES] exige comprobante durante la regulación de azul y verde. Cuando se deja el coche y se recoge antes de la apertura, el anticipo en SMOU es una posibilidad. La FAQ no impone activarlo por el mero hecho de llegar antes. Si se permanece al reabrir, hay que contar con el tique válido desde ese momento o dejar la plaza antes. Una reserva que ocupa el intervalo previo puede exigir otra acreditación o impedir el estacionamiento. La pregunta sobre el justificante en ese otro uso sigue abierta.
+
+### Comprobación por tramos y horas
+
+Turismo C visitante en diciembre de 2026. Cada celda representa **la tasa de esa franja** en euros, condicionada al horario observado. El guion indica que falta confirmar una condición. Las consultas de sábado y domingo duran una hora a partir de la hora indicada. El 26 es Sant Esteve, festivo en Cataluña. Estas cifras no acreditan el permiso ni la disponibilidad.
+
+| Tramo y B02 | Lunes 14 de 08 a 09 | Lunes 14 de 20 a 22 | Sábado 12 a las 10 | Sábado 12 a las 15 | Domingo 13 a las 10 | Sábado 26 a las 10 |
+|---|---:|---:|---:|---:|---:|---:|
+| Azul 7 · /82 | 0 | 0 | 0 | 0 | 0 | — |
+| Azul 13 · /81 | 0 | 0 | 3,25 | 3,25 | 0 | — |
+| Azul 2105 · /83 | 0 | 0 | 3,00 | 0 | 0 | — |
+| Azul 4934 · /85 | 0 | 0 | 3,00 | 3,00 | 3,00 | 3,00 |
+| Verde 19 · /13 | 3,75 | 0 | 0 | 0 | 0 | — |
+| Verde 770 · /12 | 3,75 | 0 | 3,75 | 3,75 | 0 | — |
+
+En la [consulta de franjas sin tasa](../services/app/off_hours.py), `area_free_until` señala la **próxima apertura del cobro**. El sábado 12 a las 15:00, en la azul 2105, se alcanza el lunes 14 a las 09:00 porque la franja del sábado acaba a las 14:00. En la verde 19 se alcanza el lunes a las 08:00. Esos plazos requieren comprobar el inventario, las excepciones, las señales próximas y todos los días intermedios. Si la búsqueda se interrumpe por un festivo ambiguo o el vencimiento documental, puede conocerse la tasa del intervalo solicitado sin poder dar la siguiente hora de inicio. Ninguno de estos plazos fija por sí solo la hora de retirada.
+
+Como controles adversos, la 555 solo presenta azul por la tarde y tiene un indicio de DUM previa, la 5131 exige resolver el calendario de fútbol y la 6602 tiene la posible ampliación VH. Los [modelos municipales A-25b y A-25c de junio de 2017][BCN-MANUAL] ilustran un sábado de mañana y la exclusión expresa de festivos. Son modelos de señalización con horarios antiguos. El horario continuo actual de la guía azul impide trasladar a toda la ciudad el antiguo descanso del mediodía.
 
 ## Cómo cambia una estancia
 
@@ -64,7 +97,8 @@ El corte de mapa contiene **10.469 identificadores**. La tabla cuenta candidatos
 
 ### Precedencia y alcance
 
-- [Ley de tráfico][LSV], arts. 7, 39, 40 y 54 y anexo I.80–82, y [Reglamento General de Circulación][RGC], arts. 93, 94, 133 y 146.2.e. La detención por necesidad de circulación es distinta de la parada voluntaria de menos de dos minutos con el conductor presente. Puede estar prohibido incluso parar. El municipio regula el uso urbano dentro del marco estatal.
+- [Ley de tráfico][LSV], arts. 7, 39, 40 y 54 y anexo I.80–82, y [Reglamento General de Circulación][RGC], arts. 94, 133, 146.2.e y 156. La detención por necesidad de circulación es distinta de la parada voluntaria de menos de dos minutos con el conductor presente. Puede estar prohibido incluso parar. El [RD 518/2026][RD518], artículo único, apartados 16 y 25, y disposición final tercera, suprime el art. 93 e incorpora el 156 desde el 01/10/2026. La edición .3 corrige esta referencia municipal para las estancias desde esa fecha.
+- El anexo I del [reglamento][RGC] prevé plazas delimitadas con colores o pictogramas de uso o tiempo limitado (M-7.3 y M-7.4). Un zigzag puede adosarse a esas marcas y aplicarse solo en los periodos indicados por la señal vertical (M-7.9). Las líneas amarillas de prohibición también admiten vigencia temporal especificada en la señal (M-7.7 y M-7.8).
 - De mayor a menor prioridad, órdenes de agentes, señalización circunstancial, semáforos, señal vertical y marcas viales. A igual tipo rige la más restrictiva. Verificar distancias, flechas, horas, días y excepciones del panel junto a la señal principal. El [catálogo reformado en 2025](https://www.boe.es/buscar/doc.php?id=BOE-A-2025-12199) se aplica desde julio de 2025. El orden de señales no decide entre dos observaciones de inventario sin correspondencia física probada.
 - [Ordenanza municipal de circulación][OCVV], arts. 15.3, 22, 24–26 y 28–32. Comprobar delimitación, doble fila, vados, pasos, aceras, vías ciclistas, calles sin acera, reserva de carga y carriles de uso cambiante. En calles de menos de tres carriles se exige una distancia de cinco metros a la alineación del bordillo transversal, salvo permiso señalizado. El límite general de ocho días consecutivos en el mismo sitio es distinto del máximo específico de residente.
 - En alternancia trimestral del art. 30 comprobar el lado autorizado. El cambio debe hacerse hasta las 08:00 del primer día, aplazado al siguiente laborable si es festivo, sin impedir la circulación. Sin acera y sentido identificados no se asigna el trimestre.
@@ -83,7 +117,9 @@ El corte de mapa contiene **10.469 identificadores**. La tabla cuenta candidatos
 
 Los arts. 1.2, 2.1.a, 2.2, 6 y 8.2–3 de la [OF 3.12][OF312] y el art. 31.1 de la [ordenanza de circulación][OCVV] obligan a distinguir el horario de devengo y el justificante. En estacionamiento regulado puede exigirse justificante previo incluso sin cuota. El físico se debe poder comprobar y el digital habilitado evita tener que exhibir papel. La definición fiscal de inmovilización superior a dos minutos, salvo tráfico o fuerza mayor, no autoriza a dejar el coche durante dos minutos. Tampoco resuelve una estancia larga con un único minuto en horario de cobro.
 
-Los tiques contiguos para una misma estancia respetan el máximo conjunto. No consta una regla general que permita reiniciarlo a medianoche, después de comer o comprando otro tique. La [guía de ApparkB][AREA-APPARKB] sobre anticipación se conserva como antecedente. Con [SMOU][APPS] por minutos hay que iniciar y finalizar junto al vehículo y comprobar que la operación se acepta conforme a sus [condiciones][SMOU], apartado 4.1.5. Hasta conocer pausa, mínimo y unidad de liquidación aplicables, se valora por separado cada intervalo conocido y se deja el total pendiente cuando dependa de la sesión.
+Los [parquímetros de calle de Barcelona][AREA-METER] registran digitalmente la matrícula. El recibo impreso opcional puede guardarse sin dejarlo en el vehículo. En el [procedimiento del parquímetro](https://areaverda.cat/ca/informacio/parquimetre/condicions-dus-parquimetre-fisic) se debe verificar la matrícula, la tarifa y la aceptación. Estas instrucciones distinguen el registro digital del justificante exclusivamente físico del art. 8.2.
+
+Los tiques contiguos para una misma estancia respetan el máximo conjunto. La [FAQ de SMOU][SMOU-FAQ] establece que al agotar el máximo se debe abandonar la plaza. No consta una regla general que permita reiniciarlo a medianoche, después de comer o comprando otro tique. La [guía de ApparkB][AREA-APPARKB] se conserva como antecedente. En [SMOU por minutos][APPS] se inicia y finaliza junto al vehículo y se comprueba la aceptación. Puede haber una preautorización bancaria por el máximo, distinta del importe final, según las [condiciones de uso][SMOU], apartado 4.1.5. Hasta conocer pausa, mínimo y unidad de liquidación aplicables, se valora por separado cada intervalo conocido y se deja el total pendiente cuando dependa de la sesión.
 
 Importes ordinarios en euros por hora según los anexos A y E. El G redondea el cobro hacia abajo a múltiplos de cinco céntimos. La identificación del vehículo 0 es necesaria y sigue rigiendo el máximo señalizado. Se usa el importe publicado para cada tarifa, incluidas las B.
 
@@ -182,3 +218,8 @@ Síntesis y enlaces propios con atribución al [Ajuntament de Barcelona](https:/
 [AIR]: https://mediambient.gencat.cat/web/.content/home/ambits_dactuacio/atmosfera/qualitat_de_laire/horitzo-2027/1-objectius-pla/ANNEX-2.pdf#page=13
 [EVENT]: https://www.barcelona.cat/mobilitat/es/mobilitat-tornada-fc-barcelona-spotify-camp-nou
 [ZBE-FAQ]: https://ajuntament.barcelona.cat/qualitataire/ca/actualitat-i-recursos/preguntes-frequents
+[SMOU-FAQ]: https://www.smou.cat/es/faqs/parquimetro
+[AREA-NONRES]: https://areaverda.cat/es/informacion/usuarios/no-residentes-area
+[AREA-METER]: https://areaverda.cat/es/informacion/parquimetros
+[RD518]: https://www.boe.es/buscar/doc.php?id=BOE-A-2026-13889
+[BCN-MANUAL]: https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/106513/1/Manual%20senyalitzaci%C3%B3%20urbana%20per%20a%20la%20ciutat%20de%20Barcelona%202017.pdf#page=56

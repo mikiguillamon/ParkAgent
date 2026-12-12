@@ -14,6 +14,10 @@ from services.ingestion.fetch import ROOT, digest
 from .schedules import compare
 
 DEFAULT_DB = ROOT / "Data/review/barcelona.sqlite3"
+# Older ledgers did not pin the street layer. Only the exact public seed can
+# supply that otherwise missing association, never a later local download.
+SEED_AREA = "ebde9be677567a37dd01d528d75da4e88be0cc05c0d9f660c38ab44dd1919cd3"
+SEED_STREET = "7cb70c0ec899f0d8cf3b1c8d925c166608d34a5a12233d3b1d156bc415aaa7dc"
 REASONS = {"left", "right", "format", "absent", "uncertain", "verified", "discarded"}
 PRIORITY = {
     "norm_conflict": 1,
@@ -21,6 +25,9 @@ PRIORITY = {
     "norm_change": 0,
     "norm_integrity": 0,
     "free_source": 0,
+    "area_sign_source": 0,
+    "area_map": 3,
+    "area_map_hours": 1,
     "free_timed": 1,
     "free_reserved": 1,
     "free_work": 1,
@@ -204,9 +211,18 @@ class Ledger:
         if known:
             if known["digest"] != checksum:
                 raise ValueError("El contenido de esta versión ha cambiado")
-            previous = json.loads(known["sources"]).get("B07", {}).get("context_sha256")
-            if previous and previous != trace["sources"].get("B07", {}).get("context_sha256"):
+            sources = json.loads(known["sources"])
+            previous = sources.get("B07", {}).get("context_sha256")
+            current = trace["sources"].get("B07", {}).get("context_sha256")
+            if previous and previous != current:
                 raise ValueError("La capa de reservas de esta versión ha cambiado")
+            if not parking and self.latest()["version"] == version:
+                if current and not previous and checksum == SEED_AREA and current != SEED_STREET:
+                    raise ValueError("La capa de señales no coincide con la semilla")
+                categories = {"area_map", "area_map_hours"}
+                if previous or (checksum == SEED_AREA and current == SEED_STREET):
+                    categories.add("area_sign")
+                self._add_detectors(trace, locations, sources, categories)
             return
         last = self.latest(parking)
         if last and (dates[0] < last["observed"] or dates[1] <= last["retrieved"]):
@@ -261,6 +277,32 @@ class Ledger:
             if key not in seen:
                 self.db.execute("UPDATE cases SET present=0 WHERE id=?", (key,))
                 self._transition(key, "checking", "import", "absent", version=version)
+
+    def _add_detectors(self, trace, locations, sources, categories):
+        """Only append new detector cases to the latest byte-identical import."""
+        existing = {
+            tuple(r)
+            for r in self.db.execute(
+                "SELECT segment,category FROM cases WHERE category IN ('area_sign','area_map','area_map_hours')"
+            )
+        }
+        for seg, items in trace["cases"].items():
+            for item in items:
+                category = item["issue"]
+                if category not in categories or (seg, category) in existing:
+                    continue
+                # Preserve all previously recorded sources, observations and
+                # decisions. The new comparison owns any missing source cards.
+                sides = (item["left"], item["right"], *item.get("context", []))
+                extra = {
+                    s["source"]: trace["sources"][s["source"]]
+                    for s in sides
+                    if s and s["source"] not in sources
+                }
+                issue = item | {"supplement": extra}
+                if category == "area_sign":
+                    issue["context_sha256"] = trace["sources"]["B07"]["context_sha256"]
+                self._observe(f"BCN:{seg}:{category}", seg, issue, locations[seg], trace)
 
     def _observe(self, key, seg, issue, loc, trace, *, actor="import"):
         version = trace["version"]
@@ -478,6 +520,8 @@ class Ledger:
             sources = json.loads(item["sources"])
             if table == "field_evidence":
                 sources["FIELD"] = issue["field_source"]
+            if issue["issue"] in ("area_sign", "area_map", "area_map_hours"):
+                sources = issue.get("supplement", {}) | sources
             sides = (issue["left"], issue["right"], *issue.get("context", []))
             used = {s["source"]: sources[s["source"]] for s in sides if s}
             data["history"].append(
@@ -504,7 +548,7 @@ class Ledger:
             for r in self.db.execute(
                 """
           SELECT id FROM cases c WHERE segment=? AND (
-            (category NOT LIKE 'report:%' AND category NOT IN ('color_mismatch','dum_capacity'))
+            (category NOT LIKE 'report:%' AND category NOT IN ('color_mismatch','dum_capacity','area_map'))
             OR EXISTS (SELECT 1 FROM observations o WHERE o.id=c.id AND o.generation=c.generation)
           ) ORDER BY id""",
                 (segment,),

@@ -25,7 +25,14 @@ async (main) => {
     await ready('#panel .timing');
   };
   const load = async (id, server = open) => {
-    await page.goto(server + '?vista=publica&tramo=' + id);
+    const url = server + '?vista=publica&tramo=' + id;
+    const fragment = url.includes('#') && page.url().split('#')[0] === url.split('#')[0];
+    const newStay = fragment && page.waitForResponse((response) =>
+      response.url().endsWith('/api/stay') &&
+      response.request().postDataJSON().start === new URLSearchParams(url.split('#')[1]).get('llegada'),
+    );
+    await page.goto(url);
+    if (newStay) await newStay;
     await ready('#panel h1');
     if ((await get('html').getAttribute('lang')) !== 'es') await click('#language');
     await ready('#panel .timing');
@@ -61,10 +68,10 @@ async (main) => {
     });
     await page.setViewportSize({ width: 390, height: 844 });
     await load('19#llegada=' + start + '&salida=' + end);
-    await has('.possible', /Posible gratuidad/);
-    await has('.horizon', /15\/12\/2026.*08:00/);
-    await has('.fee', /0,00/);
-    await has('.quote', /Sin total/);
+    await has('.quote .areaFree', /Gratis hasta las 08:00/);
+    await has('.quote .horizon', /Tasa AREA.*15\/12/);
+    await has('.timePart.freePart', /AREA 0,00/);
+    await has('.decision', /Permiso y plaza sin confirmar/);
     await shot('0800');
     // Keep place, radius and profile when adding just one minute.
     const before = await get('#atlas').boundingBox();
@@ -76,10 +83,15 @@ async (main) => {
     await has('.timing', /1 min/);
     await has('.pendingMinutes', /^1 min/);
     await has('.quote', /Sin total/);
-    assert((await page.locator('.possible,.freeStay').count()) === 0, 'stale hint');
+    await has('.decision .areaPrefix', /Gratis hasta las 08:00.*AREA.*15\/12/);
+    assert((await page.locator('#panel .areaFree,#panel .freeStay').count()) === 0, 'stale free');
     const after = await get('#atlas').boundingBox();
     assert(JSON.stringify(before) === JSON.stringify(after), 'unstable map');
     await shot('0801');
+    await click('button.leaveAtOpening');
+    await ready('.scenarioAnswer strong');
+    await has('.scenarioAnswer', /Gratis según horario/);
+    await has('.scenarioAnswer', /Gratis hasta las 08:00.*AREA/);
     // Let the earlier 08:00 request complete after a new 08:01 request.
     let release, observed;
     const held = new Promise((resolve) => {
@@ -148,13 +160,15 @@ async (main) => {
     await has('#count', /^0 /);
     await has('.noMatch', /permiso y coste cero/);
     await shot('no-free');
-    await page.locator('.noMatch button').filter({ hasText: 'Posible gratuidad' }).click();
-    await has('#count', /^108 /);
+    await page.locator('.noMatch button').filter({ hasText: 'Gratis según horario' }).click();
+    await has('#count', /^125 /);
     assert((await page.locator('.result .freeStay').count()) === 0, 'false free');
     await click('#expand');
     await click('#language');
     await rows();
-    await has('.result', /Possible gratuïtat/);
+    await has('[data-mode=free][aria-pressed=true]', /Gratis segons horari/);
+    await has('.result', /Gratis fins a les 08:00/);
+    await has('.result', /Permís sense confirmar/);
     await shot('lista-ca');
     await click('#expand');
     await page.setViewportSize({ width: 360, height: 800 });
@@ -164,10 +178,30 @@ async (main) => {
     assert(pieces.join('|') === '30 min|720 min|30 min', 'wrong pieces ' + pieces);
     await has('.timing', /Por separado/);
     await has('.decision', /1,85/);
+    await has('.timePart.freePart', /Gratis hasta las 08:00/);
+    assert(!(await page.locator('.decision .areaPrefix').count()), 'starts with a ticket');
     await click('#language');
     await ready('.timing');
     await has('.timing', /Per separat/);
+    await has('.timePart.freePart', /Gratis fins a les 08:00/);
     await shot('franjas-ca');
+    await load('19#llegada=2026-12-12T10:00&salida=2026-12-12T11:00');
+    await has('.quote .areaFree', /Gratis hasta las 08:00/);
+    await has('.quote .horizon', /14\/12/);
+    await shot('fin-semana');
+    await load('13#llegada=2026-12-12T10:00&salida=2026-12-12T11:00');
+    await has('.decision', /De pago/);
+    assert(!(await page.locator('#panel .areaFree').count()), 'blue Saturday is paid');
+    for (const link of [
+      '4621#llegada=' + start + '&salida=2026-12-15T07:00',
+      '196#llegada=2026-12-12T10:00&salida=2026-12-12T11:00',
+    ]) {
+      await load(link);
+      await has('.decision', /horario de una señal cercana/);
+      await click('.why summary');
+      await has('.why', /B04/);
+      assert(!(await page.locator('#panel .areaFree,#panel .freePart').count()), 'unclear sign');
+    }
     await load('8999');
     await time('2026-12-12T10:00', '2026-12-12T11:00');
     await has('.conflictData', /sábado/);

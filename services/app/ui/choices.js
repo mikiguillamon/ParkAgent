@@ -118,13 +118,49 @@ export function freeStay(s) {
   );
 }
 
+// Only the tariff engine can establish the next opening. Never extrapolate it
+// from an empty timetable or an older response. A part cannot qualify the stay.
+function areaWindow(s, fee) {
+  const q = s.quote;
+  const until = fee?.area_free_until;
+  return (
+    typeof until === 'string' &&
+    /T\d{2}:\d{2}(:\d{2})?[+]0[12]:00$/.test(until) &&
+    Number.isFinite(Date.parse(until)) &&
+    (!fee.end || Date.parse(until) >= Date.parse(fee.end)) &&
+    fee.fee_cents === 0 &&
+    fee.cents === null &&
+    ['AZL', 'VM'].includes(s.zone) &&
+    !s.conflict &&
+    !s.work &&
+    !excluded(q) &&
+    !q.area_check &&
+    !q.review &&
+    !q.alerts?.length &&
+    !q.budget &&
+    q.state !== 'conflict' &&
+    q.free_verified === false
+  );
+}
+
+export function areaFree(s) {
+  const q = s.quote;
+  return (
+    areaWindow(s, q) && q.fee_kind === 'outside' && q.timing?.state === 'outside' && !q.first_action
+  );
+}
+
+export function areaFreePart(s, p) {
+  return p?.state === 'outside' && p.reason === 'outside' && areaWindow(s, p);
+}
+
 export function decision(s) {
   const q = s.quote;
   if (excluded(q)) return 'discarded';
   if (freeStay(s)) return 'freeStay';
+  if (areaFree(s)) return 'areaFree';
   if (hasTotal(s) && q.cents > 0) return 'paid';
   if (q?.use === 'conditional') return 'conditioned';
-  if (q?.timing?.free_hint) return 'possibleFree';
   return 'noData';
 }
 
@@ -154,14 +190,36 @@ export function difference(a, b) {
   return a.quote.cents - b.quote.cents;
 }
 
-export const score = (s) =>
-  hasTotal(s) && s.walk != null ? s.quote.cents + walkingWeight * s.walk : Infinity;
+// Ranking can use the AREA fee. Savings and total-price filters still require totals.
+const rankCents = (s) => (areaFree(s) ? 0 : hasTotal(s) ? s.quote.cents : Infinity);
+export const score = (s) => (s.walk != null ? rankCents(s) + walkingWeight * s.walk : Infinity);
 const near = (a, b) => a.distance - b.distance || a.id.localeCompare(b.id);
-const cheap = (a, b) => a.quote.cents - b.quote.cents || near(a, b);
+export const cheap = (a, b) =>
+  rankCents(a) - rankCents(b) ||
+  Number(freeStay(b)) - Number(freeStay(a)) ||
+  Number(areaFree(b)) - Number(areaFree(a)) ||
+  near(a, b);
 export const balanced = (a, b) => score(a) - score(b) || cheap(a, b);
 
+// Show the nearest alternative at the latest opening if it buys extra time.
+// Compare instants so Monday morning wins over an earlier Saturday at 09:00.
+export function laterOpening(options, reference) {
+  if (!reference || !areaFree(reference)) return;
+  let latest = Date.parse(reference.quote.area_free_until);
+  let pick;
+  for (const s of options) {
+    if (!areaFree(s)) continue;
+    const opening = Date.parse(s.quote.area_free_until);
+    if (opening > latest || (opening === latest && pick && near(s, pick) < 0)) {
+      latest = opening;
+      pick = s;
+    }
+  }
+  return pick;
+}
+
 export function picks(options) {
-  const priced = options.filter(comparable);
+  const priced = options.filter((s) => areaFree(s) || comparable(s));
   const closest = [...priced].sort(near)[0];
   const cheapest = [...priced].sort(cheap)[0];
   const best = [...priced].filter((s) => s.walk != null).sort(balanced)[0];
@@ -183,7 +241,7 @@ export function matchesFilter(s, mode) {
   if (mode === 'total') return hasTotal(s);
   if (mode === 'verified') return freeStay(s);
   if (mode === 'outside') return s.quote.timing?.state === 'outside';
-  if (mode === 'free') return !!s.quote.timing?.free_hint;
+  if (mode === 'free') return areaFree(s);
   return false;
 }
 

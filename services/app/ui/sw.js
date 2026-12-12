@@ -1,5 +1,5 @@
 // Cache only a versioned shell. Queries, positions, reports and parking data always require the local server.
-const shell = 'parkagent-shell-v8';
+const shell = 'parkagent-shell-v9';
 const assets = [
   '/',
   '/icon.svg',

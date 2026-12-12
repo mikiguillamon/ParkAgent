@@ -24,6 +24,10 @@ const words = {
   zoneFilter: 'Tipo de estacionamiento|Tipus d’estacionament',
   withPrice: 'Con precio|Amb preu',
   freeStay: 'Gratis toda la estancia|Gratis tota l’estada',
+  verifiedFree: 'Gratis verificado|Gratis verificat',
+  areaFree: 'Gratis según horario|Gratis segons horari',
+  areaFee: 'Tasa AREA|Taxa AREA',
+  freeUntil: 'Gratis hasta las |Gratis fins a les ',
   discarded: 'Descartado|Descartat',
   conditioned: 'Condicionado|Condicionat',
   paid: 'De pago|De pagament',
@@ -93,7 +97,6 @@ const words = {
   retry: 'Reintentar|Torna-ho a provar',
   offline:
     'Sin conexión. Las consultas necesitan acceso al servidor.|Sense connexió. Les consultes necessiten accés al servidor.',
-  possibleFree: 'Posible gratuidad|Possible gratuïtat',
   offHours: 'Fuera de horario|Fora d’horari',
   nearest: 'Más cerca|Més a prop',
   cheapest: 'Más barato|Més barat',
@@ -106,9 +109,18 @@ const words = {
   endChange: 'Termina el horario publicado|Acaba l’horari publicat',
   alt: 'Ver alternativas para toda la estancia|Veure alternatives per a tota l’estada',
   expandRadius: 'Ampliar a |Amplia a ',
-  freeCheck: 'Posible gratuidad. Comprueba la señal.|Possible gratuïtat. Comprova el senyal.',
+  freeCheck:
+    'Solo la tasa AREA. Revisa la señal y las reservas. Permiso y plaza sin confirmar.|Només la taxa AREA. Revisa el senyal i les reserves. Permís i plaça sense confirmar.',
+  checkNearby:
+    'Hay dudas sobre el horario de una señal cercana. Comprueba el cartel de esta acera.|Hi ha dubtes sobre l’horari d’un senyal proper. Comprova el cartell d’aquesta vorera.',
+  checkInventory:
+    'Inventario sin contrastar para esta fecha. Comprueba la señal.|Inventari sense contrastar per a aquesta data. Comprova el senyal.',
+  freeScope:
+    'Tasa AREA según horario · Sin plaza garantizada|Taxa AREA segons horari · Sense plaça garantida',
+  freeSign:
+    'Permiso sin confirmar. Revisa la señal y las reservas.|Permís sense confirmar. Revisa el senyal i les reserves.',
   noAssumption:
-    'Fuera de horario no se confirma gratuidad ni permiso.|Fora d’horari no es confirma gratuïtat ni permís.',
+    'Fuera de horario también puede haber reservas. Comprueba el permiso en la señal.|Fora d’horari també hi pot haver reserves. Comprova el permís al senyal.',
   walkEstimate:
     'Tiempo a pie aproximado según el callejero a 75 m/min. Comprueba accesos y cruces.|Temps a peu aproximat segons la guia de carrers a 75 m/min. Comprova accessos i encreuaments.',
   changeAlert:

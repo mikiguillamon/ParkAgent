@@ -1,5 +1,5 @@
 import { destinations, within } from './locations.js';
-import { freeStay, hasTotal, excluded } from './choices.js';
+import { areaFree, freeStay, hasTotal, excluded } from './choices.js';
 import { tr } from './text.js';
 export const colors = {
   P: '#344986',
@@ -479,12 +479,16 @@ export class Atlas {
     }
     const highlight = new Set(this.highlights || []);
     if (this.active) highlight.add(this.active.id);
+    const laterUntil = this.laterUntil;
     function priority(s) {
       if (highlight.has(s.id)) return 0;
+      // If the two recommended markers overlap, keep a nearby alternative
+      // with the same later opening in view, without moving any marker.
       if (freeStay(s)) return 1;
-      if (hasTotal(s) || s.quote?.timing?.free_hint) return 2;
-      if (s.rotation) return 3;
-      return 4;
+      if (areaFree(s)) return s.quote.area_free_until === laterUntil ? 2 : 3;
+      if (hasTotal(s)) return 4;
+      if (s.rotation) return 5;
+      return 6;
     }
     ordered.sort(
       (a, b) =>
@@ -495,11 +499,12 @@ export class Atlas {
     for (const { index, s } of ordered) {
       let [x, y] = this.pixel(s.point);
       const active = s.id === this.active?.id;
-      const featured = active || hasTotal(s) || s.quote?.timing?.free_hint || excluded(s.quote);
-      const half = active
-        ? 45
-        : s.quote?.timing?.free_hint
-          ? 26
+      const until = areaFree(s) ? s.quote.area_free_until : null;
+      const featured = active || !!until || hasTotal(s) || excluded(s.quote);
+      const half = until
+        ? 49
+        : active
+          ? 45
           : featured
             ? s.zone === 'P'
               ? 45
@@ -522,7 +527,7 @@ export class Atlas {
       if (y > h - 44 || (x < 120 && y > h - 55) || (x > w - 63 - half && y > h - 183)) continue;
       if (this.markers.some((m) => Math.abs(x - m.x) < m.half + half + 7 && Math.abs(y - m.y) < 38))
         continue;
-      this.markers.push({ x, y, index, s, half, featured });
+      this.markers.push({ x, y, index, s, half, featured, until });
       if (this.markers.length >= (w < 600 ? 8 : 14)) break;
     }
     const labels = [
@@ -568,10 +573,11 @@ export class Atlas {
     }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    for (const { x, y, index, s, half, featured } of this.markers) {
+    for (const { x, y, index, s, half, featured, until } of this.markers) {
       ctx.save();
       ctx.beginPath();
-      if (featured || s.zone === 'P') ctx.roundRect(x - half, y - 15, half * 2, 30, 8);
+      if (until) ctx.roundRect(x - half, y - 17, half * 2, 34, 9);
+      else if (featured || s.zone === 'P') ctx.roundRect(x - half, y - 15, half * 2, 30, 8);
       else ctx.arc(x, y, 15, 0, Math.PI * 2);
       ctx.shadowColor = '#17363045';
       ctx.shadowBlur = 6;
@@ -586,6 +592,14 @@ export class Atlas {
       ctx.stroke();
       ctx.fillStyle = 'white';
       ctx.font = 'bold 13px system-ui';
+      if (until) {
+        ctx.fillText('Gratis · AREA', x, y - 6, half * 2 - 9);
+        ctx.font = '600 11px system-ui';
+        const day = until.slice(8, 10) + '/' + until.slice(5, 7);
+        ctx.fillText('→ ' + day + ' · ' + until.slice(11, 16), x, y + 7, half * 2 - 9);
+        ctx.restore();
+        continue;
+      }
       const active = s.id === this.active?.id;
       const label = (['P', 'L'].includes(s.zone) ? s.zone + ' ' : '') + String(index + 1);
       let text = label;
@@ -600,7 +614,6 @@ export class Atlas {
           (s.quote.reason === 'publishedHour' ? '' : '≈ ') +
           (s.quote.cents / 100).toFixed(2).replace('.', ',') +
           ' €';
-      else if (s.quote?.timing?.free_hint) text = '☾ ' + (active ? tr('Indicio', 'Indici') : label);
       else if (active)
         text = !s.quote
           ? '…'

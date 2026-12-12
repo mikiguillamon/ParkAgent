@@ -2,17 +2,21 @@
 
 Asistente de aparcamiento para visitantes y profesionales de reparto. Compara calle y parkings de acceso público en Barcelona. Funciona en castellano y catalán, sin cuenta.
 
+## Gratis según horario en Barcelona
+
+Prueba [la verde de Ali Bei, 42](https://park.mikiguillamon.com/?tramo=19#llegada=2026-12-14T20:00&salida=2026-12-15T08:00) y [la azul de Ali Bei, 32](https://park.mikiguillamon.com/?tramo=3687#llegada=2026-12-14T20:00&salida=2026-12-15T09:00). El buscador indica hasta cuándo queda a cero la tasa ordinaria de AREA y propone alternativas si te quedas más. Comprueba en la señal las reservas y condiciones de esa plaza. [Fuentes y mediciones](docs/horarios.md) · [Contraste de señales](docs/contraste-azul.md).
+
 ## Entregas 13 a 20 · Decidir para toda la estancia
 
 [Guía local y cobertura](docs/entrega-web-13-20.md) · [Normativa](docs/normativa.md) · [Inventario y reservas](docs/inventario-15.md) · [Mapa, comparación y avisos](docs/experiencia-17.md) · [Girona](docs/regional.md#girona-en-las-entregas-13-a-20)
 
-Ejecuta `.venv/bin/python -m tests.simulation --open-data` y abre [Ali Bei a las 22 h](http://127.0.0.1:8773/?vista=publica&tramo=19#llegada=2026-12-14T22:00&salida=2026-12-15T08:00). Con Visitante C, pulsa **+1 min**. Al permanecer después de las 08:00 desaparece el indicio nocturno y aparece la comprobación de tique. La ficha separa el horario publicado, el permiso, la tasa condicionada, el importe calculado y la primera acción. La gratuidad acreditada y las retiradas confirmadas se demuestran en simulación.
+Ejecuta `.venv/bin/python -m tests.simulation --open-data` y abre [Ali Bei a las 22 h](http://127.0.0.1:8773/?vista=publica&tramo=19#llegada=2026-12-14T22:00&salida=2026-12-15T08:00). Con Visitante C, pulsa **+1 min**. Al permanecer después de las 08:00 la verde deja de cubrir toda la estancia sin cobro y aparece la comprobación de tique. La ficha separa el horario publicado, el permiso, la tasa condicionada, el importe calculado y la primera acción. La gratuidad acreditada y las retiradas confirmadas se demuestran en simulación.
 
 ## Entregas 06 a 12 · Elegir, aparcar y volver
 
 En [ParkAgent](https://park.mikiguillamon.com/) elige destino, llegada y salida. Compara el coste orientativo con el tiempo aproximado a pie, prueba media hora más o busca otras opciones sin cambiar de destino. La ficha muestra los cambios de horario y el límite del cálculo. Al guardar el aparcamiento puedes descargar los avisos para el calendario.
 
-- [Guía, ejemplos y pruebas](docs/entrega-web-06-12.md) · [Horarios y posible gratuidad](docs/horarios.md). Comprueba siempre la señal. Un indicio de gratuidad no acredita el permiso ni la disponibilidad.
+- [Guía, ejemplos y pruebas](docs/entrega-web-06-12.md) · [Horarios y gratuidad AREA](docs/horarios.md). Comprueba siempre la señal. Un indicio de gratuidad no acredita el permiso ni la disponibilidad.
 - [Municipios](https://park.mikiguillamon.com/municipios) · [Datos regionales](docs/regional.md). Consulta los puntos de intercambio de AMB, el inventario de Girona y la última ocupación publicada de parkings en Vigo.
 - [Comprobar señales en el Mac](docs/senales.md). El lector local propone franjas para revisar. Las observaciones por acera quedan en la bandeja interna.
 

@@ -6,6 +6,7 @@ Run with python -m tests.coverage20 > output/coverage-20.json
 import json
 from collections import Counter, defaultdict
 from contextlib import closing
+from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -82,6 +83,17 @@ def counters(q, segment, profile):
         )
         if not common or not (outside or dum):
             raise ValueError(f"Revisar el supuesto de cuota nula de {segment['id']}")
+    if q.get("area_free_until") and (
+        q["fee_cents"] != 0
+        or q["fee_kind"] != "outside"
+        or q.get("area_check")
+        or q["first_action"]
+        or q["state"] != "outside"
+        or q["use"] != "unknown"
+        or (profile.get("residence") == "local" and segment["zone"] == "VM")
+        or datetime.fromisoformat(q["area_free_until"]).hour != {"VM": 8, "AZL": 9}[segment["zone"]]
+    ):
+        raise ValueError(f"Etiqueta de gratuidad AREA sin respaldo en {segment['id']}")
     row = Counter(
         [
             "tramos",
@@ -94,6 +106,7 @@ def counters(q, segment, profile):
     row.update(
         ceros=int(price == 0),
         gratis=int(q["free_verified"]),
+        gratis_area=int(bool(q.get("area_free_until"))),
         permisos=int(q["use"] == "compatible_known_rules"),
         positivos=int(price is not None and price > 0),
         cuota_nula=int(q["fee_cents"] == 0),
@@ -154,6 +167,9 @@ def measure(city, ledger):
             family, neighborhood = defaultdict(Counter), defaultdict(Counter)
             total, near = Counter(), Counter()
             for uid in ids:
+                until = quotes[uid].get("area_free_until")
+                if until and until[:16] < params["end"]:
+                    raise ValueError(f"Reapertura anterior a la salida en {uid}")
                 values = counters(quotes[uid], segments[uid], profile)
                 total.update(values)
                 if uid in local:
@@ -166,6 +182,7 @@ def measure(city, ledger):
                 "indicio": lambda q: q["timing"]["free_hint"],
                 "supuesto": lambda q: q["fee_cents"] is not None,
                 "gratis": lambda q: q["free_verified"],
+                "gratis_area": lambda q: bool(q.get("area_free_until")),
             }.items():
                 mask = [test(quotes[i]) for i in ids]
                 reach[signal] = {

@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { walks, picks, matchesFilter, score, nextRadius } from '../services/app/ui/choices.js';
+import {
+  walks,
+  picks,
+  matchesFilter,
+  score,
+  nextRadius,
+  areaFreePart,
+  laterOpening,
+  decision,
+  difference,
+  cheap,
+} from '../services/app/ui/choices.js';
 import { calendar, due } from '../services/app/ui/reminders.js';
 
 test('Un presupuesto o un descarte nunca gana por precio ni equilibrio', () => {
@@ -31,15 +42,139 @@ test('Un presupuesto o un descarte nunca gana por precio ni equilibrio', () => {
   assert.equal(matchesFilter({ ...cheap, quote: { cents: 0 } }, 'total'), true);
 });
 
-test('El horario y el indicio de gratuidad son distintos', () => {
+test('El horario y los indicios antiguos no confirman la tasa AREA', () => {
   const s = { quote: { cents: null, timing: { state: 'outside', free_hint: false } } };
   assert.equal(matchesFilter(s, 'free'), false);
   assert.equal(matchesFilter(s, 'outside'), true);
   s.quote.timing.free_hint = true;
-  assert.equal(matchesFilter(s, 'free'), true);
+  assert.equal(matchesFilter(s, 'free'), false);
   assert.equal(matchesFilter(s, 'total'), false);
   assert.equal(nextRadius(500), 1000);
   assert.equal(nextRadius(1000), undefined);
+});
+
+const green = {
+  id: '19',
+  zone: 'VM',
+  distance: 0,
+  walk: 0,
+  quote: {
+    area_free_until: '2026-12-15T08:00:00+01:00',
+    timing: { state: 'outside', free_hint: true },
+    use: 'unknown',
+    cents: null,
+    free_verified: false,
+    fee_kind: 'outside',
+    fee_cents: 0,
+    end: '2026-12-15T08:00:00+01:00',
+  },
+};
+const blue = {
+  ...green,
+  id: '7',
+  zone: 'AZL',
+  distance: 45,
+  walk: 1,
+  quote: {
+    ...green.quote,
+    timing: { state: 'outside', free_hint: false },
+    area_free_until: '2026-12-15T09:00:00+01:00',
+  },
+};
+
+test('Verde y azul son gratis según horario hasta la reapertura, con permiso por comprobar', () => {
+  for (const s of [green, blue]) {
+    assert.equal(matchesFilter(s, 'free'), true);
+    assert.equal(matchesFilter(s, 'outside'), true);
+    assert.equal(matchesFilter(s, 'verified'), false);
+    assert.equal(matchesFilter(s, 'total'), false);
+    assert.equal(decision(s), 'areaFree');
+    assert.equal(score(s), s.walk * 15);
+  }
+  const paid = { id: '1', distance: 10, walk: 0, quote: { cents: 100 } };
+  const verified = {
+    id: '2',
+    distance: 100,
+    walk: 2,
+    quote: { cents: 0, free_verified: true, cost_state: 'verified', use: 'compatible_known_rules' },
+  };
+  const unknown = { ...green, quote: { cents: null } };
+  assert.deepEqual([unknown, paid, blue, green, verified].sort(cheap), [
+    verified,
+    green,
+    blue,
+    paid,
+    unknown,
+  ]);
+  assert.equal(picks([paid, blue]).cheapest, blue);
+  assert.equal(picks([paid, blue]).best, blue);
+  assert.equal(picks([paid, blue]).closest, paid);
+  assert.equal(difference(paid, blue), null);
+  assert.equal(green.quote.cents, null);
+});
+
+test('Un minuto más, una excepción o una tasa de otro uso excluyen el filtro gratis', () => {
+  const part = { ...green.quote, state: 'outside', reason: 'outside' };
+  const mixed = {
+    ...green,
+    quote: {
+      ...green.quote,
+      area_free_until: null,
+      timing: { state: 'mixed', parts: [part, { state: 'inside', reason: 'ticket' }] },
+      first_action: { kind: 'ticket' },
+      end: '2026-12-15T08:01:00+01:00',
+    },
+  };
+  assert.equal(areaFreePart(mixed, part), true);
+  assert.equal(areaFreePart(mixed, mixed.quote.timing.parts[1]), false);
+  assert.equal(areaFreePart(mixed, { ...part, reason: 'onlyInside' }), false);
+  const unsafe = [
+    { area_free_until: null },
+    { area_free_until: 'invalid' },
+    { area_free_until: '2026-12-15T09:00' },
+    { area_free_until: '2026-12-15T07:59:00+01:00' },
+    { area_check: 'sign' },
+    { area_check: 'inventory' },
+    { fee_kind: 'resident' },
+    { fee_kind: 'dum' },
+    { fee_kind: 'mixed' },
+    { fee_cents: null },
+    { fee_cents: 20 },
+    { timing: { state: 'mixed' } },
+    { state: 'conflict' },
+    { first_action: { kind: 'check' } },
+    { review: true },
+    { alerts: ['works'] },
+    { group: 'excluded' },
+    { use: 'prohibited' },
+    { free_verified: true },
+    { cents: 0 },
+  ].map((change) => ({ ...green, quote: { ...green.quote, ...change } }));
+  for (const s of [
+    ...unsafe,
+    mixed,
+    { ...green, work: true },
+    { ...green, conflict: true },
+    ...['DUM', 'VR', 'BUS', 'L', 'P'].map((zone) => ({ ...green, zone })),
+  ]) {
+    assert.equal(matchesFilter(s, 'free'), false);
+    assert.notEqual(decision(s), 'areaFree');
+    assert.equal(picks([s]).cheapest, undefined);
+  }
+});
+
+test('La comparación elige la reapertura más tardía y resuelve empates por distancia', () => {
+  const second = { ...blue, id: '36', distance: 80 };
+  const closed = { ...blue, work: true };
+  const weekend = {
+    ...green,
+    quote: { ...green.quote, area_free_until: '2026-12-17T08:00:00+01:00' },
+  };
+  assert.equal(laterOpening([green, second, blue], green), blue);
+  assert.equal(laterOpening([green, second, blue], blue), undefined);
+  assert.equal(laterOpening([green, closed], green), undefined);
+  assert.equal(laterOpening([green, weekend, blue], blue), weekend);
+  assert.equal(laterOpening([], undefined), undefined);
 });
 
 test('Distancia por ejes, extremos compartidos, desvíos y cruces desconectados', () => {

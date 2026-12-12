@@ -349,8 +349,13 @@ class Handler(Routes, BaseHTTPRequestHandler):
     pass
 
 
+class LocalServer(ThreadingHTTPServer):
+    # A cold browser can request the module graph and PWA assets concurrently.
+    request_queue_size = 32
+
+
 def make_server(database, port, community_only=False, simulation=False):
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = LocalServer(("127.0.0.1", port), Handler)
     server.origin = f"http://127.0.0.1:{server.server_port}"
     server.database = database
     server.community_only = community_only

@@ -1416,7 +1416,6 @@ fieldset {
   border-color: #84bfad;
 }
 .sortNote,
-.possible,
 .signLink {
   display: block;
   margin-top: 5px;
@@ -1751,7 +1750,7 @@ fieldset {
 }
 .filterBar {
   display: grid;
-  grid-template-columns: 0.76fr 1.57fr 0.92fr 1.31fr 1.22fr;
+  grid-template-columns: 0.8fr 1.56fr 0.91fr 1.16fr 1.31fr;
   overflow-x: visible;
 }
 .filterBar button {
@@ -1759,6 +1758,15 @@ fieldset {
   min-height: 42px;
   text-wrap: balance;
   overflow-wrap: anywhere;
+}
+.filterBar [data-mode='free'] {
+  color: var(--accent);
+  border-color: #84bfad;
+}
+.filterBar [data-mode='free'][aria-pressed='true'] {
+  color: white;
+  background: var(--accent);
+  border-color: var(--accent);
 }
 #results .retained {
   padding-inline: var(--pad);
@@ -1780,13 +1788,13 @@ fieldset {
   margin: 0;
 }
 .status.freeStay,
+.status.areaFree,
 .status.paid {
   color: var(--accent);
 }
 .status.discarded {
   color: #993e1c;
 }
-.status.possibleFree,
 .status.conditioned {
   color: #7d4a0f;
 }
@@ -1874,9 +1882,56 @@ fieldset {
   font-weight: 600;
   color: var(--ink);
 }
-#panel .decision .possible {
-  display: inline-flex;
-  margin: 0;
+#panel .quote .areaFree {
+  display: block;
+  color: var(--accent);
+  font-size: clamp(17px, 5vw, 19px);
+  text-wrap: balance;
+}
+#panel .quote .horizon {
+  color: var(--ink);
+}
+#panel .areaCheck {
+  color: #774307;
+}
+#panel .areaPrefix {
+  color: var(--accent);
+  font-weight: 650;
+  flex-basis: 100%;
+}
+.comparePair .areaUntil {
+  color: var(--accent);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.comparePair.freePair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 8px;
+}
+.freePair button:not(.freePick) {
+  grid-column: 1 / -1;
+}
+.freePair .freePick {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  padding-block: 6px;
+}
+.freePick .pickDesc small {
+  font-size: clamp(11px, 3.2vw, 12px);
+  color: var(--muted);
+}
+.freePick .pickDesc strong {
+  font-size: clamp(12.5px, 3.8vw, 14px);
+  color: var(--accent);
+}
+.freePick .pickDesc small:first-child::before {
+  flex-shrink: 0;
+}
+.freePick .pickDesc span {
+  margin-block: 2px;
+}
+.result .metrics strong.areaRate {
+  font-size: 14px;
 }
 #panel .pendingMinutes {
   color: #774307;
@@ -1891,6 +1946,13 @@ fieldset {
 .track .outside {
   background: #748880;
 }
+.track .freePart {
+  background: #66bd99;
+}
+.timePart.freePart span:last-child small {
+  color: var(--accent);
+  font-weight: 600;
+}
 .timePart {
   align-items: flex-start;
   padding-block: 5px;
@@ -1899,6 +1961,7 @@ fieldset {
 }
 .timePart > span:first-child {
   min-width: 38%;
+  text-wrap: balance;
 }
 .timePart small {
   color: inherit;
@@ -2001,9 +2064,6 @@ fieldset {
   }
   #compact {
     text-align: left;
-  }
-  .filterBar {
-    grid-template-columns: 0.78fr 1.5fr 0.85fr 1.27fr 1.25fr;
   }
   .filterBar button {
     font-size: clamp(11px, 3vw, 12px);

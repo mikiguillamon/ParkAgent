@@ -262,21 +262,35 @@ def check(host, port, origin, password=None, *, public_preview=False):
         after = option("19", "14T22:00", "15T08:01")
         if (
             night["cents"] is not None
+            or night.get("area_free_until") != "2026-12-15T08:00:00+01:00"
             or not night["timing"]["free_hint"]
             or night["fee_kind"] != "outside"
             or night["fee_cents"] != 0
             or after["cents"] is not None
             or after["fee_cents"] is not None
+            or after.get("area_free_until")
             or after["timing"]["free_hint"]
             or after["first_action"]["kind"] != "ticket"
             or after["first_action"]["at"] != "2026-12-15T08:00:00+01:00"
         ):
             raise RuntimeError("Transición nocturna de Ali Bei incorrecta")
+        blue = option("7", "14T20:00", "15T09:00")
+        if (
+            blue.get("area_free_until") != "2026-12-15T09:00:00+01:00"
+            or blue["cents"] is not None
+            or blue["fee_cents"] != 0
+            or not any(e["source"] == "SMOU-FAQ" for e in blue["evidence"])
+            or option("7", "14T20:00", "15T09:01").get("area_free_until")
+            or option("4934", "13T10:00", "13T11:00").get("area_free_until")
+            or option("5033", "12T10:00", "12T11:00").get("area_check") != "sign"
+        ):
+            raise RuntimeError("Revisar la gratuidad por horario de las zonas azules")
         dum = option(
             "8707", "14T10:00", "14T10:30", profile="delivery", authorized=True, loading=True
         )
         if (
             dum["fee_cents"] != 0
+            or dum.get("area_free_until")
             or dum["fee_kind"] != "dum"
             or dum["cents"] is not None
             or dum["first_action"]["kind"] != "validate"
@@ -291,6 +305,7 @@ def check(host, port, origin, password=None, *, public_preview=False):
         overlap = option("967", "14T22:00", "15T08:00")
         if (
             overlap["fee_cents"] is not None
+            or overlap.get("area_free_until")
             or overlap["timing"]["free_hint"]
             or overlap["horizon"]
             or not any(e["id"] == "taxi" for e in overlap["evidence"])

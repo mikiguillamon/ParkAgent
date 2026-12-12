@@ -86,6 +86,11 @@ function evidence(box,h){
    if(side.registered)add(panel,'small','Alta del registro · '+date(side.registered));
    if(side.updated)add(panel,'small','Estado registrado · '+stamp(side.updated));
    if(side.aligned)add(panel,'small','Alineación a '+side.distance_m+' m · Acera por verificar');
+   if(side.source==='BCN-TIP')add(panel,'small','Descripción general del tipo de señal');
+   if(side.source==='B04'&&h.issue.issue==='area_sign'){
+     const status=side.obsolete?'Código obsoleto o fin de zona':!side.reviewed?'Leyenda pendiente de contraste':!side.value?'Sin leyenda publicada':side.matches?'Coinciden las horas ordinarias con B02':'Horario o uso diferente o ambiguo';
+     add(panel,'small',status+' · Tipo '+side.code+' · Soporte '+side.post);
+   }
    if(side.alignment){
      const match={both:'Coinciden las horas',B02:'Mismas horas que B02',B08:'Mismas horas que B08',neither:'Horario distinto',unreadable:'Excepción o texto sin interpretar'};
      add(panel,'small',match[side.alignment]+' · '+side.distance_m+' m · Acera por verificar');
@@ -120,7 +125,7 @@ function render(r){
      if(!['parking_access','parking_location'].includes(r.category))link(actions,'Consultar parking','/?tramo='+r.segment);
    }else if(r.category==='season_area'||r.category.startsWith('sign:')){
      link(actions,'Consultar tramo','/?tramo='+r.segment);
-   }else if(['blue_hours_only','dum_reservation','reservation_overlap'].includes(r.category)){
+   }else if(['blue_hours_only','dum_reservation','reservation_overlap','area_sign','area_map','area_map_hours'].includes(r.category)){
      link(actions,'Consultar tramo','/?tramo='+r.segment);
    }else if(!/^(AREA|NORM|L|EV)-/.test(r.segment)){
    link(actions,'Ver en el comparador','/discrepancias.html#'+r.segment);

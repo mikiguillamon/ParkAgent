@@ -85,23 +85,71 @@ async (page) => {
   await has('.timing', '20:00');
   await has('.timing', 'Fuera del horario');
   await page.screenshot({ path: 'transition.png' });
+  await id('7', '22:00', '08:00');
+  await has('.quote .areaFree', 'Gratis hasta las 09:00');
+  await has('.areaCheck', 'reserva cerca');
+  await has('.quote .horizon', 'Tasa AREA');
+  await has('.quote .horizon', '15/12');
   await id('19', '22:00', '08:00');
-  await has('.possible', 'Posible gratuidad');
+  await has('.quote .areaFree', 'Gratis hasta las 08:00');
+  await has('.quote .horizon', '15/12');
   await click('#explore');
   await ready();
+  await has('.result .metrics strong', 'AREA 0 €');
+  await has('.comparePair', 'Gratis hasta las');
   await click('[data-mode=free]');
-  await has('#count', '108');
-  if (await page.locator('.metrics strong:not(.muted)').count()) throw Error('False zero');
+  await has('#count', '125 ');
+  await has('#scope', 'Permiso sin confirmar');
+  await has('.freePair .VM', 'Gratis hasta las 08:00');
+  await has('.freePair .AZL', 'Más tiempo gratis');
+  await has('.freePair .AZL', 'Gratis hasta las 09:00');
+  const visible = await find('.result').evaluate((row) =>
+    row.getBoundingClientRect().top + 28 <= document.querySelector('nav').getBoundingClientRect().top,
+  );
+  if (!visible) throw Error('Comparison hides the first result');
+  const zonesVisible = await find('#categories').evaluate((bar) =>
+    ['.VM', '.AZL'].every((selector) => {
+      const box = bar.querySelector(selector).getBoundingClientRect();
+      const bounds = bar.getBoundingClientRect();
+      return box.left >= bounds.left && box.right <= bounds.right;
+    }),
+  );
+  if (!zonesVisible) throw Error('Free zones require horizontal scrolling');
+  await has('.result .areaFree', 'Gratis hasta las 08:00');
+  if (await page.locator('.metrics strong:not(.areaRate), .saving, .freeStay').count())
+    throw Error('AREA as confirmed total or saving');
   await widths();
   await page.screenshot({ path: 'night.png' });
+  for (const [zone, count, time] of [
+    ['AZL', 21, '09:00'],
+    ['VM', 104, '08:00'],
+    ['all', 125, '08:00'],
+  ]) {
+    await click('#categories .' + zone);
+    await ready();
+    await has('#count', count + ' ');
+    await has('.result .areaFree', 'Gratis hasta las ' + time);
+  }
   await click('[data-mode=outside]');
-  await has('#count', '201');
+  await has('#count', '201 ');
   await click('#language');
   await ready();
-  await has('#scope', 'permís');
+  await has('#scope', 'Permís');
   await widths();
   await page.setViewportSize({ width: 320, height: 680 });
   await widths();
+  for (const [end, count] of [['08:01', 21], ['09:00', 21], ['09:01', 0]]) {
+    await id('19', '22:00', end);
+    await has('.quote', 'Sin total');
+    await has('.areaPrefix', 'Gratis hasta las 08:00');
+    await click('.alternative');
+    await ready(count ? '.result' : '.noMatch');
+    await has('#count', count + ' ');
+    if (count) await has('.result .areaFree', 'Gratis hasta las 09:00');
+    if ((await find('#departure').inputValue()) !== '2026-12-15T' + end)
+      throw Error('Changed departure ' + end);
+    await widths();
+  }
   await id('6602', '20:15', '21:15');
   await has('#panel', 'Vall d’Hebron');
   await has('.timing', 'Horario por confirmar');
@@ -112,5 +160,5 @@ async (page) => {
   await has('#cities', 'Vigo');
   await widths();
   if (errors.length) throw Error(errors.join(', '));
-  return 'OK · Alternativas · 89 totales, límite, horario mixto, 108 indicios y 201 fuera de horario, VH, municipios';
+  return 'OK · Alternativas · 89 totales, límite, horario mixto, 125/21/21/0 gratis según horario y 201 fuera de horario, VH, municipios';
 }

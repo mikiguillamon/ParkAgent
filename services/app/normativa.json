@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-12.2",
+  "version": "2026-12-12.3",
   "reviewed": "2026-12-12",
   "review_before": "2027-01-01",
   "municipality": "BCN",
@@ -116,7 +116,7 @@
       "url": "https://areaverda.cat/es/informacion/tipos-de-plazas/area-azul",
       "id": "area-azul#tarifas",
       "reference": "2026-12-12",
-      "reference_kind": "Consulta de la explicación de episodios, sin fecha de publicación",
+      "reference_kind": "Consulta de horarios y explicación de episodios, sin fecha de publicación",
       "effective_at": null,
       "retrieved_at": "2026-12-12T17:09:21.285444+00:00",
       "sha256": "c320e9195115367e02af194208a182865558906350dbd6d2ee8758ebe3c2c241",
@@ -127,7 +127,11 @@
       "status": "active",
       "attribution": "BSM · AREA · azul",
       "observed": "2026-12-12",
-      "corroboration": "https://areaverda.cat/ca/informacio/tipus-de-places/area-blava"
+      "corroboration": "https://areaverda.cat/ca/informacio/tipus-de-places/area-blava",
+      "languages": {
+        "ca": "https://areaverda.cat/ca/informacio/tipus-de-places/area-blava",
+        "en": "https://areaverda.cat/en/blue"
+      }
     },
     "AREA-VM": {
       "name": "AREA · verde",
@@ -135,7 +139,7 @@
       "url": "https://areaverda.cat/es/informacion/tipos-de-plazas/area-verde",
       "id": "area-verde#tarifas",
       "reference": "2026-12-12",
-      "reference_kind": "Consulta de la explicación de episodios, sin fecha de publicación",
+      "reference_kind": "Consulta de horarios y explicación de episodios, sin fecha de publicación",
       "effective_at": null,
       "retrieved_at": "2026-12-12T17:09:21.101461+00:00",
       "sha256": "165aaa587e3a206455595844198884743569fa573a5faf05f062ed3bd972ac75",
@@ -146,7 +150,11 @@
       "status": "active",
       "attribution": "BSM · AREA · verde",
       "observed": "2026-12-12",
-      "corroboration": "https://areaverda.cat/ca/informacio/tipus-de-places/area-verda"
+      "corroboration": "https://areaverda.cat/ca/informacio/tipus-de-places/area-verda",
+      "languages": {
+        "ca": "https://areaverda.cat/ca/informacio/tipus-de-places/area-verda",
+        "en": "https://areaverda.cat/en/green-area"
+      }
     },
     "AREA-VH": {
       "name": "AREA · VH",
@@ -625,6 +633,104 @@
       "retrieved_at": "2026-12-12",
       "attribution": "Ajuntament de Barcelona · Qualitat de l’aire",
       "observed": "2026-12-12"
+    },
+    "SMOU-FAQ": {
+      "name": "SMOU · Parquímetro",
+      "id": "smou-faq-parquimetro",
+      "publisher": "BSM",
+      "issuer": "BSM",
+      "url": "https://www.smou.cat/es/faqs/parquimetro",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "license": "Solo referencia. Sin autorización para redistribuir contenidos de BSM.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "BSM · SMOU · Parquímetro",
+      "observed": "2026-12-12",
+      "languages": {
+        "ca": "https://www.smou.cat/faqs/parquimetre",
+        "en": "https://www.smou.cat/en/faqs/parking-meter"
+      },
+      "scope": "Servicio de rotación por minutos en azul y verde. La tarifa de residente de la zona utiliza otro servicio."
+    },
+    "AREA-NONRES": {
+      "name": "AREA · No residentes",
+      "id": "area-usuarios-no-residentes",
+      "publisher": "BSM",
+      "issuer": "BSM",
+      "url": "https://areaverda.cat/es/informacion/usuarios/no-residentes-area",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "license": "Solo referencia. Sin autorización para redistribuir contenidos de BSM.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "BSM · AREA · No residentes",
+      "observed": "2026-12-12",
+      "languages": {
+        "ca": "https://areaverda.cat/ca/informacio/usuaris/no-residents-area",
+        "en": "https://areaverda.cat/en/information/users/non-residents-area"
+      }
+    },
+    "AREA-METER": {
+      "name": "AREA · Parquímetros",
+      "id": "area-info-parquimetros",
+      "publisher": "BSM",
+      "issuer": "BSM",
+      "url": "https://areaverda.cat/es/informacion/parquimetros",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta sin fecha de publicación acreditada",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+      "license": "Solo referencia. Sin autorización para redistribuir contenidos de BSM.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "BSM · AREA · Parquímetros",
+      "observed": "2026-12-12",
+      "corroboration": "https://areaverda.cat/ca/informacio/parquimetre/condicions-dus-parquimetre-fisic"
+    },
+    "RD518": {
+      "name": "RD 518/2026 · Reglamento General de Circulación",
+      "id": "BOE-A-2026-13889",
+      "publisher": "Agencia Estatal Boletín Oficial del Estado",
+      "issuer": "Agencia Estatal Boletín Oficial del Estado",
+      "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-2026-13889",
+      "reference": "2026-06-26",
+      "reference_kind": "Publicación en el BOE",
+      "effective_at": "2026-10-01",
+      "sha256": null,
+      "terms": "https://www.boe.es/informacion/aviso_legal/",
+      "license": "Licencia tipo AEBOE. Publicación de disposición normativa.",
+      "status": "active",
+      "retrieved_at": "2026-12-12",
+      "attribution": "Basado en datos de la Agencia Estatal Boletín Oficial del Estado.",
+      "observed": "2026-12-12",
+      "approved": "2026-06-24",
+      "effective_scope": "Artículo único, apartados 16 y 25. Supresión del art. 93 e incorporación del art. 156 del RGC."
+    },
+    "BCN-MANUAL": {
+      "name": "Mobilitat · Manual de senyalització urbana",
+      "id": "11703/106513/1",
+      "publisher": "Ajuntament de Barcelona",
+      "issuer": "Ajuntament de Barcelona",
+      "url": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/106513/1/Manual%20senyalitzaci%C3%B3%20urbana%20per%20a%20la%20ciutat%20de%20Barcelona%202017.pdf#page=56",
+      "reference": "2026-12-12",
+      "reference_kind": "Consulta de ejemplos de junio de 2017, sin día preciso de edición",
+      "effective_at": null,
+      "sha256": null,
+      "terms": "https://www.barcelona.cat/ca/avis-legal",
+      "license": "Hechos con atribución según aviso municipal, sin reproducir obras.",
+      "status": "reference",
+      "retrieved_at": "2026-12-12",
+      "observed": "2026-12-12",
+      "attribution": "Ajuntament de Barcelona · Direcció de Mobilitat · Manual de senyalització urbana, junio de 2017",
+      "scope": "Modelos de paneles con variantes de sábado y festivo. Sin vigencia acreditada como horario de una calle."
     }
   },
   "claims": {
@@ -702,8 +808,8 @@
       "dimension": "fee",
       "result": "conditional",
       "action": "check",
-      "es": "Fuera del horario de azul cesa la tasa de esa franja. Puede cambiar el uso de la plaza.",
-      "ca": "Fora de l’horari de blava s’acaba la taxa d’aquella franja. Pot canviar l’ús de la plaça.",
+      "es": "Fuera del horario de azul no se cobra esa tasa. Comprueba si hay otro uso o reserva en esa franja.",
+      "ca": "Fora de l’horari de blava no es cobra aquesta taxa. Comprova si hi ha un altre ús o reserva en aquesta franja.",
       "profile": "car",
       "activity": "parking",
       "residency": "ordinary_rate",
@@ -714,7 +820,11 @@
         "Tarifas especiales, reserva simultánea o afección temporal",
         "Señal distinta del horario observado"
       ],
-      "review": "documentary_only"
+      "review": "documentary_only",
+      "conditions": {
+        "proves_permission": false,
+        "alternate_use_must_be_checked": true
+      }
     },
     "vm_in": {
       "source": "OF312",
@@ -761,8 +871,8 @@
       "dimension": "use",
       "result": "hint",
       "action": "check",
-      "es": "AREA describe la verde mixta como libre fuera de regulación. Hay horarios especiales por zona.",
-      "ca": "AREA descriu la verda mixta com a lliure fora de regulació. Hi ha horaris especials per zona.",
+      "es": "AREA indica que fuera del horario de verde mixta se puede aparcar libremente. Comprueba la señal y las posibles reservas.",
+      "ca": "AREA indica que fora de l’horari de verda mixta es pot aparcar lliurement. Comprova el senyal i les possibles reserves.",
       "profile": "car",
       "activity": "parking",
       "residency": "ordinary_rate",
@@ -773,7 +883,11 @@
         "Tarifas especiales, reserva simultánea o afección temporal",
         "Señal distinta del horario observado"
       ],
-      "review": "documentary_only"
+      "review": "documentary_only",
+      "conditions": {
+        "proves_permission": false,
+        "alternate_use_must_be_checked": true
+      }
     },
     "resident": {
       "source": "OF312",
@@ -795,7 +909,7 @@
       "profile": "resident",
       "activity": "parking",
       "residency": "authorized_zone_and_plate",
-      "physical_scope": "Exclusiva parcial, 24 h o compartida con DUM",
+      "physical_scope": "Verde mixta o exclusiva en la zona autorizada y por el periodo de validez del derecho",
       "needed": "Autorización en vigor por matrícula y ámbito, periodo ya pagado, tique y calendario",
       "pending": "Derecho aplicable, días liquidables y máximo semanal consumido",
       "exceptions": [
@@ -2003,9 +2117,10 @@
       "source": "LSV",
       "requires": [
         "LSV",
-        "RGC"
+        "RGC",
+        "RD518"
       ],
-      "locator": "arts. 7 y 39, RGC art. 93",
+      "locator": "arts. 7 y 39, RGC art. 156",
       "municipality": "BCN",
       "zones": [
         "ALL"
@@ -2025,7 +2140,10 @@
       "exceptions": [
         "Más restricciones o condiciones específicas de la señal"
       ],
-      "review": "documentary_only"
+      "review": "documentary_only",
+      "window": {
+        "from": "2026-10-01"
+      }
     },
     "prohibition": {
       "source": "LSV",
@@ -2500,14 +2618,14 @@
       "dimension": "fee",
       "result": "conditional",
       "action": "check",
-      "es": "La guía de ApparkB contemplaba iniciar el tique antes del cobro. Falta verificar las condiciones de la aplicación actual.",
-      "ca": "La guia d’ApparkB preveia iniciar el tiquet abans del cobrament. Falta verificar les condicions de l’aplicació actual.",
+      "es": "La guía histórica de ApparkB permitía iniciar un tique antes del cobro. La referencia actual de rotación es SMOU.",
+      "ca": "La guia històrica d’ApparkB permetia iniciar un tiquet abans del cobrament. La referència actual de rotació és SMOU.",
       "profile": "car",
       "activity": "parking",
       "residency": "ordinary_rate",
       "physical_scope": "Tramo AREA del tipo indicado",
-      "needed": "Reglas operativas actuales para tique anticipado SMOU",
-      "pending": "Aplicabilidad actual del antecedente ApparkB",
+      "needed": "Usar la guía actual de SMOU para el servicio por minutos",
+      "pending": "Antecedente histórico de ApparkB, sin aplicar a otras operaciones",
       "exceptions": [
         "Tarifas especiales, reserva simultánea o afección temporal",
         "Señal distinta del horario observado"
@@ -2559,8 +2677,8 @@
       "dimension": "time",
       "result": "conditional",
       "action": "check",
-      "es": "La guía sitúa el horario habitual de azul de 09 a 20 h en días de semana. Puede incluir sábados en el centro y festivos en playas.",
-      "ca": "La guia situa l’horari habitual de blava de 9 a 20 h entre setmana. Pot incloure dissabtes al centre i festius a platges.",
+      "es": "La azul suele funcionar de lunes a viernes de 09 a 20 h sin pausa. Puede incluir sábados en el centro y domingos y festivos en playas.",
+      "ca": "La blava sol funcionar de dilluns a divendres de 9 a 20 h sense pausa. Pot incloure dissabtes al centre i diumenges i festius a platges.",
       "profile": "car",
       "activity": "parking",
       "residency": "ordinary_rate",
@@ -2571,7 +2689,26 @@
         "Tarifas especiales, reserva simultánea o afección temporal",
         "Señal distinta del horario observado"
       ],
-      "review": "documentary_only"
+      "review": "documentary_only",
+      "conditions": {
+        "usual_weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "usual_windows": [
+          [
+            "09:00",
+            "20:00"
+          ]
+        ],
+        "saturday": "possible",
+        "sunday": "possible",
+        "holidays": "possible",
+        "signed_hours_required": true
+      }
     },
     "vm_schedule": {
       "source": "AREA-VM",
@@ -2588,8 +2725,8 @@
       "dimension": "time",
       "result": "conditional",
       "action": "check",
-      "es": "Para no residentes hay verdes que incluyen sábados y otras que llegan a las 22 h.",
-      "ca": "Per a no residents hi ha verdes que inclouen dissabtes i d’altres que arriben a les 22 h.",
+      "es": "La verde suele empezar a las 08 h. Para visitantes puede acabar a las 20 o a las 22 h y también regir el sábado.",
+      "ca": "La verda sol començar a les 8 h. Per a visitants pot acabar a les 20 o a les 22 h i també regir el dissabte.",
       "profile": "car",
       "activity": "parking",
       "residency": "ordinary_rate",
@@ -2600,7 +2737,28 @@
         "Tarifas especiales, reserva simultánea o afección temporal",
         "Señal distinta del horario observado"
       ],
-      "review": "documentary_only"
+      "review": "documentary_only",
+      "conditions": {
+        "usual_weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "possible_windows": [
+          [
+            "08:00",
+            "20:00"
+          ],
+          [
+            "08:00",
+            "22:00"
+          ]
+        ],
+        "saturday": "possible",
+        "signed_hours_required": true
+      }
     },
     "beach": {
       "source": "AREA-BEACH",
@@ -2839,6 +2997,319 @@
         "Más restricciones o condiciones específicas de la señal"
       ],
       "review": "documentary_only"
+    },
+    "municipal_legacy": {
+      "source": "LSV",
+      "requires": [
+        "LSV",
+        "RGC"
+      ],
+      "locator": "arts. 7 y 39, RGC art. 93",
+      "municipality": "BCN",
+      "zones": [
+        "ALL"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "conditional",
+      "action": "check",
+      "es": "La ordenanza municipal fija condiciones locales de uso y duración dentro de la normativa de tráfico.",
+      "ca": "L’ordenança municipal fixa condicions locals d’ús i durada dins la normativa de trànsit.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Vía urbana de Barcelona",
+      "needed": "Señal y ordenación vigentes de la vía",
+      "pending": "Referencia histórica del art. 93, sustituida por el art. 156 desde octubre de 2026",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only",
+      "window": {
+        "before": "2026-10-01"
+      }
+    },
+    "parking_marks": {
+      "source": "RGC",
+      "requires": [
+        "RGC"
+      ],
+      "locator": "anexo I · marcas M-7.3, M-7.4 y M-7.7 a M-7.9",
+      "municipality": "BCN",
+      "zones": [
+        "ALL"
+      ],
+      "phase": "all",
+      "dimension": "use",
+      "result": "unknown",
+      "action": "check",
+      "es": "La pintura puede indicar un uso reservado. Un zigzag junto a la plaza puede regir solo durante las horas de la señal vertical.",
+      "ca": "La pintura pot indicar un ús reservat. Una ziga-zaga al costat de la plaça pot regir només durant les hores del senyal vertical.",
+      "profile": "any",
+      "activity": "parking",
+      "residency": "any",
+      "physical_scope": "Plaza delimitada, con o sin marcas adicionales",
+      "needed": "Señal y marcas completas, sentido y extremos por bordillo y franja",
+      "pending": "Posibles usos sucesivos o simultáneos de la plaza",
+      "exceptions": [
+        "Más restricciones o condiciones específicas de la señal"
+      ],
+      "review": "documentary_only",
+      "window": {
+        "from": "2025-07-01"
+      }
+    },
+    "vm_resident_schedule": {
+      "source": "AREA-VM",
+      "requires": [
+        "AREA-VM",
+        "DECRET"
+      ],
+      "locator": "Horarios",
+      "municipality": "BCN",
+      "zones": [
+        "VM"
+      ],
+      "phase": "all",
+      "dimension": "time",
+      "result": "conditional",
+      "action": "check",
+      "es": "Con autorización para esta zona, el horario habitual de residente en verde mixta es de lunes a viernes de 08 a 20 h.",
+      "ca": "Amb autorització per a aquesta zona, l’horari habitual de resident en verda mixta és de dilluns a divendres de 8 a 20 h.",
+      "profile": "resident",
+      "activity": "parking",
+      "residency": "authorized_zone_and_plate",
+      "physical_scope": "Verde mixta señalizada",
+      "needed": "Señal completa, delimitación y horario para el perfil",
+      "pending": "Confirmar la señal de residente, el periodo cubierto y la autorización por matrícula",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only",
+      "conditions": {
+        "usual_weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "usual_windows": [
+          [
+            "08:00",
+            "20:00"
+          ]
+        ],
+        "signed_hours_required": true
+      }
+    },
+    "meter_out": {
+      "source": "SMOU-FAQ",
+      "requires": [
+        "OF312",
+        "SMOU",
+        "SMOU-FAQ"
+      ],
+      "locator": "Parquímetro · Inicio fuera de horario, ubicación y tarifa de residente",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "outside",
+      "dimension": "fee",
+      "result": "conditional",
+      "action": "check",
+      "es": "En azul y verde por minutos puedes iniciar el tique de SMOU junto al coche antes de la apertura. El cobro empieza al abrir.",
+      "ca": "En blava i verda per minuts pots iniciar el tiquet de SMOU al costat del cotxe abans de l’obertura. El cobrament comença quan obre.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Plazas azules o verdes de rotación admitidas por SMOU",
+      "needed": "Horario del tramo, registro aceptado para el vehículo y confirmación de las condiciones de la operación",
+      "pending": "Permiso antes de la apertura y aplicación de la hora de inicio y del máximo a cada operación",
+      "exceptions": [
+        "Tarifa de residente en zona propia, DUM, exclusivas y otros servicios",
+        "Preautorización bancaria, error de matrícula, operación no aceptada u otro uso del tramo"
+      ],
+      "review": "documentary_only",
+      "conditions": {
+        "service": "smou_meter",
+        "advance_start_supported": true,
+        "charge_starts": "paid_window_open",
+        "requires_acceptance": true,
+        "proves_permission": false
+      }
+    },
+    "meter_limit": {
+      "source": "SMOU-FAQ",
+      "requires": [
+        "OF312",
+        "SMOU",
+        "SMOU-FAQ"
+      ],
+      "locator": "Parquímetro · Prórroga en la misma zona y tarifa de residente",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "inside",
+      "dimension": "time",
+      "result": "conditional",
+      "action": "move",
+      "es": "En azul y verde por minutos hay que dejar la plaza al alcanzar el máximo señalizado. El tique de SMOU no permite prorrogarlo.",
+      "ca": "En blava i verda per minuts cal deixar la plaça en arribar al màxim senyalitzat. El tiquet de SMOU no permet prorrogar-lo.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Plazas azules o verdes de rotación admitidas por SMOU",
+      "needed": "Máximo señalizado y hora de vencimiento de la operación aceptada",
+      "pending": "Cómo cuenta una interrupción de horario y si una nueva estancia requiere otra plaza o un plazo de espera",
+      "exceptions": [
+        "Tarifa de residente en zona propia, DUM, exclusivas y otros servicios",
+        "Preautorización bancaria, error de matrícula, operación no aceptada u otro uso del tramo"
+      ],
+      "review": "documentary_only",
+      "conditions": {
+        "service": "smou_meter",
+        "signed_limit_required": true,
+        "extension_beyond_limit": false,
+        "reset_after_break": null
+      }
+    },
+    "meter_reserve": {
+      "source": "SMOU",
+      "requires": [
+        "OF312",
+        "SMOU",
+        "SMOU-FAQ"
+      ],
+      "locator": "4.1.5 · Aceptación y preautorización",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "all",
+      "dimension": "fee",
+      "result": "conditional",
+      "action": "check",
+      "es": "SMOU puede retener temporalmente el importe máximo. Comprueba que se haya aceptado el tique y finalízalo junto al coche.",
+      "ca": "SMOU pot retenir temporalment l’import màxim. Comprova que s’hagi acceptat el tiquet i finalitza’l al costat del cotxe.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Plazas azules o verdes de rotación admitidas por SMOU",
+      "needed": "Horario del tramo, registro aceptado para el vehículo y confirmación de las condiciones de la operación",
+      "pending": "Aceptación y liquidación bancaria efectiva de la operación individual",
+      "exceptions": [
+        "Tarifa de residente en zona propia, DUM, exclusivas y otros servicios",
+        "Preautorización bancaria, error de matrícula, operación no aceptada u otro uso del tramo"
+      ],
+      "review": "documentary_only",
+      "conditions": {
+        "service": "smou_meter",
+        "preauthorization_is_final_charge": false
+      }
+    },
+    "meter_receipt": {
+      "source": "AREA-METER",
+      "requires": [
+        "OF312",
+        "AREA-METER",
+        "AREA-NONRES"
+      ],
+      "locator": "Cómo funciona y OF 3.12 art. 8.2",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "inside",
+      "dimension": "ticket",
+      "result": "ordinary",
+      "action": "ticket",
+      "es": "El parquímetro de Barcelona registra el tique digital por matrícula. Puedes imprimir el recibo y no hace falta dejarlo en el vehículo.",
+      "ca": "El parquímetre de Barcelona registra el tiquet digital per matrícula. Pots imprimir el rebut i no cal deixar-lo al vehicle.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Azul y verde de rotación en parquímetros de calle con registro digital habilitado",
+      "needed": "Confirmación de la matrícula, tarifa y aceptación del tique digital",
+      "pending": "Comprobar el medio de acreditación si el justificante es exclusivamente físico",
+      "exceptions": [
+        "Justificante exclusivamente físico o sistema distinto del parquímetro digital municipal"
+      ],
+      "review": "documentary_only"
+    },
+    "outside_ticket": {
+      "source": "AREA-NONRES",
+      "requires": [
+        "AREA-NONRES",
+        "OF312",
+        "OCVV",
+        "SMOU-FAQ"
+      ],
+      "locator": "Estacionamiento de no residentes, OF 3.12 art. 1.2 y OCVV art. 31.1",
+      "municipality": "BCN",
+      "zones": [
+        "AZL",
+        "VM"
+      ],
+      "phase": "outside",
+      "dimension": "ticket",
+      "result": "unknown",
+      "action": "check",
+      "es": "El justificante se exige durante la regulación. Antes de dejar el coche fuera de horario, comprueba qué uso y qué tique indica la señal.",
+      "ca": "El justificant s’exigeix durant la regulació. Abans de deixar el cotxe fora d’horari, comprova quin ús i quin tiquet indica el senyal.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Tramo AREA del tipo indicado",
+      "needed": "Horario y reserva efectivos del panel completo para el perfil y la franja consultada",
+      "pending": "La posibilidad de iniciar antes el tique no resuelve la obligación de justificar otro uso ni autoriza la plaza",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only",
+      "conditions": {
+        "ticket_required_for_unverified_gap": null,
+        "advance_start_is_permission": false
+      }
+    },
+    "sign_examples": {
+      "source": "BCN-MANUAL",
+      "requires": [
+        "BCN-MANUAL"
+      ],
+      "locator": "Junio de 2017 · A-25b y A-25c",
+      "municipality": "BCN",
+      "zones": [
+        "AZL"
+      ],
+      "phase": "all",
+      "dimension": "time",
+      "result": "unknown",
+      "action": "check",
+      "es": "Los modelos de señal distinguen sábados y festivos. El horario real de la plaza requiere el panel aplicable.",
+      "ca": "Els models de senyal distingeixen dissabtes i festius. L’horari real de la plaça requereix el panell aplicable.",
+      "profile": "car",
+      "activity": "parking",
+      "residency": "ordinary_rate",
+      "physical_scope": "Azul señalizada",
+      "needed": "Panel vigente de ese tramo, con todas sus excepciones",
+      "pending": "Modelos anteriores a la adopción del horario continuo ordinario",
+      "exceptions": [
+        "Tarifas especiales, reserva simultánea o afección temporal",
+        "Señal distinta del horario observado"
+      ],
+      "review": "documentary_only",
+      "conditions": {
+        "template_only": true
+      }
     }
   },
   "conflicts": {

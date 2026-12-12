@@ -164,7 +164,7 @@ test('La PWA retira la versión anterior sin borrar otras aplicaciones ni cachea
   const vm = await import('node:vm');
   const code = await readFile(new URL('../services/app/ui/sw.js', import.meta.url), 'utf8');
   const data = new Map([
-    ['parkagent-shell-v7', ['old.js']],
+    ['parkagent-shell-v8', ['old.js']],
     ['external-app', ['other.js']],
   ]);
   const events = {};
@@ -204,9 +204,9 @@ test('La PWA retira la versión anterior sin borrar otras aplicaciones ni cachea
   events.activate({ waitUntil });
   await result.pending;
   assert.equal(active, true);
-  assert.equal(data.has('parkagent-shell-v7'), false);
+  assert.equal(data.has('parkagent-shell-v8'), false);
   assert.equal(data.has('external-app'), true);
-  const files = data.get('parkagent-shell-v8');
+  const files = data.get('parkagent-shell-v9');
   assert.ok(files.includes('/choices.js') && files.includes('/app.js'));
   assert.ok(files.every((url) => !url.startsWith('/api/')));
   for (const [method, path] of [

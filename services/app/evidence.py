@@ -8,7 +8,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 MATRIX = Path(__file__).with_name("normativa.json")
-PIN = "4c4f738bf24525630e33a026a99384cb7316213ce068d3985b36c3ca2f70a48a"
+PIN = "733f4250f35b6758f20e5ce56a4cac1b1e60e454ff28a9b5cfbe9341f24475ec"
 BCN = ZoneInfo("Europe/Madrid")
 
 
