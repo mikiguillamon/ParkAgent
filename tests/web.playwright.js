@@ -219,6 +219,7 @@ async (page) => {
   await page.goto(base + 'operaciones');
   await when('#parking:not(:empty)');
   assert((await text('#parking')).includes('478'), 'coverage');
+  assert((await text('#health')).includes('Aún no'), 'simulation must not import live jobs');
   assert(!errors.length, 'browser errors ' + errors);
   assert(!outgoing.length, 'outgoing requests ' + outgoing);
   return 'OK · ES + CA · desktop and mobile · comparisons, plan B, routes, session, 8999, review, community, coverage · no external requests';

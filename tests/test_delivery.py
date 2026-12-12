@@ -3,6 +3,7 @@ import hashlib
 import json
 import unittest
 from contextlib import closing
+from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -96,6 +97,32 @@ class DeliveryTests(unittest.TestCase):
             self.assertEqual(h["issue"]["right"]["source"], "B10")
             self.assertIsNone(h["sources"]["B10"]["effective_at"])
             self.assertIn("lado sin confirmar", h["issue"]["left"]["value"])
+
+    def test_local_schedule_uses_barcelona_day_and_retries_with_backoff(self):
+        day = datetime.fromisoformat("2026-12-13T00:10:00+01:00")
+        self.assertTrue(update.next_run({}, day))
+        previous = {"started": "2026-12-12T08:00:00+00:00", "success": "2026-12-12T08:02:00+00:00"}
+        self.assertTrue(update.next_run(previous, day))
+        self.assertFalse(update.next_run(previous | {"started": "2026-12-12T23:01:00+00:00"}, day))
+        self.assertFalse(update.next_run(previous | {"success": "2026-12-12T23:02:00+00:00"}, day))
+
+    def test_snapshot_identity_ignores_fetch_time_but_checks_source_bytes(self):
+        root = self.directory
+        base = update.write(root / "area", {"files": [{"sha256": "base"}]})
+        contrast = update.write(root / "dum", {"feeds": {"B08": {"sha256": "zones"}}})
+        via = update.write(root / "via", {"files": {"B10": {"sha256": "works"}}})
+        (root / "inventario.json").write_text("[]")
+
+        def key():
+            return update.fingerprint(
+                [base, contrast, via], datetime.fromisoformat("2026-12-12").date(), root
+            )
+
+        before = key()
+        update.write(via, {"files": {"B10": {"sha256": "works", "retrieved_at": "2026-12-12"}}})
+        self.assertEqual(key(), before)
+        update.write(via, {"files": {"B10": {"sha256": "changes"}}})
+        self.assertNotEqual(key(), before)
 
     def test_authentication_and_server_specific_random_secret(self):
         key = self.directory / "staging.key"

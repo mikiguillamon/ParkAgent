@@ -4,6 +4,12 @@ Asistente local de aparcamiento en Barcelona para visitantes y profesionales de 
 
 **Datos de la copia pública.** El inventario municipal se distribuye con atribución. Los ficheros opcionales de tarifas y accesos de operadores permanecen en el Mac, excluidos de Git y de Docker. En una instalación sin esos ficheros hay 70 centros con indicios de rotación y se puede introducir la tarifa del cartel en la calculadora. Los ejemplos y cifras de la segunda entrega corresponden al equipo local.
 
+## Tercera entrega · Actualizaciones y staging privado
+
+[Guía de operación, acceso y recuperación](docs/entrega-web-03.md) · [Estado de las fuentes en el Mac](http://127.0.0.1:8767/operaciones) · [Pruebas y despliegue](.github/workflows/staging.yml)
+
+El doble clic en `ParkAgent.command` activa la comprobación diaria mientras la web está en marcha. El staging usa su propio volumen y su propia tarea diaria. Producción permanece desactivada.
+
 ## Arranque desde una copia limpia
 
 Con Python 3.14 y uv instalados, desde la raíz del proyecto ejecuta lo siguiente.
@@ -21,7 +27,7 @@ Abre la [simulación local](http://127.0.0.1:8765/). El [paquete de Barcelona](d
 En este Mac, con los datos preparados, abre [ParkAgent.command](ParkAgent.command) con doble clic. Se inicia el servidor local y se abre el navegador. Si el servicio está en marcha, ve directamente al [mapa y buscador](http://127.0.0.1:8767/). Para arrancar desde la terminal sin abrir el navegador, usa el siguiente comando en la raíz.
 
 ```sh
-.venv/bin/python -m services.review serve --port 8767
+.venv/bin/python -m services.review serve --port 8767 --refresh
 ```
 
 ## Segunda entrega web · 12 de diciembre de 2026

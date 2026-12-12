@@ -27,6 +27,8 @@ function health(job) {
   };
   add(box, 'strong', states[job.status] || job.status);
   if (!job.started) return;
+  if (job.status === 'running' && Date.now() - Date.parse(job.started) > 1800000)
+    add(box, 'p', 'El proceso lleva más de 30 minutos. Comprueba si se interrumpió.', 'note');
   add(box, 'p', 'Último intento · ' + stamp(job.started) + (job.weekly ? ' · Completo' : ' · Diario'));
   if (job.error) add(box, 'p', job.stage + ' · ' + job.error, 'note');
   for (const [label, field, hours] of [

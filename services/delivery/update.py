@@ -5,7 +5,9 @@ import fcntl
 import json
 import shutil
 import sqlite3
+import subprocess
 import tempfile
+import time
 from contextlib import closing
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -73,8 +75,11 @@ def b11(directory):
     )
     (directory / "inventario.json").write_bytes(parking.extract(directory))
     # This optional input is only present on the workstation. Never contact operators.
-    if (parking.CUT / "operadores.json").exists():
-        shutil.copyfile(parking.CUT / "operadores.json", directory / "operadores.json")
+    local = ROOT / "Data/private/BCN/operadores.json"
+    if not local.exists():
+        local = parking.CUT / "operadores.json"
+    if local.exists():
+        shutil.copyfile(local, directory / "operadores.json")
 
 
 def gather(previous, weekly, work):
@@ -292,7 +297,11 @@ def run(database, weekly=False):
         weekly = (
             weekly
             or not previous.get("weekly_ok")
-            or now - datetime.fromisoformat(previous["weekly_ok"]) >= timedelta(days=7)
+            or (
+                now.astimezone(ZONE).date()
+                - datetime.fromisoformat(previous["weekly_ok"]).astimezone(ZONE).date()
+            ).days
+            >= 7
         )
         info = {
             **previous,
@@ -301,7 +310,8 @@ def run(database, weekly=False):
             "weekly": weekly,
             "status": "running",
         }
-        info.pop("error", None)
+        for key in ("error", "ended", "cleanup_pending"):
+            info.pop(key, None)
 
         def save():
             write(directory / "tmp.json", {k: v for k, v in info.items() if k != "backup"}).replace(
@@ -310,6 +320,8 @@ def run(database, weekly=False):
 
         save()
         try:
+            if shutil.disk_usage(UPDATES).free < 1024**3:
+                raise ValueError("Espacio disponible inferior a 1 GiB. Comprueba el volumen")
             info["backup"] = str(
                 directory / ("before-" + now.strftime("%Y%m%d-%H%M%S") + ".sqlite3")
             )
@@ -319,7 +331,10 @@ def run(database, weekly=False):
             if weekly:
                 info["weekly_ok"] = ledger.now()
             for old in sorted(directory.glob("before-*.sqlite3"))[:-7]:
-                old.unlink()
+                try:
+                    old.unlink()
+                except OSError:
+                    info["cleanup_pending"] = True
         except Exception as exc:
             info.update(
                 status="failed",
@@ -338,6 +353,36 @@ def run(database, weekly=False):
 def status(database):
     path = Path(str(Path(database).resolve()) + ".jobs") / "last.json"
     return read(path) if path.exists() else {"status": "pending"}
+
+
+def next_run(info, now):
+    """Once a day on the Mac. Retry after an hour if a previous attempt was interrupted."""
+    if not info.get("started"):
+        return True
+    if (
+        info.get("success")
+        and datetime.fromisoformat(info["success"]).astimezone(ZONE).date()
+        == now.astimezone(ZONE).date()
+    ):
+        return False
+    return now - datetime.fromisoformat(info["started"]) >= timedelta(hours=1)
+
+
+def refresh_while_open(database):
+    while True:
+        try:
+            if next_run(status(database), datetime.now(UTC)):
+                print("Actualización municipal", run(database)["status"], flush=True)
+        except (
+            OSError,
+            ValueError,
+            RuntimeError,
+            sqlite3.Error,
+            KeyError,
+            subprocess.SubprocessError,
+        ) as exc:
+            print("Actualización pendiente", type(exc).__name__, flush=True)
+        time.sleep(900)
 
 
 if __name__ == "__main__":

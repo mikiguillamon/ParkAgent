@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -100,8 +101,14 @@ def archive(body: bytes) -> str:
         if digest(dest.read_bytes()) != sha:
             raise ValueError(f"Original dañado en {dest}")
     else:
-        with dest.open("xb") as stream:
+        with tempfile.NamedTemporaryFile(dir=dest.parent) as stream:
             stream.write(body)
+            stream.flush()
+            try:
+                os.link(stream.name, dest)
+            except FileExistsError:
+                if digest(dest.read_bytes()) != sha:
+                    raise ValueError(f"Original dañado en {dest}") from None
     return sha
 
 
