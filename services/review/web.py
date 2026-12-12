@@ -14,7 +14,7 @@ from threading import Lock
 from urllib.parse import parse_qs, urlsplit
 
 from services.app.planner import City, period, simulate
-from services.app.prices import manual_price
+from services.app.prices import LOCAL_RATES, manual_price
 from services.delivery.update import status
 from services.ingestion.fetch import ROOT
 from services.ingestion.parking import active_directory
@@ -85,6 +85,10 @@ def load_city(server, ledger):
             or (parking and server.city.parking_version != parking["version"])
         ):
             candidate = City(ROOT / "Data/derived/BCN" / version[:12], active_directory(ledger))
+            if getattr(server, "public_site", False) and (
+                LOCAL_RATES.exists() or any(p["operator"] for p in candidate.parks.values())
+            ):
+                raise RuntimeError("El corte público contiene observaciones privadas")
             if candidate.version != version or (
                 parking and parking["version"] != candidate.parking_version
             ):
@@ -150,19 +154,33 @@ class Routes:
         )
         if not public and self.server.community_only:
             return self.reply(403, {"error": "Solo comunidad"})
-        cookie = SimpleCookie(self.headers.get("Cookie", "")).get("participant")
+        production = getattr(self.server, "public_site", False)
+        cookie = (
+            None if production else SimpleCookie(self.headers.get("Cookie", "")).get("participant")
+        )
         identity = cookie.value if cookie and re.fullmatch("[a-f0-9]{64}", cookie.value) else None
         assets = ASSETS | INTERNAL
         if not posting and (path in assets or path in PLANNER):
             asset = APP / PLANNER[path] if path in PLANNER else WEB / assets[path]
-            token = secrets.token_hex(32) if path in ("/comunidad", "/") and not identity else None
+            token = (
+                secrets.token_hex(32)
+                if path in ("/comunidad", "/") and not identity and not production
+                else None
+            )
             content = asset.read_bytes()
             if self.server.community_only and path == "/comunidad":
                 content = content.replace(b"<body ", b"<body data-community-only ")
-            if self.server.simulation and asset.suffix == ".html":
+            if path == "/" and (
+                production or parse_qs(url.query, max_num_fields=40).get("vista") == ["publica"]
+            ):
+                content = re.sub(
+                    rb"<!-- internal -->.*?<!-- /internal -->", b"", content, flags=re.DOTALL
+                )
+                content = content.replace(b"<body ", b"<body data-public ")
+            elif self.server.simulation and asset.suffix == ".html":
                 content = content.replace(b"<body ", b"<body data-simulation ")
             return self.reply(200, content, TYPES[asset.suffix], token)
-        query = parse_qs(url.query)
+        query = parse_qs(url.query, max_num_fields=40)
         search = query.get("q", [""])[0][:100]
         if posting:
             length = int(self.headers.get("Content-Length", "0"))
@@ -187,8 +205,7 @@ class Routes:
         actor = hashlib.sha256(identity.encode()).hexdigest() if identity else None
         if posting and path == "/api/calculator":
             return self.reply(200, manual_price(body, *period(body)))
-        with closing(Ledger(self.server.database)) as ledger:
-            community = Community(ledger)
+        with closing(Ledger(self.server.database, read_only=production)) as ledger:
             if (not posting and path == "/api/city") or (
                 posting and path in ("/api/stay", "/api/preview", "/api/compare", "/api/option")
             ):
@@ -215,6 +232,7 @@ class Routes:
                 )
             if not posting and path == "/api/operations":
                 return self.reply(200, operations(ledger, self.server))
+            community = Community(ledger)
             if posting and path == "/api/area":
                 ledger.set_area(body["area"], body["enabled"], body["reason"])
                 return self.reply(200, operations(ledger, self.server))

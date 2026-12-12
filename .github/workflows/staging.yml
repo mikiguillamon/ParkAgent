@@ -52,6 +52,13 @@ jobs:
           docker compose --env-file Data/private/staging.env up --force-recreate --wait --wait-timeout 90
           .venv/bin/python -m services.delivery.check
           docker compose --env-file Data/private/staging.env down
+      - name: Comprobar la misma imagen en modo público con datos aislados
+        run: |
+          docker run -d --name public-test --mount type=volume,destination=/var/lib/parkagent \
+            --env PARKAGENT_MODE=production --env PARKAGENT_ORIGIN=https://park.example.invalid parkagent:staging
+          trap 'docker rm -fv public-test' EXIT
+          docker exec public-test curl -fsS --retry 7 --retry-connrefused http://127.0.0.1:8080/healthz
+          docker exec public-test python -m services.delivery.check
   promote:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: verify

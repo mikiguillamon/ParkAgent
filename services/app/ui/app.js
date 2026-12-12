@@ -4,6 +4,7 @@ import { Atlas } from './map.js';
 import { calculator } from './calculator.js';
 import { wall, addMin, routes, coordinateText } from './locations.js';
 
+const publicView = document.body.hasAttribute('data-public');
 const incoming = new URLSearchParams(location.search);
 const shared =
   [incoming.get('shared'), incoming.get('url')].filter(Boolean).join(' ') || incoming.get('title');
@@ -49,6 +50,9 @@ function link(parent, text, url, cls = '') {
   const a = add(parent, 'a', text, cls);
   a.href = url;
   return a;
+}
+function internalLink(...args) {
+  if (!publicView) link(...args);
 }
 function summary() {
   const key = profile.profile;
@@ -193,7 +197,7 @@ function view(mode, heading) {
   el('rail').scrollTop = 0;
   box.scrollTop = 0;
   for (const id of ['explore', 'simulate', 'session'])
-    el(id).setAttribute(
+    el(id)?.setAttribute(
       'aria-pressed',
       String(id === (['session', 'simulate'].includes(mode) ? mode : 'explore')),
     );
@@ -613,7 +617,10 @@ document.addEventListener('visibilitychange', async () => {
   if (!document.hidden && atlas) {
     try {
       const coverage = await api('coverage');
-      if (coverage.version !== atlas.data.version || coverage.parking_version !== atlas.data.parking_version) {
+      if (
+        coverage.version !== atlas.data.version ||
+        coverage.parking_version !== atlas.data.parking_version
+      ) {
         tell(t('stale'), 0);
         return;
       }
@@ -853,7 +860,7 @@ function garage(box, s, q) {
   add(
     d,
     'small',
-    tr('Descarga local', 'Descàrrega local') +
+    tr('Datos descargados', 'Dades descarregades') +
       ' · ' +
       date(meta.files.find((f) => f.name.endsWith('json')).retrieved_at),
   );
@@ -894,13 +901,13 @@ function garage(box, s, q) {
       );
   }
   for (const k of p.conflicts)
-    link(
+    internalLink(
       d,
       t('review') + ' · ' + t(k),
       '/revision#' + encodeURIComponent('BCN:' + s.id + ':parking_' + k),
       'caseLink',
     );
-  link(box, t('report'), '/comunidad?aviso=1&tramo=' + s.id, 'actionLink wide');
+  internalLink(box, t('report'), '/comunidad?aviso=1&tramo=' + s.id, 'actionLink wide');
 }
 function editStay() {
   el('editArrival').value = stay().start;
@@ -1036,7 +1043,7 @@ function detail(s) {
       const recent = d.issues.find((i) => i.issue === 'dum_text')?.newest_reference;
       if (recent) add(schedule, 'strong', t('latest') + ' · ' + recent);
       add(schedule, 'small', t('notValid'));
-      if (d.issues.length) link(schedule, t('compare'), '/discrepancias.html#' + s.id);
+      if (d.issues.length) internalLink(schedule, t('compare'), '/discrepancias.html#' + s.id);
       facts(box, [
         [
           t('profile'),
@@ -1101,12 +1108,12 @@ function detail(s) {
         if (!m) continue;
         const part = add(data, 'article');
         official(part, key, m);
-        add(part, 'small', tr('Descarga local', 'Descàrrega local') + ' · ' + date(m.retrieved_at));
+        add(part, 'small', tr('Datos descargados', 'Dades descarregades') + ' · ' + date(m.retrieved_at));
       }
       add(data, 'small', 'ID ' + s.id + ' · ' + atlas.data.version.slice(0, 12));
       const control = add(box, 'div', '', 'actions');
-      if (d.tasks.length) link(control, t('check'), '/comunidad?tramo=' + s.id, 'actionLink');
-      link(control, t('report'), '/comunidad?aviso=1&tramo=' + s.id, 'actionLink');
+      if (d.tasks.length) internalLink(control, t('check'), '/comunidad?tramo=' + s.id, 'actionLink');
+      internalLink(control, t('report'), '/comunidad?aviso=1&tramo=' + s.id, 'actionLink');
       const side = add(control, 'select');
       side.setAttribute('aria-label', t('side'));
       for (const key of ['unsure', 'even', 'odd'])
@@ -1171,7 +1178,7 @@ el('sources').onclick = () => {
     tr('Festivos 2026 y 2027', 'Festius 2026 i 2027'),
     'https://ajuntament.barcelona.cat/calendarifestius/es/',
   );
-  link(box, t('compare'), '/discrepancias.html');
+  internalLink(box, t('compare'), '/discrepancias.html');
 };
 function simulation() {
   const box = view('simulate', t('simulate'));
@@ -1251,7 +1258,7 @@ function simulation() {
     run();
   } else picker.onchange();
 }
-el('simulate').onclick = simulation;
+if (!publicView) el('simulate').onclick = simulation;
 function park(s, side, d) {
   const end = Date.parse(d.end || d.intervals.at(-1).end);
   if (end <= Date.now()) {
@@ -1375,5 +1382,6 @@ el('session').onclick = session;
 el('toast').onclick = () => (el('toast').hidden = true);
 setInterval(tick, 15000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-if (/^#(BCN(%3A|:)|\d+)/i.test(location.hash)) location.replace('/revision' + location.hash);
+if (!publicView && /^#(BCN(%3A|:)|\d+)/i.test(location.hash))
+  location.replace('/revision' + location.hash);
 else boot();

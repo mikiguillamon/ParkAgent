@@ -1,14 +1,20 @@
 # ParkAgent
 
-Asistente local de aparcamiento en Barcelona para visitantes y profesionales de reparto. Compara calle y parkings de acceso público por distancia y coste de la estancia. Funciona en castellano y catalán, sin cuenta.
+Asistente de aparcamiento en Barcelona para visitantes y profesionales de reparto. Compara calle y parkings de acceso público por distancia y coste de la estancia. Funciona en castellano y catalán, sin cuenta.
 
 **Datos de la copia pública.** El inventario municipal se distribuye con atribución. Los ficheros opcionales de tarifas y accesos de operadores permanecen en el Mac, excluidos de Git y de Docker. En una instalación sin esos ficheros hay 70 centros con indicios de rotación y se puede introducir la tarifa del cartel en la calculadora. Los ejemplos y cifras de la segunda entrega corresponden al equipo local.
+
+## Producción y pruebas
+
+[ParkAgent en Barcelona](https://park.mikiguillamon.com/) · [Probar y publicar una versión](docs/entrega-web-04.md) · [Publicación manual](.github/workflows/production.yml)
+
+Cada cambio validado de `main` pasa a `staging`. La publicación requiere seleccionar la revisión probada. El dominio ofrece el buscador y la calculadora. Comunidad, simulación y revisión se mantienen en los entornos internos.
 
 ## Tercera entrega · Actualizaciones y staging privado
 
 [Guía de operación, acceso y recuperación](docs/entrega-web-03.md) · [Estado de las fuentes en el Mac](http://127.0.0.1:8767/operaciones) · [Pruebas y despliegue](.github/workflows/staging.yml)
 
-El doble clic en `ParkAgent.command` activa la comprobación diaria mientras la web está en marcha. El staging usa su propio volumen y su propia tarea diaria. Producción permanece desactivada.
+El doble clic en `ParkAgent.command` activa la comprobación diaria mientras la web está en marcha. El staging usa su propio volumen y su propia tarea diaria. Producción tiene una base y un ciclo de actualización independientes.
 
 ## Arranque desde una copia limpia
 

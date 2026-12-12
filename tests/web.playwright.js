@@ -220,6 +220,21 @@ async (page) => {
   await when('#parking:not(:empty)');
   assert((await text('#parking')).includes('478'), 'coverage');
   assert((await text('#health')).includes('Aún no'), 'simulation must not import live jobs');
+  await page.goto(base + '?vista=publica');
+  await results();
+  await checkWidth();
+  const internal =
+    '#pilot,#simulate,a[href^="/revision"],a[href^="/comunidad"],a[href^="/discrepancias"]';
+  assert((await find(internal).count()) === 0, 'private navigation in public view');
+  await click('.comparePair .P');
+  await when('#panel .providers');
+  assert((await find(internal).count()) === 0, 'private links in public detail');
+  await checkWidth();
+  await click('#explore');
+  await results();
+  await click('#sources');
+  await when('#panel h1');
+  assert((await find(internal).count()) === 0, 'private links in public credits');
   assert(!errors.length, 'browser errors ' + errors);
   assert(!outgoing.length, 'outgoing requests ' + outgoing);
   return 'OK · ES + CA · desktop and mobile · comparisons, plan B, routes, session, 8999, review, community, coverage · no external requests';

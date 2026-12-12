@@ -1,0 +1,144 @@
+"""Public HTTP contract. All requests use an isolated simulation database."""
+
+import base64
+import hashlib
+import json
+import os
+import sqlite3
+import unittest
+from contextlib import closing
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from services.delivery.server import Production, Staging, application
+from services.review.store import Ledger
+
+
+class ProductionTests(unittest.TestCase):
+    def setUp(self):
+        work = TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.db = Path(work.name) / "simulation.sqlite3"
+        self.origin = "https://park.example.invalid"
+        self.app = Production(self.db, self.origin)
+
+    def request(self, path, status, body=None, **extra):
+        data = json.dumps(body).encode() if body is not None else b""
+        env = {
+            "PATH_INFO": path,
+            "REQUEST_METHOD": "POST" if data else "GET",
+            "HTTP_HOST": "park.example.invalid",
+            "HTTP_ORIGIN": self.origin,
+            "HTTP_COOKIE": "participant=" + "a" * 64,
+            "CONTENT_LENGTH": str(len(data)),
+            "CONTENT_TYPE": "application/json",
+            "wsgi.input": BytesIO(data),
+        }
+
+        def start(code, headers):
+            self.assertEqual(int(code[:3]), status, path)
+            if self.app.public_site:
+                self.assertNotIn("Set-Cookie", dict(headers))
+                self.assertNotIn("WWW-Authenticate", dict(headers))
+
+        return b"".join(self.app(env | extra, start))
+
+    def test_internal_routes_are_unavailable_even_with_credentials(self):
+        paths = [
+            "/revision",
+            "/operaciones",
+            "/comunidad",
+            "/version",
+            "/discrepancias.html",
+            "/mapa.html",
+            "/desk.js",
+            "/community.js",
+            "/operations.js",
+            "/api/operations",
+            "/api/queue",
+            "/api/detail",
+            "/api/tasks",
+            "/api/places",
+            "/api/mine",
+            "/api/report",
+            "/api/answer",
+            "/api/withdraw",
+            "/api/decision",
+            "/api/area",
+            "/api/simulate",
+            "/api/preview",
+            "/api/future",
+            "//revision",
+        ]
+        for path in paths:
+            for body in (None, {}):
+                self.request(path, 404, body, HTTP_AUTHORIZATION="Basic abc")
+        self.request("/api/city", 404, {})
+        self.request("/api/compare", 404)
+        self.request("/", 405, REQUEST_METHOD="PUT")
+        self.assertFalse(self.db.exists())
+
+    def test_public_page_is_anonymous_and_only_accepts_same_origin(self):
+        self.request("/", 403, HTTP_HOST="invalid.example")
+        self.request("/healthz", 503)
+        html = self.request("/", 200, HTTP_COOKIE="", QUERY_STRING="vista=interna")
+        self.assertIn(b"data-public", html)
+        self.assertNotIn(b"data-simulation", html)
+        for link in (b"/revision", b"/comunidad", b'id="simulate"', b'id="pilot"'):
+            self.assertNotIn(link, html)
+        for path in ("/text.js", "/common.js", "/app.js", "/manifest.webmanifest"):
+            self.request(path, 200, HTTP_COOKIE="")
+        params = {
+            "start": "2026-12-14T10:00",
+            "end": "2026-12-14T11:00",
+            "amount": "1.25",
+            "fraction": "30",
+            "minimum": "0",
+            "cap": "",
+        }
+        for origin in ("", "null", "https://other.invalid"):
+            self.request("/api/calculator", 403, params, HTTP_ORIGIN=origin)
+        answer = self.request("/api/calculator", 200, params)
+        self.assertEqual(json.loads(answer)["cents"], 250)
+        self.assertFalse(self.db.exists())
+
+    def test_staging_preview_still_requires_login_and_identifies_revision(self):
+        key = b"x" * 32
+        self.app = Staging(self.db, self.origin, hashlib.sha256(key).hexdigest())
+        self.request("/", 401, QUERY_STRING="vista=publica")
+        self.request("/version", 401)
+        auth = "Basic " + base64.b64encode(b"parkagent:" + key).decode()
+        with patch.dict(os.environ, SOURCE_COMMIT="b" * 40):
+            self.assertEqual(self.request("/version", 200, HTTP_AUTHORIZATION=auth), b"b" * 40)
+        preview = self.request("/", 200, QUERY_STRING="vista=publica", HTTP_AUTHORIZATION=auth)
+        self.assertIn(b"data-public", preview)
+        self.assertNotIn(b"/revision", preview)
+        self.assertIn(b"/revision", self.request("/", 200, HTTP_AUTHORIZATION=auth))
+
+    def test_public_database_cannot_be_modified(self):
+        with closing(Ledger(self.db)):
+            pass
+        with closing(Ledger(self.db, read_only=True)) as ledger:
+            self.assertEqual(ledger.holds("123", "test"), ("REVIEW_VERSION_MISMATCH",))
+            with self.assertRaises(sqlite3.OperationalError):
+                ledger.db.execute("DELETE FROM observations")
+
+    def test_production_requires_https_and_independent_volume(self):
+        for origin in ("", "http://park.example.invalid", "https://example.invalid/path"):
+            with self.assertRaises(ValueError):
+                Production(self.db, origin)
+        with (
+            patch("services.delivery.server.DEFAULT_DB", self.db),
+            patch("services.delivery.server.LOCAL_RATES", self.db.parent / "area.json"),
+            patch.dict(os.environ, PARKAGENT_MODE="production", PARKAGENT_ORIGIN=self.origin),
+        ):
+            self.assertEqual(application().database.name, "production.sqlite3")
+            self.assertFalse((self.db.parent / "staging.key").exists())
+            (self.db.parent / "staging.sqlite3").touch()
+            with self.assertRaises(ValueError):
+                application()
+            os.environ["PARKAGENT_MODE"] = "typo"
+            with self.assertRaises(ValueError):
+                application()

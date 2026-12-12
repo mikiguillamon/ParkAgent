@@ -313,7 +313,7 @@ class City:
                 else:
                     entry["group"] = "check"
                 entry.update(state=state, needs_loading=zone == "DUM" and not profile.authorized)
-            if uid in alerts:
+            if uid in alerts and not ledger.read_only:
                 entry["alerts"] = alerts[uid]
             if detail:
                 entry.update(
@@ -350,7 +350,11 @@ class City:
             return result
         issues = self.cases.get(uid, [])
         schedules = self.schedules(uid, start, end)
-        tasks = [t for t in Community(ledger).tasks(actor, uid) if t["segment"] == uid]
+        tasks = (
+            []
+            if ledger.read_only
+            else [t for t in Community(ledger).tasks(actor, uid) if t["segment"] == uid]
+        )
         return {
             **result,
             "issues": issues,
@@ -362,7 +366,7 @@ class City:
             "capacity": props["PLACES"],
             "tariff": props["tarifa"],
             "review": bool(holds),
-            "alerts": ledger.alerts([uid]).get(uid, []),
+            "alerts": [] if ledger.read_only else ledger.alerts([uid]).get(uid, []),
             "environment": {
                 key: [
                     {k: v for k, v in row.items() if k != "preview"} for row in env.get(key, [])[:8]

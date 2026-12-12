@@ -89,12 +89,16 @@ def material(issue, sources, location):
 
 
 class Ledger:
-    def __init__(self, path=DEFAULT_DB, clock=None):
+    def __init__(self, path=DEFAULT_DB, clock=None, *, read_only=False):
         path = Path(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(path)
+        self.read_only = read_only
+        if read_only:
+            self.db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self.db = sqlite3.connect(path)
+            self.db.executescript(Path(__file__).with_name("schema.sql").read_text())
         self.db.row_factory = sqlite3.Row
-        self.db.executescript(Path(__file__).with_name("schema.sql").read_text())
         self.clock = clock or (lambda: datetime.now(UTC))
 
     def close(self):
@@ -426,7 +430,8 @@ class Ledger:
 
     def holds(self, segment, version):
         """Read-only safety input. Closing an investigation never approves a rule."""
-        self.expire()
+        if not self.read_only:
+            self.expire()
         if not self.latest() or self.latest()["version"] != version:
             return ("REVIEW_VERSION_MISMATCH",)
         place = self.db.execute("SELECT area FROM segments WHERE segment=?", (segment,)).fetchone()

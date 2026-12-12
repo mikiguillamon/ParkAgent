@@ -1,4 +1,4 @@
-"""Private, authenticated WSGI staging. No public registration, access logs or production mode."""
+"""Isolated WSGI applications for authenticated staging and the public planner."""
 
 import base64
 import hashlib
@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 from waitress import serve
 
+from services.app.prices import LOCAL_RATES
 from services.delivery.seed import restore
 from services.delivery.update import DERIVED, UPDATES
 from services.ingestion.fetch import RAW, version
@@ -22,7 +23,25 @@ from services.ingestion.parking import catalog
 from services.review.store import DEFAULT_DB, Ledger
 from services.review.web import Routes, load_city
 
-DB = DEFAULT_DB.with_name("staging.sqlite3")
+PUBLIC_ROUTES = {
+    "GET": {
+        "/",
+        "/app.js",
+        "/map.js",
+        "/locations.js",
+        "/calculator.js",
+        "/app.css",
+        "/text.js",
+        "/icon.svg",
+        "/manifest.webmanifest",
+        "/sw.js",
+        "/common.js",
+        "/favicon.ico",
+        "/api/city",
+        "/api/coverage",
+    },
+    "POST": {"/api/compare", "/api/option", "/api/stay", "/api/calculator"},
+}
 
 
 class Request(Routes):
@@ -50,16 +69,66 @@ class Request(Routes):
         pass
 
 
-class Staging:
-    simulation = True
+class Application:
     community_only = False
+    public_site = False
+    simulation = False
 
-    def __init__(self, database, origin, checksum):
+    def __init__(self, database, origin):
         self.database = database
         self.origin = origin
-        self.checksum = checksum
         self.city_lock = Lock()
         self.city = None
+
+    def __call__(self, env, start_response):
+        def answer(code, body=b"", headers=()):
+            start_response(
+                f"{code} {HTTPStatus(code).phrase}",
+                [("Cache-Control", "no-store"), ("Content-Type", "text/plain"), *headers],
+            )
+            return [body]
+
+        if env["REQUEST_METHOD"] not in ("GET", "POST"):
+            return answer(405)
+        if env["PATH_INFO"] == "/healthz" and env["REQUEST_METHOD"] == "GET":
+            if self.city is None or not self.database.is_file():
+                return answer(503)
+            return answer(200, b"ok")
+        if env.get("HTTP_HOST") != urlsplit(self.origin).netloc:
+            return answer(403)
+        if self.public_site:
+            if env["PATH_INFO"] not in PUBLIC_ROUTES[env["REQUEST_METHOD"]]:
+                return answer(404)
+        elif not self.authenticated(env.get("HTTP_AUTHORIZATION", "")):
+            return answer(401, headers=[("WWW-Authenticate", 'Basic realm="ParkAgent staging"')])
+        elif env["PATH_INFO"] == "/version" and env["REQUEST_METHOD"] == "GET":
+            sha = os.environ.get("SOURCE_COMMIT", "")
+            return answer(200, sha.encode() if re.fullmatch("[0-9a-f]{40}", sha) else b"local")
+        try:
+            request = Request(self, env)
+            request.do_GET()
+            start_response(f"{request.status} {HTTPStatus(request.status).phrase}", request.out)
+            return [request.wfile.getvalue()]
+        except (OSError, RuntimeError, TypeError, IndexError) as exc:
+            print("Fallo de solicitud:", type(exc).__name__, flush=True)
+            return answer(500)
+
+
+class Production(Application):
+    public_site = True
+
+    def __init__(self, database, origin):
+        if not re.fullmatch(r"https://[a-z0-9-]+(?:\.[a-z0-9-]+)+", origin):
+            raise ValueError("Producción necesita un origen HTTPS sin ruta ni puerto")
+        super().__init__(database, origin)
+
+
+class Staging(Application):
+    simulation = True
+
+    def __init__(self, database, origin, checksum):
+        super().__init__(database, origin)
+        self.checksum = checksum
         if not re.fullmatch(r"[a-f0-9]{64}", checksum):
             raise ValueError("Falta PARKAGENT_ADMIN_SHA256. Usa una clave aleatoria de 32 bytes.")
         if (
@@ -84,39 +153,12 @@ class Staging:
             and hmac.compare_digest(hashlib.sha256(key).hexdigest(), self.checksum)
         )
 
-    def __call__(self, env, start_response):
-        def answer(code, body=b"", headers=()):
-            start_response(
-                f"{code} {HTTPStatus(code).phrase}",
-                [("Cache-Control", "no-store"), ("Content-Type", "text/plain"), *headers],
-            )
-            return [body]
 
-        if env["REQUEST_METHOD"] not in ("GET", "POST"):
-            return answer(405)
-        if env["PATH_INFO"] == "/healthz" and env["REQUEST_METHOD"] == "GET":
-            if self.city is None or not self.database.is_file():
-                return answer(503)
-            return answer(200, b"ok")
-        if env.get("HTTP_HOST") != urlsplit(self.origin).netloc:
-            return answer(403)
-        if not self.authenticated(env.get("HTTP_AUTHORIZATION", "")):
-            return answer(401, headers=[("WWW-Authenticate", 'Basic realm="ParkAgent staging"')])
-        try:
-            request = Request(self, env)
-            request.do_GET()
-            start_response(f"{request.status} {HTTPStatus(request.status).phrase}", request.out)
-            return [request.wfile.getvalue()]
-        except (OSError, RuntimeError, TypeError, IndexError) as exc:
-            print("Fallo de solicitud:", type(exc).__name__, flush=True)
-            return answer(500)
-
-
-def initialize():
-    for path in (RAW, DERIVED, UPDATES, DB.parent):
+def initialize(database):
+    for path in (RAW, DERIVED, UPDATES, database.parent):
         path.resolve().mkdir(parents=True, exist_ok=True)
     restore()
-    with closing(Ledger(DB)) as ledger:
+    with closing(Ledger(database)) as ledger:
         if not ledger.latest():
             ledger.sync(DERIVED / version()[:12], paired_parking=catalog()[1])
 
@@ -132,18 +174,38 @@ def admin_digest(file):
     return hashlib.sha256(secret.encode()).hexdigest()
 
 
+def application():
+    mode = os.environ.get("PARKAGENT_MODE", "staging")
+    if mode not in ("staging", "production"):
+        raise ValueError("Entorno desconocido")
+    database = DEFAULT_DB.with_name(mode + ".sqlite3")
+    if mode == "production":
+        if (
+            LOCAL_RATES.exists()
+            or (database.parent / "staging.sqlite3").exists()
+            or (database.parent / "staging.key").exists()
+        ):
+            raise ValueError("Producción requiere una imagen y un volumen sin datos internos")
+        return Production(database, os.environ.get("PARKAGENT_ORIGIN", ""))
+    if (database.parent / "production.sqlite3").exists():
+        raise ValueError("El volumen de producción no admite staging")
+    database.parent.mkdir(parents=True, exist_ok=True)
+    return Staging(
+        database,
+        os.environ.get("PARKAGENT_ORIGIN", "http://127.0.0.1:8787"),
+        os.environ.get("PARKAGENT_ADMIN_SHA256") or admin_digest(database.parent / "staging.key"),
+    )
+
+
 def main():
     os.umask(0o077)
-    initialize()
-    app = Staging(
-        DB,
-        os.environ.get("PARKAGENT_ORIGIN", "http://127.0.0.1:8787"),
-        os.environ.get("PARKAGENT_ADMIN_SHA256") or admin_digest(DB.parent / "staging.key"),
-    )
-    with closing(Ledger(DB)) as ledger:
+    app = application()
+    database = app.database
+    initialize(database)
+    with closing(Ledger(database)) as ledger:
         city = load_city(app, ledger)
         print(
-            "Staging",
+            type(app).__name__,
             city.version[:12],
             len(city.addresses),
             len(city.parks),

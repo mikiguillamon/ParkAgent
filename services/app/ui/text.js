@@ -152,7 +152,7 @@ const words = {
   stale:
     'Los datos han cambiado. Recarga la página.|Les dades han canviat. Torna a carregar la pàgina.',
   error:
-    'No se pudo consultar el servidor local. Comprueba la conexión y vuelve a intentarlo.|No s’ha pogut consultar el servidor local. Comprova la connexió i torna-ho a provar.',
+    'No se pudo consultar ParkAgent. Comprueba la conexión y vuelve a intentarlo.|No s’ha pogut consultar ParkAgent. Comprova la connexió i torna-ho a provar.',
   back: 'Volver al mapa|Torna al mapa',
   results: 'Opciones|Opcions',
   noMatch:

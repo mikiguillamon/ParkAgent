@@ -1,0 +1,36 @@
+name: Publicar ParkAgent
+run-name: Publicar staging · ${{ inputs.revision }}
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: SHA completo de la versión probada en staging (40 caracteres)
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+concurrency: parkagent-production
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verificar la revisión probada y avanzar producción sin forzar
+        env:
+          REVISION: ${{ inputs.revision }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]] || { echo "SHA inválido"; exit 1; }
+          git merge-base --is-ancestor "$REVISION" origin/main
+          ci=$(gh run list --workflow staging.yml --branch main --commit "$REVISION" \
+            --status success --limit 10 --json event --jq '[.[] | select(.event == "push" or .event == "workflow_dispatch")] | length')
+          test "$ci" -ge 1 || { echo "Faltan pruebas superadas en main"; exit 1; }
+          git fetch origin refs/heads/staging
+          test "$(git rev-parse FETCH_HEAD)" = "$REVISION" || { echo "Staging ha cambiado. Prueba la nueva revisión."; exit 1; }
+          git push origin "$REVISION:refs/heads/production"
+          printf 'Revisión enviada a Coolify `%s`. Verifica su estado en producción.\n' "$REVISION" >> "$GITHUB_STEP_SUMMARY"
