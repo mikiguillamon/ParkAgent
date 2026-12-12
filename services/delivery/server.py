@@ -189,7 +189,7 @@ def application():
         return Production(database, os.environ.get("PARKAGENT_ORIGIN", ""))
     if (database.parent / "production.sqlite3").exists():
         raise ValueError("El volumen de producción no admite staging")
-    database.parent.mkdir(parents=True, exist_ok=True)
+    database.parent.resolve().mkdir(parents=True, exist_ok=True)
     return Staging(
         database,
         os.environ.get("PARKAGENT_ORIGIN", "http://127.0.0.1:8787"),

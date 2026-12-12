@@ -125,6 +125,18 @@ class ProductionTests(unittest.TestCase):
             with self.assertRaises(sqlite3.OperationalError):
                 ledger.db.execute("DELETE FROM observations")
 
+    def test_first_staging_start_creates_target_of_image_symlink(self):
+        link = self.db.parent / "review"
+        target = self.db.parent / "volume" / "review"
+        link.symlink_to(target, target_is_directory=True)
+        with (
+            patch("services.delivery.server.DEFAULT_DB", link / "test.sqlite3"),
+            patch.dict(os.environ, {"PARKAGENT_MODE": "staging"}, clear=True),
+        ):
+            first = application()
+            self.assertTrue((target / "staging.key").is_file())
+            self.assertEqual(application().checksum, first.checksum)
+
     def test_production_requires_https_and_independent_volume(self):
         for origin in ("", "http://park.example.invalid", "https://example.invalid/path"):
             with self.assertRaises(ValueError):
