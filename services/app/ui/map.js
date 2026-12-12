@@ -144,7 +144,10 @@ export class Atlas {
     return this.areas.some((a) => visible(a.box, [...point, ...point]) && within(point, a.rings));
   }
   geographic([x, y]) {
-    return [x / this.data.scale[0] + this.data.origin[0], y / this.data.scale[1] + this.data.origin[1]];
+    return [
+      x / this.data.scale[0] + this.data.origin[0],
+      y / this.data.scale[1] + this.data.origin[1],
+    ];
   }
   lookup(input) {
     const { values, error, linkSeen } = destinations(input);
@@ -235,7 +238,8 @@ export class Atlas {
       .filter((s) => this.allowed(s) && visible(s.box, frame))
       .map((s) => ({
         ...s,
-        distance: s.zone === 'P' ? Math.hypot(s.point[0] - x, s.point[1] - y) : distance(s, this.dest),
+        distance:
+          s.zone === 'P' ? Math.hypot(s.point[0] - x, s.point[1] - y) : distance(s, this.dest),
       }))
       .filter((s) => s.distance <= radius)
       .sort((a, b) => a.distance - b.distance || Number(a.id) - Number(b.id));
@@ -244,7 +248,9 @@ export class Atlas {
   allowed(s) {
     return (
       !this.paused.includes(s.area) &&
-      (this.filter === 'all' || (this.filter === 'street' && s.zone !== 'P') || s.zone === this.filter)
+      (this.filter === 'all' ||
+        (this.filter === 'street' && s.zone !== 'P') ||
+        s.zone === this.filter)
     );
   }
   place(point, accuracy = 0) {
@@ -322,7 +328,9 @@ export class Atlas {
       if (!points.delete(e.pointerId) || dragged) return;
       const [x, y] = coords(e),
         point = this.world(x, y);
-      const mark = this.markers.find((m) => Math.abs(m.x - x) < m.half + 2 && Math.abs(m.y - y) < 18);
+      const mark = this.markers.find(
+        (m) => Math.abs(m.x - x) < m.half + 2 && Math.abs(m.y - y) < 18,
+      );
       if (mark) {
         this.pick(mark.s, point);
         return;
@@ -343,7 +351,12 @@ export class Atlas {
       this.zoom(Math.exp(-Math.max(-160, Math.min(160, e.deltaY)) * 0.0025), coords(e));
     };
     c.onkeydown = (e) => {
-      const arrows = { ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+      const arrows = {
+        ArrowDown: [0, 1],
+        ArrowUp: [0, -1],
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
+      };
       if (arrows[e.key]) {
         e.preventDefault();
         this.pan(...arrows[e.key].map((x) => (80 * x) / this.scale));
@@ -420,7 +433,10 @@ export class Atlas {
       ctx.lineWidth = 1 / k;
       ctx.stroke();
     }
-    this.shown = this.segments.filter((s) => visible(s.box, frame) && this.allowed(s));
+    this.shown = this.segments.filter(
+      (s) =>
+        visible(s.box, frame) && this.allowed(s) && (!this.matching || this.matching.has(s.id)),
+    );
     for (const zone of Object.keys(colors)) {
       ctx.beginPath();
       for (const s of this.shown) if (s.zone === zone) for (const line of s.lines) trace(ctx, line);
@@ -447,7 +463,7 @@ export class Atlas {
     ctx.restore();
     const [tx, ty] = this.pixel(this.dest);
     this.markers = [];
-    const ordered = this.results
+    const ordered = (this.visibleResults || this.results)
       .map((s, index) => ({ s, index }))
       .filter(({ s }) => s.quote?.group !== 'excluded' || s.id === this.active?.id);
     if (this.active && !ordered.some((o) => o.s.id === this.active.id))
@@ -464,12 +480,13 @@ export class Atlas {
     ordered.sort(
       (a, b) =>
         Number(b.s.id === this.active?.id) - Number(a.s.id === this.active?.id) ||
-        priority(a.s) - priority(b.s),
+        priority(a.s) - priority(b.s) ||
+        a.s.distance - b.s.distance,
     );
     for (const { index, s } of ordered) {
       let [x, y] = this.pixel(s.point);
-      const featured = highlight.has(s.id) && s.quote?.cents != null;
-      const half = featured ? 47 : s.zone === 'P' ? 22 : 16;
+      const featured = s.quote?.cents != null;
+      const half = featured ? (s.zone === 'P' ? 45 : 36) : s.zone === 'P' ? 22 : 16;
       const edge = w < 600 ? 55 : 80;
       if (
         x < half + 2 ||
@@ -482,7 +499,7 @@ export class Atlas {
       if (Math.abs(x - tx) < half + 21 && y > ty - 65 && y < ty + 20) {
         y = ty + 25;
       }
-      if (y > h - 18 || (x < 120 && y > h - 55) || (x > w - 63 - half && y > h - 183)) continue;
+      if (y > h - 44 || (x < 120 && y > h - 55) || (x > w - 63 - half && y > h - 183)) continue;
       if (this.markers.some((m) => Math.abs(x - m.x) < m.half + half + 7 && Math.abs(y - m.y) < 38))
         continue;
       this.markers.push({ x, y, index, s, half, featured });
@@ -549,8 +566,7 @@ export class Atlas {
       ctx.font = 'bold 13px system-ui';
       const label = (s.zone === 'P' ? 'P ' : '') + (index < 0 ? '•' : String(index + 1));
       const text = featured
-        ? label +
-          ' · ' +
+        ? (s.zone === 'P' ? 'P ' : '') +
           (s.quote.reason === 'publishedHour' ? '' : '≈ ') +
           (s.quote.cents / 100).toFixed(2).replace('.', ',') +
           ' €'

@@ -49,6 +49,11 @@ class ProductionTests(unittest.TestCase):
 
     def test_internal_routes_are_unavailable_even_with_credentials(self):
         paths = [
+            "/senales",
+            "/sign.js",
+            "/sign.css",
+            "/api/sign",
+            "/api/sign-ocr",
             "/revision",
             "/operaciones",
             "/comunidad",
@@ -80,6 +85,26 @@ class ProductionTests(unittest.TestCase):
         self.request("/api/city", 404, {})
         self.request("/api/compare", 404)
         self.request("/", 405, REQUEST_METHOD="PUT")
+        self.assertFalse(self.db.exists())
+
+    def test_public_regional_read_only_and_installable_assets(self):
+        for path in (
+            "/choices.js",
+            "/reminders.js",
+            "/sw.js",
+            "/municipios",
+            "/municipios.js",
+            "/municipios.css",
+            "/icon-192.png",
+            "/icon-512.png",
+        ):
+            self.request(path, 200, HTTP_COOKIE="")
+        with patch("services.regional.availability.fetch") as download:
+            data = json.loads(self.request("/api/municipios", 200))
+            self.assertEqual([c["code"] for c in data["cities"]], ["AMB", "GIR", "VGO"])
+            self.request("/api/municipios", 200, QUERY_STRING="live=otra")
+            self.request("/api/municipios", 404, {})
+            download.assert_not_called()
         self.assertFalse(self.db.exists())
 
     def test_public_page_is_anonymous_and_only_accepts_same_origin(self):

@@ -3,7 +3,7 @@ const signals={single:'Una observación',agreement:'Respuestas coincidentes',con
 const kinds={different:'Los horarios difieren',tentative:'Posible diferencia con minutos mal formados',format:'Posible error de formato',unknown:'Texto sin interpretar'};
 const reasons={left:'La primera fuente coincide',right:'La segunda fuente coincide',format:'Diferencia de formato',absent:'Ya no aparece en la fuente',uncertain:'Evidencia insuficiente',verified:'Comprobación interna completada',discarded:'Aviso descartado'};
 const events={opened:'Detectado',changed:'Cambió la evidencia',absent:'Ausente en el corte',returned:'Detectado de nuevo',received:'Nueva observación',withdrawn:'Observación retirada',expired:'Observación caducada',review_due:'Revisión periódica',request_expired:'Pregunta caducada',request:'Pregunta disponible',take:'En revisión interna',archive:'Archivado',reopen:'Reabierto'};
-const who={import:'Inventario',community:'Comunidad',clock:'Sistema',desk:'Equipo local'};
+const who={import:'Inventario',community:'Comunidad',clock:'Sistema',desk:'Equipo local',field:'Comprobación de campo'};
 const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 let rows=[],status='',current=decodeURIComponent(location.hash.slice(1)),sequence=0;
 function link(node,text,url){
@@ -23,13 +23,17 @@ async function load(id=current){
  const data=await api('queue');rows=data.cases;
  el('stamp').textContent='Barcelona · DUM del '+date(data.snapshot.observed)+' · Uso local';
  const filter=el('filter'),known=new Set([...filter.options].map(o=>o.value));
- for(const r of rows)if(!known.has(r.category)){filter.add(new Option(r.label,r.category));known.add(r.category)}
+ for(const r of rows)if(!known.has(r.category)){
+   const signs=r.category.startsWith('sign:'),key=signs?'signs':r.category;
+   if(!known.has(key)){filter.add(new Option(signs?'Señales por acera':r.label,key));known.add(key)}
+ }
  stats();draw(id);
 }
 function draw(id=''){
  const query=clean(el('search').value.trim()),type=el('filter').value;
  const filtered=rows.filter(r=>(!status||status===r.state)&&(!type||r.category===type||
     type===r.question?.kind||(type==='eligible'&&r.can_ask)||(type==='community'&&r.signal!=='none')||
+    (type==='signs'&&r.category.startsWith('sign:'))||
     (type==='conflict'&&r.signal==='conflict'))&&clean([r.segment,r.area,r.address,r.id].join(' ')).includes(query));
  filtered.sort((a,b)=>Number(clean(b.segment)===query)-Number(clean(a.segment)===query));
  el('number').textContent=filtered.length+' '+(filtered.length===1?'expediente':'expedientes');
@@ -80,6 +84,10 @@ function evidence(box,h){
  }
  const key=h.issue.newest_reference;
  add(box,'small',(key?'Referencia posterior en '+key:'Sin dos referencias comparables')+' · Vigencia sin confirmar');
+ if(h.issue.note){
+   const result={moved:'Cambió la geometría del tramo',uncertain:'Lectura o contraste incompletos',same_hours:'Coinciden las franjas de ese día',different:'Las franjas de ese día difieren'};
+   add(box,'p',result[h.issue.comparison]+' · Comparación del horario principal B02. Falta validar la acera y el alcance de la señal.','note');
+ }
 }
 function render(r){
  const box=el('detail');box.replaceChildren();
@@ -95,12 +103,13 @@ function render(r){
    if(r.segment.startsWith('P-')){
      link(actions,'Comunidad · Avisar de un cambio','/comunidad?aviso=1&tramo='+r.segment);
      if(!['parking_access','parking_location'].includes(r.category))link(actions,'Consultar parking','/?tramo='+r.segment);
-   }else if(r.category==='season_area'){
+   }else if(r.category==='season_area'||r.category.startsWith('sign:')){
      link(actions,'Consultar tramo','/?tramo='+r.segment);
    }else if(!r.segment.startsWith('AREA-')){
    link(actions,'Ver en el comparador','/discrepancias.html#'+r.segment);
    if(["la Dreta de l'Eixample","Sant Gervasi - Galvany"].includes(r.area))link(actions,'Ver en el mapa','/mapa.html#'+r.segment);
    }
+   if(document.body.hasAttribute('data-signs')&&r.present&&/^\d+$/.test(r.segment))link(actions,'Comprobar señal','/senales?tramo='+r.segment);
  }
  if(r.observations.length){
    add(box,'h3',signals[r.signal]);
@@ -144,13 +153,13 @@ function render(r){
  }
  add(section,'small','Las peticiones se muestran solo en Comunidad en este equipo. Archivar no aprueba una regla.');
  const log=add(box,'details');
- add(log,'summary','Historial · '+r.history.length+(r.history.length===1?' corte':' cortes')+' · '+r.events.length+(r.events.length===1?' evento':' eventos'));
+ add(log,'summary','Historial · '+r.history.length+(r.history.length===1?' contraste':' contrastes')+' · '+r.events.length+(r.events.length===1?' evento':' eventos'));
  for(const e of r.events){
    add(log,'p',[stamp(e.at),who[e.actor],events[e.action]||e.action,reasons[e.reason]||signals[e.reason]||e.reason,'v'+e.generation,e.version?.slice(0,12)].filter(Boolean).join(' · '));
  }
  for(const item of r.history){
    const part=add(log,'details');
-   add(part,'summary','Corte '+date(item.observed)+' · '+item.version.slice(0,12));
+   add(part,'summary',(item.issue.note?'Visita '+date(item.issue.note.date):'Corte '+date(item.observed))+' · '+item.version.slice(0,12));
    add(part,'small','Incorporado el '+stamp(item.recorded)+' · '+(item.location[0]||r.segment));
    evidence(part,item);
    for(const [key,source] of Object.entries(item.sources))add(part,'small',key+(source.retrieved_at?' · Descarga '+stamp(source.retrieved_at):' · Apunte local')+' · SHA-256 '+source.sha256);

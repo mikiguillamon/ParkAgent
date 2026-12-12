@@ -31,7 +31,7 @@ jobs:
           .venv/bin/ruff check services tests
           .venv/bin/ruff format --check services tests
           .venv/bin/python -m tests.verify
-          node --test tests/locations.test.mjs
+          node --test tests/*.test.mjs
       - name: Recorridos de navegador con datos abiertos y tarifas ficticias
         run: |
           .venv/bin/python -m tests.simulation &
@@ -46,7 +46,13 @@ jobs:
           "$pw" open about:blank --browser chrome
           "$pw" run-code --filename=tests/open.playwright.js | tee "$RUNNER_TEMP/abierto"
           grep -q '^"OK · BCN · public data' "$RUNNER_TEMP/abierto"
+          "$pw" run-code --filename=tests/planning.playwright.js | tee "$RUNNER_TEMP/plan"
+          grep -q '^"OK · Alternativas' "$RUNNER_TEMP/plan"
+          "$pw" run-code --filename=tests/regional.playwright.js | tee "$RUNNER_TEMP/regional"
+          grep -q '^"OK · regional' "$RUNNER_TEMP/regional"
           "$pw" run-code --filename=tests/web.playwright.js | tee "$RUNNER_TEMP/recorrido"
+          "$pw" run-code --filename=tests/signs.playwright.js | tee "$RUNNER_TEMP/senales"
+          grep -q '^"OK · Señales' "$RUNNER_TEMP/senales"
           "$pw" close
           grep -q '^"OK · ES + CA' "$RUNNER_TEMP/recorrido"
       - name: Docker privado y persistencia

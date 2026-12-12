@@ -17,6 +17,31 @@ export function save(key, value) {
 export let ca = get('lang') === 'ca';
 export const tr = (es, cat) => (ca ? cat : es);
 const words = {
+  regional: 'Municipios|Municipis',
+  balance: 'Equilibrio|Equilibri',
+  report_sign: 'Señal pendiente de contraste|Senyal pendent de contrast',
+  timingFilter: 'Filtrar por coste y horario|Filtra per cost i horari',
+  withPrice: 'Con precio|Amb preu',
+  possibleFree: 'Posible gratuidad|Possible gratuïtat',
+  offHours: 'Fuera de horario|Fora d’horari',
+  nearest: 'Más cerca|Més a prop',
+  cheapest: 'Menor coste|Menys cost',
+  inside: 'En horario publicado|En horari publicat',
+  timingLimit: 'Excede el límite del cálculo|Supera el límit del càlcul',
+  timingUnknown: 'Horario por confirmar|Horari per confirmar',
+  limitChange: 'Límite del cálculo|Límit del càlcul',
+  startChange: 'Empieza el horario publicado|Comença l’horari publicat',
+  endChange: 'Termina el horario publicado|Acaba l’horari publicat',
+  alt: 'Ver alternativas para toda la estancia|Veure alternatives per a tota l’estada',
+  expandRadius: 'Ampliar a |Amplia a ',
+  freeCheck: 'Posible gratuidad. Comprueba la señal.|Possible gratuïtat. Comprova el senyal.',
+  noAssumption:
+    'Fuera de horario no se confirma gratuidad ni permiso.|Fora d’horari no es confirma gratuïtat ni permís.',
+  walkEstimate:
+    'Tiempo a pie aproximado según el callejero a 75 m/min. Comprueba accesos y cruces.|Temps a peu aproximat segons la guia de carrers a 75 m/min. Comprova accessos i encreuaments.',
+  changeAlert:
+    'Se acerca un cambio de horario o el límite del cálculo. Comprueba la señal.|S’acosta un canvi d’horari o el límit del càlcul. Comprova el senyal.',
+  addCalendar: 'Descargar aviso para el calendario|Descarrega un avís per al calendari',
   invalidPrice:
     'Indica un importe positivo y minutos enteros de 1 a 1440. El mínimo puede ser cero.|Indica un import positiu i minuts enters d’1 a 1440. El mínim pot ser zero.',
   manual: 'Calcular con el precio del cartel|Calcula amb el preu del cartell',
@@ -237,6 +262,7 @@ export function t(key) {
   return ca && v.length > 1 ? v[1] : v[0];
 }
 const paths = {
+  walk: 'M15 4a1.6 1.6 0 1 1-3.2 0A1.6 1.6 0 0 1 15 4 M5 13l1-4 6-2 4 5 4 1 M12 7l-2 7 5 2 1 6 M10 14l-2 5-4 2',
   map: 'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3z M9 2v17 M15 5v17',
   car: 'M3 13l3-7h12l3 7v6H3z M3 13h18 M6 16h2 M16 16h2 M5 19v2 M19 19v2',
   van: 'M2 17V5h12v12H9 M14 9h4l4 5v3h-2 M14 17h1 M8 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M20 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',

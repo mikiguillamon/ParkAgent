@@ -69,6 +69,10 @@ La aplicación acepta también avisos espontáneos sobre horario, tarifa, lado, 
 - Sin fotografías, matrículas, nombres, teléfono, correo, GPS continuo ni texto libre ciudadano. El servidor omite los registros HTTP de búsquedas. El cuerpo de cada respuesta caduca a los 30 días o a las 24 horas si es temporal. Al retirarla se elimina la respuesta y se conserva la actuación sin identificador del participante. La purga física se ejecuta en el siguiente acceso que procesa vencimientos.
 - El modo normal es una herramienta de operador de confianza en `127.0.0.1`. `--community-only` restringe las rutas en ese proceso. Carece de autenticación de equipo y no debe exponerse a Internet. La simulación usa otra base y no participa en el motor.
 
+## Señales por acera en la revisión interna
+
+Las entregas 08 y 10 añaden una [comprobación de campo](../senales.md) separada de Comunidad, solo en el equipo local. Un ejemplo de identificador es `BCN:8999:sign:even:5` para el lado par y el sábado. La foto opcional y el borrador OCR son transitorios. Cada observación confirmada conserva la acera declarada, la flecha, el día, las franjas o la causa de incertidumbre, la fecha de visita y el corte de referencia. El equipo contrasta estos valores con el registro principal B02. El expediente conserva las discrepancias y vuelve a comprobarse en cada corte. La lectura automática, una coincidencia horaria y el archivo de la investigación carecen de efectos aprobatorios.
+
 ## Antes de invitar a personas reales
 
 Estas capacidades son de diseño para fases posteriores. En la fase actual no hay envíos, contactos, cuentas nuevas ni servicios contratados.

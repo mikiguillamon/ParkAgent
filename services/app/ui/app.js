@@ -1,5 +1,15 @@
 import { el, api, add, date } from '/common.js';
 import { ca, tr, t, icon, localize, get, save } from './text.js';
+import {
+  walks,
+  balanced,
+  hasTotal,
+  matchesFilter,
+  picks,
+  nextRadius,
+  walkingWeight,
+} from './choices.js';
+import { due, calendar } from './reminders.js';
 import { Atlas } from './map.js';
 import { calculator } from './calculator.js';
 import { wall, addMin, routes, coordinateText } from './locations.js';
@@ -9,7 +19,8 @@ const incoming = new URLSearchParams(location.search);
 const shared =
   [incoming.get('shared'), incoming.get('url')].filter(Boolean).join(' ') || incoming.get('title');
 if (shared) history.replaceState(null, '', '/');
-let selected;
+let selected,
+  timingMode = 'all';
 const entries = new Map();
 
 localize();
@@ -67,7 +78,9 @@ function summary() {
       ' · ' +
       start.slice(11) +
       ' – ' +
-      (end.slice(0, 10) !== start.slice(0, 10) ? end.slice(8, 10) + '/' + end.slice(5, 7) + ' ' : '') +
+      (end.slice(0, 10) !== start.slice(0, 10)
+        ? end.slice(8, 10) + '/' + end.slice(5, 7) + ' '
+        : '') +
       end.slice(11) +
       ' · ' +
       t(key),
@@ -75,7 +88,7 @@ function summary() {
   );
   for (const b of document.querySelectorAll('[data-duration]'))
     b.setAttribute('aria-pressed', String(!!start && addMin(start, +b.dataset.duration) === end));
-  if (atlas && !route) preview();
+  if (atlas && (!route || route === 'detail')) preview();
 }
 function setDates(start = wall(), end = addMin(start, 60)) {
   el('arrival').value = start;
@@ -136,6 +149,7 @@ for (const b of document.querySelectorAll('[data-duration]'))
 function language() {
   el('language').replaceChildren(icon('globe'), ca ? 'CA' : 'ES');
   el('language').title = ca ? 'Castellano' : 'Català';
+  el('regional').href = '/municipios?lang=' + (ca ? 'ca' : 'es');
   el('query').placeholder = t('destination');
   if (document.body.hasAttribute('data-simulation'))
     el('pilot').textContent = tr('Simulación', 'Simulació');
@@ -166,7 +180,38 @@ function config(open) {
   el('compact').setAttribute('aria-expanded', String(open));
 }
 el('compact').onclick = () => config(!document.body.classList.contains('editing'));
-el('expand').onclick = () => document.body.classList.toggle('expanded');
+function expand(open) {
+  document.body.classList.toggle('expanded', open);
+  el('expand').setAttribute('aria-expanded', String(open));
+}
+el('expand').onclick = () => expand(!document.body.classList.contains('expanded'));
+let sheetStart;
+el('count').onpointerdown = (e) => {
+  if (e.pointerType === 'mouse') return;
+  sheetStart = e.clientY;
+  el('count').setPointerCapture(e.pointerId);
+};
+el('count').onpointerup = (e) => {
+  if (sheetStart != null && Math.abs(e.clientY - sheetStart) > 30) expand(e.clientY < sheetStart);
+  sheetStart = null;
+};
+el('count').onpointercancel = () => {
+  sheetStart = null;
+};
+function filter(mode) {
+  timingMode = mode;
+  for (const b of el('timingFilter').children)
+    b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+}
+for (const b of el('timingFilter').children)
+  b.onclick = () => {
+    filter(b.dataset.mode);
+    selected = null;
+    if (!atlas) return;
+    el('results').scrollTop = 0;
+    display = 30;
+    if (!el('rows').hasAttribute('aria-busy')) renderList();
+  };
 function valid() {
   const { start, end } = stay();
   if (start && (!addMin(start, 0) || (end && !addMin(end, 0)))) {
@@ -187,7 +232,7 @@ function view(mode, heading) {
     atlas.paint();
   }
   ++request;
-  document.body.classList.remove('expanded');
+  expand(false);
   config(false);
   document.body.classList.toggle('opened', !!mode);
   el('search').hidden = !!mode;
@@ -318,7 +363,7 @@ function go(place) {
   el('query').value = place.name;
   el('query').setSelectionRange(0, 0);
   atlas.place(place.point, place.accuracy);
-  document.body.classList.remove('expanded');
+  expand(false);
   refresh();
 }
 function describeDestination() {
@@ -359,14 +404,162 @@ function group(s) {
   if (el('sort').value === 'near') return 0;
   return s.quote?.cents == null ? 1 : 0;
 }
+function walkText(s) {
+  return s.walk === 0
+    ? tr('En destino', 'A la destinació')
+    : '≈ ' + s.walk + tr(' min a pie', ' min a peu');
+}
+function changeText(change) {
+  const sameDay = change.at.slice(0, 10) === stay().start.slice(0, 10);
+  return t(change.kind + 'Change') + ' · ' + (sameDay ? change.at.slice(11, 16) : stamp(change.at));
+}
+function recommendations(box, usable, balance) {
+  const { closest, cheapest, best } = picks(usable.filter((s) => s.zone !== 'P'));
+  const { garage } = picks(usable);
+  const items = new Map();
+  function include(s, label) {
+    if (s && !items.has(s)) items.set(s, label);
+  }
+  if (balance) include(best, t('balance'));
+  if (el('sort').value === 'near') include(closest, t('nearest'));
+  include(cheapest, t('cheapest'));
+  include(closest, t('nearest'));
+  include(best, t('balance'));
+  include(garage, t('P'));
+  atlas.highlights = [...items.keys()].map((s) => s.id);
+  if (!items.size) return;
+  const pair = add(box, 'div', '', 'comparePair');
+  for (const [s, label] of items) {
+    const b = btn(pair, '', () => detail(s), s.zone);
+    const ref = s.quote.budget;
+    const desc = add(b, 'div', '', 'pickDesc');
+    add(desc, 'small', label);
+    add(desc, 'span', s.name);
+    const metrics = add(b, 'div', '', 'pickMetric');
+    add(
+      metrics,
+      'strong',
+      ref ? 'Ref. ' + budgetAmount(ref) : total(s.quote),
+      ref ? 'budgetLabel' : '',
+    );
+    add(metrics, 'small', s.walk == null ? distance(s.distance) : walkText(s)).title =
+      t('walkEstimate');
+    if (ref) add(desc, 'small', budgetTitle(ref), 'budgetCaption');
+  }
+  if (closest && cheapest && cheapest.quote.cents < closest.quote.cents) {
+    const extra =
+      cheapest.walk != null && closest.walk != null ? cheapest.walk - closest.walk : null;
+    const note =
+      tr('Ahorro estimado de ', 'Estalvi estimat de ') +
+      euro(closest.quote.cents - cheapest.quote.cents) +
+      (extra > 0
+        ? tr(' por ', ' per ') + extra + tr(' min más a pie', ' min més a peu')
+        : tr(' frente a la más cercana', ' respecte de la més propera'));
+    add(box, 'p', note, 'saving');
+  }
+}
+function fallback(box, usable) {
+  const note = add(box, 'div', '', 'noMatch');
+  const radius = nextRadius(+el('radius').value);
+  const message = usable.length
+    ? tr('Sin total para toda la estancia.', 'Sense total per a tota l’estada.')
+    : tr('Sin resultados con estos filtros.', 'Sense resultats amb aquests filtres.');
+  add(note, 'strong', message);
+  const defaultScope = atlas.filter === 'all' && timingMode === 'all';
+  const has = (test) => atlas.results.some((s) => s.quote?.group !== 'excluded' && test(s.quote));
+  if (timingMode !== 'free' && has((q) => q?.timing?.free_hint))
+    btn(note, t('possibleFree'), () =>
+      el('timingFilter').querySelector('[data-mode=free]').click(),
+    );
+  if (!defaultScope)
+    btn(note, tr('Ver todas', 'Veure-les totes'), () => {
+      filter('all');
+      atlas.filter = 'all';
+      areaFilter();
+      selected = null;
+      refresh();
+    });
+  if (radius)
+    btn(
+      note,
+      t('expandRadius') + (radius === 1000 ? '1 km' : radius + ' m'),
+      () => {
+        el('radius').value = String(radius);
+        selected = null;
+        expand(false);
+        const span = Math.min(atlas.canvas.clientWidth, atlas.canvas.clientHeight);
+        if (span > 0) atlas.scale = Math.max(0.16, Math.min(atlas.scale, span / (radius * 2.15)));
+        atlas.focus(atlas.dest);
+        refresh();
+      },
+      'moreArea',
+    );
+  if (atlas.filter === 'all' && has((q) => q?.budget))
+    btn(note, t('P'), () => {
+      filter('all');
+      el('categories').querySelector('.P').click();
+    });
+  if (defaultScope && !radius)
+    btn(note, tr('Cambiar horario', 'Canvia l’horari'), () => {
+      expand(false);
+      config(true);
+      el('departure').focus();
+    });
+}
+function timingBlock(box, q, params) {
+  const timing = q.timing;
+  if (!timing) return;
+  const parts = timing.parts || [];
+  const time = (iso) =>
+    params.start.slice(0, 10) === params.end.slice(0, 10) ? iso.slice(11, 16) : stamp(iso);
+  if (timing.free_hint) {
+    add(box, 'strong', t('freeCheck'), 'possible');
+    const src = timing.free_source;
+    if (src)
+      external(
+        box,
+        tr('BSM · AREA Verde · consulta ', 'BSM · AREA Verda · consulta ') + date(src.reference),
+        src.url,
+      );
+  } else if (['mixed', 'outside'].includes(timing.state)) add(box, 'p', t('noAssumption'), 'hint');
+  if (timing.vh_source) {
+    add(
+      box,
+      'p',
+      tr(
+        'Dos horarios distintos en Vall d’Hebron. Comprueba si la regulación se amplía de 20 a 22 h.',
+        'Dos horaris diferents a la Vall d’Hebron. Comprova si la regulació s’amplia de 20 a 22 h.',
+      ),
+      'difference',
+    );
+    external(box, 'BSM · 21/05/2025', timing.vh_source.url);
+  }
+  if (!parts.length) return;
+  const track = add(box, 'div', '', 'timing');
+  add(
+    track,
+    'strong',
+    timing.first ? changeText(timing.first) : tr('Horario de tu estancia', 'Horari de l’estada'),
+  );
+  const line = add(track, 'div', '', 'track');
+  line.setAttribute('aria-hidden', 'true');
+  for (const p of parts) {
+    add(line, 'span', '', p.state).style.flexGrow = String(p.minutes);
+    const row = add(track, 'div', '', 'timePart ' + p.state);
+    add(row, 'span', time(p.start) + ' – ' + time(p.end));
+    add(row, 'span', t({ limit: 'timingLimit', unknown: 'timingUnknown' }[p.state] || p.state));
+  }
+}
 function renderList() {
   const box = el('rows');
   box.replaceChildren();
-  const matches = atlas.results;
-  const price = el('sort').value === 'price';
+  const matches = atlas.results.filter((s) => matchesFilter(s, timingMode));
+  const balance = el('sort').value === 'balance';
+  const price = el('sort').value !== 'near';
   matches.sort(
     (a, b) =>
       group(a) - group(b) ||
+      (balance && hasTotal(a) && hasTotal(b) ? balanced(a, b) : 0) ||
       (price ? (a.quote?.cents ?? Infinity) - (b.quote?.cents ?? Infinity) : 0) ||
       a.distance - b.distance ||
       a.id.localeCompare(b.id),
@@ -377,30 +570,26 @@ function renderList() {
   const scope = el('scope');
   scope.textContent = t('scope');
   if (priced.some((s) => s.zone !== 'P')) add(scope, 'span', t('streetWarning'), 'streetWarning');
-  if (!matches.length) add(box, 'p', t('noResults'), 'empty');
+  if (timingMode === 'outside' || timingMode === 'free')
+    add(scope, 'span', t(timingMode === 'free' ? 'freeCheck' : 'noAssumption'), 'streetWarning');
+  if (balance)
+    add(
+      scope,
+      'span',
+      tr('Para ordenar se suman ', 'Per ordenar se sumen ') +
+        euro(walkingWeight) +
+        tr(
+          ' por minuto a pie. El importe mostrado no cambia.',
+          ' per minut a peu. L’import mostrat no canvia.',
+        ),
+      'sortNote',
+    );
   let previous, section;
-  const best = [
-    usable.find((s) => s.zone !== 'P' && !['DUM', 'BUS', 'VR'].includes(s.zone)),
-    usable.find((s) => s.zone === 'P' && s.rotation),
-  ];
-  atlas.highlights = best.filter(Boolean).map((s) => s.id);
-  if (best.every(Boolean)) {
-    const pair = add(box, 'div', '', 'comparePair');
-    for (const s of best) {
-      const b = btn(pair, '', () => detail(s), s.zone);
-      const ref = s.quote?.budget;
-      add(b, 'small', (s.zone === 'P' ? t('P') : t('street')) + ' · ' + distance(s.distance));
-      if (ref && ref.kind !== 'city') {
-        add(b, 'strong', 'Ref. ' + budgetAmount(ref), 'budgetLabel');
-        add(b, 'span', s.name);
-        add(b, 'small', budgetTitle(ref), 'budgetLabel');
-      } else {
-        add(b, 'strong', s.quote ? total(s.quote) : '…');
-        add(b, 'span', s.name);
-        if (s.quote && s.quote.cents == null) add(b, 'small', t(s.quote.reason));
-      }
-    }
-  }
+  atlas.visibleResults = matches;
+  atlas.matching = timingMode === 'all' ? null : new Set(matches.map((s) => s.id));
+  recommendations(box, usable, balance);
+  if (!usable.length || (!priced.length && !['free', 'outside'].includes(timingMode)))
+    fallback(box, usable);
   const city = usable.find((s) => s.quote?.budget?.kind === 'city');
   if (city) budgetBlock(box, city.quote, true);
   const selectedIndex = usable.findIndex((s) => s.id === selected);
@@ -424,6 +613,8 @@ function renderList() {
     if (lines.length) info.append(' · ' + lines.join(' · '));
     let reason = q ? t(q.reason) : '…';
     if (q?.cents != null && s.zone !== 'P') reason = t('verifySign');
+    if (q?.timing?.free_hint) reason = t('freeCheck');
+    if (q?.timing?.first) reason += ' · ' + changeText(q.timing.first);
     if (q?.needs_loading) reason = t('noDUM');
     if (q?.alerts) reason = t('reported');
     if (s.work) reason = t('work') + ' · ' + reason;
@@ -441,6 +632,7 @@ function renderList() {
     const metrics = add(b, 'span', '', 'metrics');
     add(metrics, 'strong', q ? total(q) : '…', q?.cents == null ? 'muted' : '');
     add(metrics, 'small', distance(s.distance));
+    if (s.walk != null) add(metrics, 'small', walkText(s), 'walkTime').title = t('walkEstimate');
     b.onmouseenter = () => {
       atlas.active = s;
       atlas.paint();
@@ -494,6 +686,9 @@ async function preview() {
   const top = el('results').scrollTop,
     rail = el('rail').scrollTop;
   el('scope').textContent = t('scope');
+  atlas.visibleResults = [];
+  atlas.matching = timingMode === 'all' ? null : new Set();
+  atlas.paint();
   for (const s of matches) delete s.quote;
   if (!params.start || params.start >= params.end) {
     box.removeAttribute('aria-busy');
@@ -517,16 +712,23 @@ async function preview() {
     }
     for (const s of matches) s.quote = data[s.id];
     atlas.results = matches.filter((s) => s.quote);
+    if (atlas.results.some((s) => s.walk === undefined)) {
+      const estimate = walks(atlas.roads, atlas.dest, Number(el('radius').value));
+      for (const s of atlas.results) s.walk = estimate(s.point);
+    }
     renderList();
-    el('results').scrollTop = top;
-    el('rail').scrollTop = rail;
+    if (!route) {
+      el('results').scrollTop = top;
+      el('rail').scrollTop = rail;
+    }
     if (selected && !route) {
       if (matches.find((s) => s.id === selected)?.quote?.group === 'excluded') {
         const excluded = box.querySelector('.excluded');
         if (excluded) excluded.open = true;
       }
       const current = box.querySelector('[aria-current=true]');
-      if (current) current.scrollIntoView({ block: 'nearest' });
+      if (current && !matchMedia('(max-width:880px)').matches)
+        current.scrollIntoView({ block: 'nearest' });
     }
   } catch (e) {
     if (seq !== previewId) return;
@@ -558,7 +760,11 @@ el('locate').onclick = () => {
         tell(t('geoError'));
         return;
       }
-      go({ point: atlas.geo(lon, lat), accuracy, name: t('myLocation') + ' ±' + distance(accuracy) });
+      go({
+        point: atlas.geo(lon, lat),
+        accuracy,
+        name: t('myLocation') + ' ±' + distance(accuracy),
+      });
     },
     () => {
       el('locate').disabled = false;
@@ -574,7 +780,9 @@ function areaFilter() {
       el('categories'),
       t(key),
       () => {
-        if (route) back();
+        if (route) view('');
+        selected = null;
+        if (key === 'P' && ['free', 'outside'].includes(timingMode)) filter('all');
         atlas.filter = key;
         for (const opt of el('categories').children)
           opt.setAttribute('aria-pressed', String(opt === b));
@@ -627,7 +835,7 @@ async function boot() {
       refresh();
       showChoices();
     } else go(start);
-    if (previousRoute === 'session') session();
+    if (previousRoute === 'session' || (incoming.get('sesion') === '1' && parked)) session();
     else if (previousRoute === 'simulate') simulation();
     else if (!dirty && id && id === start.id) detail(start);
     else if (!dirty && id) tell(t('out_of_coverage'));
@@ -1040,7 +1248,13 @@ function garage(box, s, q) {
       ' · ' +
       (q.entry && q.exit
         ? tr('Entrada y salida en horario', 'Entrada i sortida en horari')
-        : t('arrival') + ' · ' + openness(q.entry) + ' · ' + t('departure') + ' · ' + openness(q.exit)),
+        : t('arrival') +
+          ' · ' +
+          openness(q.entry) +
+          ' · ' +
+          t('departure') +
+          ' · ' +
+          openness(q.exit)),
     'accessLine',
   );
   if (profile.profile === 'delivery' && profile.deliveryCar !== 'yes')
@@ -1079,6 +1293,15 @@ function garage(box, s, q) {
   drive(box, s, q);
   btn(box, t('identify'), () => park(s, null, q), 'primary wide', 'car');
   calculator(fold(box, t('manual')), stay(), euro);
+  external(
+    box,
+    tr(
+      'Consultar ocupación en SMOU si hay cobertura',
+      'Consulta l’ocupació a SMOU si hi ha cobertura',
+    ),
+    'https://www.smou.cat/parquing',
+    'caseLink',
+  );
   facts(box, [
     [t('owner'), p.owner ? t(p.owner) : t('unknownLimit')],
     [t('parkingHours'), p.hours || t('unknownLimit')],
@@ -1096,7 +1319,11 @@ function garage(box, s, q) {
     );
   external(d, 'B11 · ' + t('municipal') + ' · ' + s.id, meta.url);
   add(d, 'small', meta.publisher + ' · CC BY 4.0');
-  add(d, 'small', tr('Modificación de la ficha', 'Modificació de la fitxa') + ' · ' + date(p.modified));
+  add(
+    d,
+    'small',
+    tr('Modificación de la ficha', 'Modificació de la fitxa') + ' · ' + date(p.modified),
+  );
   add(
     d,
     'small',
@@ -1115,9 +1342,17 @@ function garage(box, s, q) {
         Object.values(p.rates).join(' / '),
     );
   if (op) {
-    external(d, op.publisher + ' · ' + tr('Consulta', 'Consulta') + ' ' + date(op.observed), op.url);
+    external(
+      d,
+      op.publisher + ' · ' + tr('Consulta', 'Consulta') + ' ' + date(op.observed),
+      op.url,
+    );
     if (op.minute_eur)
-      add(d, 'p', '1 h · ' + euro(op.hour_cents) + ' · ' + op.minute_eur.replace('.', ',') + ' €/min');
+      add(
+        d,
+        'p',
+        '1 h · ' + euro(op.hour_cents) + ' · ' + op.minute_eur.replace('.', ',') + ' €/min',
+      );
     if (op.height_cm) add(d, 'small', t('height_cm') + ' · ' + op.height_cm + ' cm');
     if (op.capacity) add(d, 'small', t('capacity') + ' · ' + op.capacity);
     if (p.conflicts.includes('rounding'))
@@ -1137,7 +1372,10 @@ function garage(box, s, q) {
           ' · ' +
           op.publisher +
           ' · ' +
-          tr('fecha de consulta, vigencia sin acreditar', 'data de consulta, vigència sense acreditar'),
+          tr(
+            'fecha de consulta, vigencia sin acreditar',
+            'data de consulta, vigència sense acreditar',
+          ),
       );
   }
   for (const k of p.conflicts)
@@ -1210,6 +1448,78 @@ function detail(s) {
         return;
       }
       priceBlock(box, s, q);
+      const walking = s.walk ?? atlas.results.find((x) => x.id === s.id)?.walk;
+      if (walking > 0) {
+        const walk = add(
+          box,
+          'small',
+          walkText({ walk: walking }) + ' · ' + t('walkEstimate'),
+          'walkNote',
+        );
+        walk.prepend(icon('walk'));
+      }
+      timingBlock(box, q, params);
+      if (q.cents != null && q.group !== 'excluded') {
+        const longer = addMin(params.end, 30);
+        if (longer) {
+          const extra = btn(
+            box,
+            tr('¿Y si me quedo 30 min más?', 'I si em quedo 30 min més?'),
+            async () => {
+              extra.disabled = true;
+              try {
+                const next = (await api('option', batch(s.id, { ...params, end: longer })))[s.id];
+                if (seq !== request || !next) return;
+                const text =
+                  stamp(longer) +
+                  ' · ' +
+                  (hasTotal({ quote: next }) ? total(next) : t(next.reason));
+                const result = add(box, 'div', '', 'extension');
+                extra.replaceWith(result);
+                add(result, 'strong', text);
+                if (next.timing?.first) add(result, 'small', changeText(next.timing.first));
+                btn(
+                  result,
+                  t('update'),
+                  () => {
+                    setDates(params.start, longer);
+                    detail(s);
+                  },
+                  'plain',
+                );
+              } catch (e) {
+                if (seq === request) fail(e);
+              } finally {
+                extra.disabled = false;
+              }
+            },
+            'plain extension',
+          );
+        }
+      }
+      if (q.cents == null || q.group === 'excluded') {
+        btn(
+          box,
+          t('alt'),
+          () => {
+            selected = null;
+            atlas.filter = 'all';
+            areaFilter();
+            filter('total');
+            back();
+            expand(true);
+          },
+          'wide alternative',
+          'search',
+        );
+      }
+      if (!q.park && document.body.hasAttribute('data-signs'))
+        internalLink(
+          box,
+          tr('Comprobar señal', 'Comprova el senyal'),
+          '/senales?tramo=' + s.id + '&lang=' + (ca ? 'ca' : 'es'),
+          'actionLink signLink',
+        );
       if (q.park) {
         garage(box, s, q);
         return;
@@ -1324,7 +1634,13 @@ function detail(s) {
           add(
             near,
             'p',
-            ['B07 / ' + r.id, r.category, r.schedule, distance(r.distance_m), 'Alta ' + date(r.since)]
+            [
+              'B07 / ' + r.id,
+              r.category,
+              r.schedule,
+              distance(r.distance_m),
+              'Alta ' + date(r.since),
+            ]
               .filter(Boolean)
               .join(' · '),
           );
@@ -1348,17 +1664,28 @@ function detail(s) {
         if (!m) continue;
         const part = add(data, 'article');
         official(part, key, m);
-        add(part, 'small', tr('Datos descargados', 'Dades descarregades') + ' · ' + date(m.retrieved_at));
+        add(
+          part,
+          'small',
+          tr('Datos descargados', 'Dades descarregades') + ' · ' + date(m.retrieved_at),
+        );
       }
       add(data, 'small', 'ID ' + s.id + ' · ' + atlas.data.version.slice(0, 12));
       const control = add(box, 'div', '', 'actions');
-      if (d.tasks.length) internalLink(control, t('check'), '/comunidad?tramo=' + s.id, 'actionLink');
+      if (d.tasks.length)
+        internalLink(control, t('check'), '/comunidad?tramo=' + s.id, 'actionLink');
       internalLink(control, t('report'), '/comunidad?aviso=1&tramo=' + s.id, 'actionLink');
       const side = add(control, 'select');
       side.setAttribute('aria-label', t('side'));
       for (const key of ['unsure', 'even', 'odd'])
         side.add(new Option(t('side') + ' · ' + t(key), key));
-      btn(control, t('identify'), () => park(s, side.value, d), 'primary wide', 'car');
+      btn(
+        control,
+        t('identify'),
+        () => park(s, side.value, { ...d, timing: q.timing }),
+        'primary wide',
+        'car',
+      );
     })
     .catch((e) => {
       if (seq === request) {
@@ -1481,9 +1808,10 @@ function simulation() {
           ' · ' +
           (d.estimated_cost_cents == null
             ? t('unknownCost')
-            : new Intl.NumberFormat(ca ? 'ca' : 'es', { style: 'currency', currency: 'EUR' }).format(
-                d.estimated_cost_cents / 100,
-              )),
+            : new Intl.NumberFormat(ca ? 'ca' : 'es', {
+                style: 'currency',
+                currency: 'EUR',
+              }).format(d.estimated_cost_cents / 100)),
       );
       for (const r of d.intervals) {
         const p = add(out, 'article');
@@ -1535,6 +1863,11 @@ function park(s, side, d) {
     entrance: entrance || null,
     until: stay().end,
     margin: 10,
+    change:
+      d.timing?.first && Date.parse(d.timing.first.at) > Date.now()
+        ? { kind: d.timing.first.kind, at: Date.parse(d.timing.first.at) }
+        : null,
+    changeNotified: false,
     notified: false,
   };
   if (!save('parked', rec)) {
@@ -1571,6 +1904,15 @@ function session() {
       parked.entrance && !parked.entrance.coords ? parked.entrance.text : '',
     );
   }
+  if (parked.change) {
+    const stamp = wall(parked.change.at);
+    add(
+      box,
+      'p',
+      t(parked.change.kind + 'Change') + ' · ' + date(stamp) + ' · ' + stamp.slice(11),
+      'difference',
+    );
+  }
   add(box, 'p', t('remaining'));
   add(box, 'strong', '', 'timer').id = 'timer';
   const select = add(add(box, 'label', t('reminder')), 'select');
@@ -1579,10 +1921,74 @@ function session() {
   select.onchange = () => {
     parked.margin = +select.value;
     parked.notified = false;
+    parked.changeNotified = false;
     save('parked', parked);
     tick();
   };
   add(box, 'p', t('local'), 'hint');
+  if (parked.end > Date.now()) {
+    btn(
+      box,
+      t('addCalendar'),
+      () => {
+        const now = Date.now();
+        if (parked.end <= now) return tell(t('ended'));
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(
+          new Blob([calendar(parked, now, ca)], { type: 'text/calendar;charset=utf-8' }),
+        );
+        a.download = 'ParkAgent.ics';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      },
+      'wide calendar',
+    );
+    add(
+      box,
+      'small',
+      tr(
+        'Importa el archivo para recibir avisos con la web cerrada. Borra el evento si cambias de plan.',
+        'Importa el fitxer per rebre avisos amb el web tancat. Esborra l’esdeveniment si canvies de plans.',
+      ),
+    );
+    if (
+      'Notification' in window &&
+      'serviceWorker' in navigator &&
+      !document.body.hasAttribute('data-staging')
+    ) {
+      const toggle = btn(
+        box,
+        '',
+        async () => {
+          if (!parked) return;
+          const record = parked;
+          try {
+            if (!record.notify && (await Notification.requestPermission()) !== 'granted')
+              return tell(
+                tr(
+                  'El navegador no ha concedido permiso. Usa el calendario.',
+                  'El navegador no ha concedit permís. Fes servir el calendari.',
+                ),
+              );
+            if (parked !== record) return;
+            record.notify = !record.notify;
+            save('parked', record);
+            update();
+          } catch {
+            tell(t('local'));
+          }
+        },
+        'plain wide',
+      );
+      function update() {
+        toggle.textContent = parked.notify
+          ? tr('Desactivar avisos del navegador', 'Desactiva avisos del navegador')
+          : tr('Activar avisos del navegador', 'Activa avisos del navegador');
+        toggle.setAttribute('aria-pressed', String(!!parked.notify));
+      }
+      update();
+    }
+  }
   if (
     place &&
     parked.version === (place.zone === 'P' ? atlas.data.parking_version : atlas.data.version)
@@ -1623,18 +2029,49 @@ function tick() {
   const ms = parked.end - Date.now(),
     mins = Math.max(0, Math.ceil(ms / 60000));
   if (el('timer'))
-    el('timer').textContent = mins ? Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min' : t('ended');
-  if (!parked.notified && ms <= parked.margin * 60000) {
-    parked.notified = true;
+    el('timer').textContent = mins
+      ? Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min'
+      : t('ended');
+  const alert = due(parked, Date.now());
+  if (alert) {
+    const text = t(alert === 'change' ? 'changeAlert' : ms > 0 ? 'alert' : 'ended');
+    parked[alert === 'change' ? 'changeNotified' : 'notified'] = true;
     save('parked', parked);
-    tell(ms > 0 ? t('alert') : t('ended'), 0);
+    tell(text, 0);
+    if (
+      parked.notify &&
+      'Notification' in window &&
+      Notification.permission === 'granted' &&
+      'serviceWorker' in navigator
+    ) {
+      navigator.serviceWorker
+        .getRegistration()
+        .then((reg) =>
+          reg?.showNotification('ParkAgent', {
+            body: text,
+            icon: '/icon-192.png',
+            tag: 'parkagent-' + alert,
+          }),
+        )
+        .catch(() => {});
+    }
   }
 }
+window.addEventListener('storage', (e) => {
+  if (e.key && e.key !== 'park.parked') return;
+  parked = get('parked');
+  if (route === 'session') session();
+  else tick();
+});
 el('session').onclick = session;
 el('toast').onclick = () => (el('toast').hidden = true);
 setInterval(tick, 15000);
-if ('serviceWorker' in navigator && !document.body.hasAttribute('data-staging'))
+if ('serviceWorker' in navigator && !document.body.hasAttribute('data-staging')) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data === 'show-session') session();
+  });
+}
 if (!publicView && /^#(BCN(%3A|:)|\d+)/i.test(location.hash))
   location.replace('/revision' + location.hash);
 else boot();

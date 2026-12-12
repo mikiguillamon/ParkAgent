@@ -62,18 +62,38 @@ def check(host, port, origin, password=None, *, public_preview=False):
             "/revision",
             "/operaciones",
             "/comunidad",
+            "/senales",
+            "/sign.js",
+            "/api/sign",
             "/api/queue",
             "/api/operations",
             "/version",
         ):
             request(path, 404)
         request("/api/decision", 404, body={})
+        request("/api/sign-ocr", 404, body={})
         for path in ("/", "/?vista=publica"):
             page = request(path)
             if b"data-public" not in page or (b"data-staging" in page) != public_preview:
                 raise RuntimeError("No se encontró la interfaz pública esperada")
-        for path in ("/app.js", "/text.js", "/common.js", "/api/coverage"):
+        for path in (
+            "/app.js",
+            "/text.js",
+            "/common.js",
+            "/api/coverage",
+            "/choices.js",
+            "/reminders.js",
+            "/municipios",
+            "/municipios.js",
+            "/municipios.css",
+        ):
             request(path)
+        if [c["code"] for c in json.loads(request("/api/municipios"))["cities"]] != [
+            "AMB",
+            "GIR",
+            "VGO",
+        ]:
+            raise RuntimeError("Catálogo regional incompleto")
         state = "production"
     if not production:
         internal = partial(request, target=internal_origin, auth=True)

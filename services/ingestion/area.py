@@ -8,6 +8,8 @@ from .provenance import record, side
 
 EVIDENCE = PIN.with_name("of-312.json")
 CHECKSUM = "2624a5a971fe99b04948b86079a8ace5e746b359b89746e1d776eb42d2c71acf"
+VH_EVIDENCE = PIN.with_name("horarios.json")
+VH_CHECKSUM = "e946fd343f760951946f38b8e5cc95022131f67f48022e8a65a7a06e689217ef"
 # Only combinations documented in this B03. The last number is an estimate ceiling,
 # not a signed maximum. For 46, keep 60 even though B03 lists two hours.
 GATES = {
@@ -46,6 +48,25 @@ def read_evidence(path=EVIDENCE):
 
 PUBLIC = read_evidence()
 SOURCES = PUBLIC["sources"]
+
+
+def read_vh(path=VH_EVIDENCE):
+    raw = path.read_bytes()
+    if digest(raw) != VH_CHECKSUM:
+        raise ValueError("Revisar el aviso de horario de VH")
+    return json.loads(raw)
+
+
+VH = read_vh()
+
+
+def vh_candidate(p):
+    """The neighborhood can raise a question, never assign the VH pilot to a curb."""
+    return (
+        p.get("TIPUS_TRAM") == "VM"
+        and p.get("barrio") in {"Montbau", "Sant Genís dels Agudells"}
+        and p.get("horario") in (WINDOWS["12"], WINDOWS["13"])
+    )
 
 
 def validate_tables(tables):
@@ -94,10 +115,24 @@ def review_prices(trace, features):
     if not {"B01", "B02", "B03"} <= registry.keys():
         return
     registry.update(SOURCES)
+    registry["AREA-VH"] = VH
     for f in features:
         p = f["properties"]
         issue = season_question(p, registry)
         if issue:
+            trace["cases"].setdefault(p["ID_TRAM"], []).append(issue)
+        if vh_candidate(p):
+            issue = record(
+                "hours_vh",
+                "Posible ampliación del horario en VH · verificar ámbito y continuidad",
+                side("B02", p["ID_HORARIO"], f"B01/{p['ID_TRAM']} · {p['horario']}"),
+                side(
+                    "AREA-VH",
+                    VH["id"],
+                    "Piloto VH · no residentes · lunes a viernes laborables 08:00–22:00",
+                ),
+                registry,
+            )
             trace["cases"].setdefault(p["ID_TRAM"], []).append(issue)
     # A citywide ambiguity about ECO in an episode, not thousands of curb conflicts.
     for key in ("AREA-AZL", "AREA-VM"):

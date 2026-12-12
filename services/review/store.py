@@ -72,6 +72,7 @@ def snapshot(base):
     ):
         raise ValueError("El corte de incidencias está incompleto")
     review_prices(trace, layer["features"])
+    trace["_properties"] = {f["properties"]["ID_TRAM"]: f["properties"] for f in layer["features"]}
     return (
         trace,
         locations,
@@ -222,6 +223,10 @@ class Ledger:
                 key = f"BCN:{seg}:{issue['issue']}"
                 seen.add(key)
                 self._observe(key, seg, issue, loc, trace)
+        if not parking:
+            from .signs import advance as advance_signs
+
+            advance_signs(self, trace, locations, seen)
         active = self.db.execute(
             "SELECT id FROM cases WHERE present=1 AND category NOT LIKE 'report:%' AND (segment LIKE 'P-%')=?",
             (parking,),
@@ -232,7 +237,7 @@ class Ledger:
                 self.db.execute("UPDATE cases SET present=0 WHERE id=?", (key,))
                 self._transition(key, "checking", "import", "absent", version=version)
 
-    def _observe(self, key, seg, issue, loc, trace):
+    def _observe(self, key, seg, issue, loc, trace, *, actor="import"):
         version = trace["version"]
         fingerprint = material(issue, trace["sources"], loc)
         question = (
@@ -257,7 +262,7 @@ class Ledger:
                     self.now(),
                 ),
             )
-            self._event(key, "import", "opened", version=version)
+            self._event(key, actor, "opened", version=version)
         elif not old["present"] or old["fingerprint"] != fingerprint:
             self.db.execute(
                 """UPDATE cases SET present=1,address=?,area=?,fingerprint=?,question=? WHERE id=?""",
@@ -266,13 +271,31 @@ class Ledger:
             self._transition(
                 key,
                 "open",
-                "import",
+                actor,
                 "changed" if old["present"] else "returned",
                 restart=True,
                 version=version,
             )
+        elif actor == "field":
+            # Retrying the identical field form is idempotent.
+            return
         else:
             self.db.execute("UPDATE cases SET revision=revision+1 WHERE id=?", (key,))
+        if issue["issue"].startswith("sign:"):
+            self.db.execute(
+                "INSERT INTO field_evidence VALUES (?,?,?,?,?,?,?,?)",
+                (
+                    key,
+                    version,
+                    self._case(key)["generation"],
+                    encode(issue),
+                    encode(loc),
+                    self.now(),
+                    issue["note"]["date"],
+                    int(issue["comparison"] != "same_hours"),
+                ),
+            )
+            return
         self.db.execute(
             "INSERT INTO evidence VALUES (?,?,?,?,?)",
             (key, version, self._case(key)["generation"], encode(issue), encode(loc)),
@@ -337,8 +360,9 @@ class Ledger:
                 raise ValueError("Acción o motivo no válido en este estado")
 
     def _has_value(self, key, side):
+        table = "field_evidence" if ":sign:" in key else "evidence"
         last = self.db.execute(
-            "SELECT issue FROM evidence WHERE id=? ORDER BY rowid DESC LIMIT 1", (key,)
+            f"SELECT issue FROM {table} WHERE id=? ORDER BY rowid DESC LIMIT 1", (key,)
         ).fetchone()
         return last is not None and (json.loads(last["issue"])[side] or {}).get("value") is not None
 
@@ -412,13 +436,16 @@ class Ledger:
             for r in self.db.execute("SELECT * FROM events WHERE id=? ORDER BY seq DESC", (key,))
         ]
         data["history"] = []
+        table = "field_evidence" if ":sign:" in key else "evidence"
         for item in self.db.execute(
-            """SELECT e.*,s.sources,s.recorded,s.observed FROM evidence e
+            f"""SELECT e.*,s.sources,s.recorded,s.observed FROM {table} e
               JOIN snapshots s ON s.version=e.version WHERE id=? ORDER BY e.rowid DESC""",
             (key,),
         ):
             issue = json.loads(item["issue"])
             sources = json.loads(item["sources"])
+            if table == "field_evidence":
+                sources["FIELD"] = issue["field_source"]
             used = {s["source"]: sources[s["source"]] for s in (issue["left"], issue["right"]) if s}
             data["history"].append(
                 {
@@ -472,6 +499,18 @@ class Ledger:
             alerts.setdefault(row["segment"], []).append(
                 {"kind": row["answer"], "date": local.date().isoformat()}
             )
+        if not self.read_only:
+            # A later matching observation or an archived case cannot validate an earlier
+            # conflict. The public deployment never receives local field evidence.
+            for record in self.db.execute(
+                f"""SELECT c.segment, MAX(f.day) AS day FROM field_evidence f
+                JOIN cases c ON c.id=f.id WHERE f.hold=1 AND c.segment IN ({marks})
+                GROUP BY c.segment""",
+                segments,
+            ):
+                alerts.setdefault(record["segment"], []).append(
+                    {"kind": "sign", "date": record["day"]}
+                )
         return alerts
 
     def paused(self):

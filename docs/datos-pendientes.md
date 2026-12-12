@@ -4,6 +4,14 @@
 
 ## Prioridades para Barcelona
 
+Las [entregas 06 a 12](entrega-web-06-12.md) incorporan franjas, contraste de señales y observaciones de otros municipios. Quedan pendientes estas comprobaciones antes de ampliar las respuestas en Barcelona.
+
+| Dato pendiente | Alternativa actual | Qué permitiría mejorar y cuándo revisarlo |
+|---|---|---|
+| Ocupación por instalación y hora | [SMOU](https://www.smou.cat/parquing) permite consultar disponibilidad en su aplicación. No se han importado sus datos. Los recuentos públicos de Vigo solo corresponden a sus parkings. | Con una fuente reutilizable de plazas libres, capacidad, hora e ID estable se podría indicar disponibilidad reciente. Revisar al publicarse una distribución con licencia y cadencia conocidas. Una previsión para la llegada requeriría además series históricas y validación separada. |
+| Red peatonal y puertas | Tiempo aproximado sobre ejes municipales y apertura de un navegador al elegir destino. | Revisar al disponer de accesos peatonales, pasos, desniveles y barreras identificados y reutilizables para calcular itinerarios accesibles. |
+| Gratuidad y excepciones de zona | [Indicios de verde y candidatos de Vall d’Hebron](horarios.md) y comprobación privada de la señal en el Mac. | Revisar al obtener vigencia, panel y acera identificados. En las calles ausentes del inventario y en las reservas se necesita evidencia independiente para identificar estancias gratuitas. |
+
 | Qué falta y a quién podría corresponder | Qué podemos hacer ahora sin contacto | Qué aportaría obtenerlo en el futuro | Cuándo reconsiderarlo |
 |---|---|---|---|
 | **1. Cambios y vigencia por tramo y horario**. B:SM y AREA. Claves estables entre tramo, zona DUM y reserva, fechas de efecto, modificaciones y bajas. | Comparar el histórico de [tramos](https://opendata-ajuntament.barcelona.cat/data/dataset/trams-aparcament-superficie), [horarios](https://opendata-ajuntament.barcelona.cat/data/dataset/horaris-aparcaments-superficie), registro diario y [reservas](https://opendata-ajuntament.barcelona.cat/data/dataset/infraestructures-inventari-reserves). Empezar por los 28 desacuerdos con una reserva DUM alineada. | Distinguir una corrección real de una republicación. Detectar cambios de sábado y de horario partido, retirar reglas antiguas y fechar la primera incompatibilidad de la estancia. | Si los siguientes cortes siguen repitiendo el mismo CSV o persisten discrepancias que cambian la respuesta para un perfil. Medir cuántos de los 162 horarios distintos siguen sin fecha de efecto. |

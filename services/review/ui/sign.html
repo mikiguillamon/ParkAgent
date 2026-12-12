@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ParkAgent · Señales</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/sign.css">
+<body class="sign">
+<header><div class="wrap line">
+  <a class="brand" href="/"><i>P</i>ParkAgent</a>
+  <nav><a id="back" href="/" data-ca="Torna al mapa">Volver al mapa</a><a id="lang" href="?lang=ca">CA</a></nav>
+</div></header>
+<main class="wrap">
+  <p class="demo-only note" data-ca="Simulació local amb una base independent. Utilitza exemples ficticis.">Simulación local con una base independiente. Usa ejemplos ficticios.</p>
+  <h1 data-ca="Comprovar el senyal">Comprobar la señal</h1>
+  <p id="place" aria-live="polite"></p>
+  <form id="check" hidden autocomplete="off">
+    <section>
+      <h2 data-ca="Llegir una foto">Leer una foto</h2>
+      <p data-ca="Opcional. Enquadra el pal, les fletxes i tots els panells. Evita persones i matrícules.">Opcional. Encuadra el poste, las flechas y todos los paneles. Evita personas y matrículas.</p>
+      <label id="upload">
+        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 6.5h4L9 4h6l2 2.5h4v13H3z"/><circle cx="12" cy="13" r="4"/>
+        </svg>
+        <span data-ca="Tria una foto">Elegir foto</span>
+        <input type="file" id="photo" accept="image/jpeg,image/png,image/webp,image/heic,image/heif">
+      </label>
+      <small data-ca="Lectura local amb Tesseract. Es descarten la imatge i el text automàtic.">Lectura local con Tesseract. Se descartan la imagen y el texto automático.</small>
+      <p id="status" role="status"></p>
+      <canvas id="preview" hidden></canvas>
+      <pre id="draft" hidden></pre>
+      <div class="controls">
+        <button type="button" id="use" hidden data-ca="Copia les hores al formulari">Copiar horas al formulario</button>
+        <button type="button" id="remove" class="subtle" hidden data-ca="Descarta la foto">Descartar foto</button>
+      </div>
+    </section>
+    <section>
+      <h2 data-ca="Observació de camp">Observación de campo</h2>
+      <p data-ca="Confirma la vorera per la numeració i la fletxa mirant el senyal de cara.">Confirma la acera por la numeración y la flecha mirando la señal de frente.</p>
+      <div class="pair">
+        <label><span data-ca="Vorera">Acera</span>
+          <select id="side" required>
+            <option value="" data-ca="Tria">Elige</option>
+            <option value="even" data-ca="Parells">Pares</option>
+            <option value="odd" data-ca="Senars">Impares</option>
+            <option value="unknown" data-ca="Sense identificar">Sin identificar</option>
+          </select>
+        </label>
+        <label><span data-ca="Fletxa">Flecha</span>
+          <select id="arrow" required>
+            <option value="" data-ca="Tria">Elige</option>
+            <option value="left" data-ca="Esquerra">Izquierda</option>
+            <option value="right" data-ca="Dreta">Derecha</option>
+            <option value="both" data-ca="Tots dos sentits">Ambos sentidos</option>
+            <option value="none" data-ca="Sense fletxa">Sin flecha</option>
+            <option value="unknown" data-ca="Sense identificar">Sin identificar</option>
+          </select>
+        </label>
+        <label><span data-ca="Data de visita">Fecha de visita</span><input type="date" id="date" required></label>
+        <label><span data-ca="Dia a contrastar">Día a contrastar</span>
+          <select id="day" required><option value="" data-ca="Tria">Elige</option></select>
+        </label>
+      </div>
+      <label><span data-ca="Què indica per a aquest dia?">¿Qué indica para ese día?</span>
+        <select id="answer" required>
+          <option value="" data-ca="Tria una opció">Elige una opción</option>
+          <option value="hours" data-ca="Hi ha un horari">Hay un horario</option>
+          <option value="absent" data-ca="El dia no hi figura">El día no figura</option>
+          <option value="missing" data-ca="Falta el senyal">Falta la señal</option>
+          <option value="temporary" data-ca="Hi ha una restricció temporal">Hay una restricción temporal</option>
+          <option value="unclear" data-ca="Lectura incompleta o dubtosa">Lectura incompleta o dudosa</option>
+        </select>
+      </label>
+      <fieldset id="times" hidden disabled>
+        <legend data-ca="Franges del mateix dia">Franjas del mismo día</legend>
+        <div class="pair">
+          <label><span data-ca="Inici">Inicio</span><input type="time" required id="start"></label>
+          <label><span data-ca="Fi">Fin</span><input type="time" required id="end"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="split"><span data-ca="Hi ha una segona franja">Hay una segunda franja</span></label>
+        <fieldset id="second" class="pair" hidden disabled>
+          <label><span data-ca="Segon inici">Segundo inicio</span><input type="time" required id="start2"></label>
+          <label><span data-ca="Segon fi">Segundo fin</span><input type="time" required id="end2"></label>
+        </fieldset>
+        <small data-ca="Si travessa mitjanit, hi ha més de dues franges o hi ha excepcions, marca la lectura com a incompleta.">Si cruza medianoche, hay más de dos franjas o hay excepciones, marca la lectura como incompleta.</small>
+      </fieldset>
+      <label class="check live-only"><input type="checkbox" required id="stationary"><span data-ca="Estic a peu o amb el vehicle estacionat.">Estoy a pie o con el vehículo estacionado.</span></label>
+      <label class="check"><input type="checkbox" required id="reviewed"><span data-ca="He revisat el tram, la vorera i totes les dades de la lectura.">He revisado el tramo, la acera y todos los datos de la lectura.</span></label>
+      <button id="send" class="primary" data-ca="Desa per revisar">Guardar para revisión</button>
+      <small data-ca="Només es desen els camps confirmats a l'equip local. La revisió no autoritza l'estacionament.">Solo se guardan los campos confirmados en el equipo local. La revisión no autoriza el estacionamiento.</small>
+      <p id="feedback" role="alert"></p>
+    </section>
+  </form>
+  <section id="done" hidden tabindex="-1">
+    <h2 data-ca="Observació pendent de revisió">Observación pendiente de revisión</h2>
+    <p id="comparison"></p>
+    <p data-ca="El contrast amb l'horari principal de B02 no confirma la vorera, la vigència ni el permís.">El contraste con el horario principal de B02 no confirma la acera, la vigencia ni el permiso.</p>
+    <div class="links"><a id="detail" data-ca="Obre l'expedient">Abrir expediente</a><a id="again" data-ca="Comprova un altre dia">Comprobar otro día</a></div>
+  </section>
+</main>
+<script type="module" src="/sign.js"></script>
+</body></html>

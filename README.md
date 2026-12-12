@@ -1,6 +1,14 @@
 # ParkAgent
 
-Asistente de aparcamiento en Barcelona para visitantes y profesionales de reparto. Compara calle y parkings de acceso público por distancia y coste de la estancia. Funciona en castellano y catalán, sin cuenta.
+Asistente de aparcamiento para visitantes y profesionales de reparto. Compara calle y parkings de acceso público en Barcelona. Funciona en castellano y catalán, sin cuenta.
+
+## Entregas 06 a 12 · Elegir, aparcar y volver
+
+En [ParkAgent](https://park.mikiguillamon.com/) elige destino, llegada y salida. Compara el coste orientativo con el tiempo aproximado a pie, prueba media hora más o busca otras opciones sin cambiar de destino. La ficha muestra los cambios de horario y el límite del cálculo. Al guardar el aparcamiento puedes descargar los avisos para el calendario.
+
+- [Guía, ejemplos y pruebas](docs/entrega-web-06-12.md) · [Horarios y posible gratuidad](docs/horarios.md). Comprueba siempre la señal. Un indicio de gratuidad no acredita el permiso ni la disponibilidad.
+- [Municipios](https://park.mikiguillamon.com/municipios) · [Datos regionales](docs/regional.md). Consulta los puntos de intercambio de AMB, el inventario de Girona y la última ocupación publicada de parkings en Vigo.
+- [Comprobar señales en el Mac](docs/senales.md). El lector local propone franjas para revisar. Las observaciones por acera quedan en la bandeja interna.
 
 ## Quinta entrega · Barcelona
 

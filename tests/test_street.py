@@ -201,7 +201,8 @@ class PublicInventoryTests(TestCase):
             with closing(Ledger(root / "Data/review/barcelona.sqlite3")) as ledger:
                 ledger.sync(base)
                 queue = ledger.queue()
-                self.assertEqual(len(queue), len(rows) + 17)
+                self.assertEqual(len(queue), len(rows) + 15 + 2 + 160)
+                self.assertEqual(sum(c["category"] == "hours_vh" for c in queue), 160)
                 self.assertEqual(sum(c["category"] == "season_area" for c in queue), 15)
                 self.assertEqual(sum(c["category"] == "episode_eco" for c in queue), 2)
                 self.assertEqual(sum(c["can_ask"] for c in queue), 110)

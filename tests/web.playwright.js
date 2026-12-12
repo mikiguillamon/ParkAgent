@@ -196,6 +196,12 @@ async (page) => {
   await page.screenshot({ path: 'garage-ca.png' });
   await click('#panel .primary');
   await when('#timer');
+  const [calendar] = await Promise.all([
+    page.waitForEvent('download', {timeout: 5000}),
+    click('#panel .calendar'),
+  ]);
+  assert(calendar.suggestedFilename() === 'ParkAgent.ics', 'calendar download');
+  await calendar.delete();
   const sessionLinks = await links();
   assert(
     sessionLinks.slice(0, 2).every((u) => u.includes('41.393410,2.180580') && u.includes('walking')),

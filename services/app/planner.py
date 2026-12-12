@@ -21,6 +21,7 @@ from services.rules.model import Profile, Segment
 
 from .prices import garage_budget, garage_price, street_price
 from .streets import ORIGIN, SCALE, graph, screen
+from .timing import timing, vh_conflict
 
 ZONE = ZoneInfo("Europe/Madrid")
 
@@ -252,6 +253,8 @@ class City:
                 continue
             entries = self.schedules(uid, start, end)
             state = window_state(entries)
+            if vh_conflict(props, start, end):
+                state = "conflict"
             result[uid] = {
                 "state": state,
                 "needs_loading": props["TIPUS_TRAM"] == "DUM" and not profile.authorized,
@@ -313,7 +316,16 @@ class City:
                 state = window_state(schedules)
                 zone = props["TIPUS_TRAM"]
                 work = "work_intersection" in self.evidence.get(uid, {}).get("flags", [])
-                entry = street_price(props, pricing_profile, start, end, uid in alerts or work)
+                vh = vh_conflict(props, start, end)
+                blocked = uid in alerts or work
+                entry = street_price(props, pricing_profile, start, end, blocked or vh)
+                entry["timing"] = timing(
+                    props, schedules, entry, start, end, blocked=blocked, vh=vh, detail=detail
+                )
+                if vh:
+                    state = "conflict"
+                elif state == "outside" and entry["timing"]["state"] == "unknown":
+                    state = "unreadable"
                 if detail and season_mismatch(props):
                     entry["season"] = SOURCES["BCN41187"]
                 reserved = zone in ("BUS", "VR") or (zone == "DUM" and not profile.authorized)

@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#123d38" />
     <title>ParkAgent · Barcelona</title>
     <link rel="icon" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="stylesheet" href="/app.css" />
   </head>
@@ -14,6 +15,7 @@
       <a class="brand" href="/"><img src="/icon.svg" width="36" height="36" alt="" />ParkAgent</a>
       <nav>
         <button data-icon="map" data-t="explore" id="explore" aria-pressed="true"></button>
+        <a id="regional" data-icon="pin" data-t="regional" href="/municipios"></a>
         <button data-icon="car" data-t="session" id="session" aria-pressed="false"></button>
         <!-- internal -->
         <a data-icon="users" data-t="community" href="/comunidad"></a>
@@ -78,7 +80,8 @@
                   ><span data-t="arrival"></span><input id="arrival" type="datetime-local" required
                 /></label>
                 <label
-                  ><span data-t="departure"></span><input id="departure" type="datetime-local" required
+                  ><span data-t="departure"></span
+                  ><input id="departure" type="datetime-local" required
                 /></label>
               </div>
               <div class="row presets">
@@ -100,6 +103,7 @@
               <h2 id="count" aria-live="polite"></h2>
               <select id="sort" data-tip="order">
                 <option value="price" data-t="byPrice"></option>
+                <option value="balance" data-t="balance"></option>
                 <option value="near" data-t="near"></option>
               </select>
               <select id="radius" data-tip="radius">
@@ -108,7 +112,19 @@
                 <option value="500" selected>500 m</option>
                 <option value="1000">1 km</option>
               </select>
-              <button id="expand" data-icon="up" data-tip="list"></button>
+              <button
+                id="expand"
+                data-icon="up"
+                data-tip="list"
+                aria-expanded="false"
+                aria-controls="rows"
+              ></button>
+            </div>
+            <div class="filterBar" id="timingFilter" role="group" data-tip="timingFilter">
+              <button data-mode="all" data-t="all" aria-pressed="true"></button>
+              <button data-mode="total" data-t="withPrice" aria-pressed="false"></button>
+              <button data-mode="free" data-t="possibleFree" aria-pressed="false"></button>
+              <button data-mode="outside" data-t="offHours" aria-pressed="false"></button>
             </div>
             <p class="hint" id="scope" data-t="scope"></p>
             <div id="rows"></div>
@@ -158,7 +174,13 @@
         ></label>
         <label
           ><span data-t="height"></span
-          ><input type="number" min="100" max="499" id="height" inputmode="numeric" placeholder="cm"
+          ><input
+            type="number"
+            min="100"
+            max="499"
+            id="height"
+            inputmode="numeric"
+            placeholder="cm"
         /></label>
         <label class="check"
           ><input type="checkbox" id="remember" /><span data-t="remember"></span

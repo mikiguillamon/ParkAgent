@@ -1,0 +1,15 @@
+{
+  "name": "AREA · VH",
+  "publisher": "BSM",
+  "url": "https://areaverda.cat/es/noticias/nuevo-horario-de-regulacion-para-no-residentes-en-la-zona-vh",
+  "id": "VH/20250521",
+  "reference": "2025-05-21",
+  "reference_kind": "Publicación del anuncio del piloto",
+  "effective_at": "2025-06-02",
+  "effective_scope": "Inicio anunciado para el piloto de no residentes. Continuidad y aceras por confirmar.",
+  "retrieved_at": "2026-12-12T18:19:24Z",
+  "sha256": "6f3c9b59a9bb1a11b1c3d655f2a8d390b2fea3c120141f60e9d0085efed0d395",
+  "terms": "https://bsmsa.cat/es/aviso-legal-i-privacidad",
+  "scope": "Solo enlace y observación propia para revisión. La coincidencia de barrio no delimita VH.",
+  "corroboration": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/141858/6/Butlleti-Barcelona-Mobilitat_2025-06__06.pdf#page=1"
+}

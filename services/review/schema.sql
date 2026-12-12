@@ -44,3 +44,11 @@ CREATE TABLE IF NOT EXISTS area_events(
 );
 CREATE INDEX IF NOT EXISTS events_area ON area_events(area,seq);
 
+
+-- More than one independent field visit can refer to the same municipal snapshot.
+CREATE TABLE IF NOT EXISTS field_evidence(
+  id TEXT NOT NULL REFERENCES cases(id), version TEXT NOT NULL REFERENCES snapshots(version),
+  generation INTEGER NOT NULL, issue TEXT NOT NULL, location TEXT NOT NULL,
+  recorded TEXT NOT NULL, day TEXT NOT NULL, hold INTEGER NOT NULL CHECK(hold IN (0,1))
+);
+CREATE INDEX IF NOT EXISTS field_case ON field_evidence(id);

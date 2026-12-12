@@ -19,6 +19,7 @@ from services.delivery.update import status
 from services.ingestion.fetch import ROOT
 from services.ingestion.parking import active_directory
 
+from . import signs
 from .community import Community
 from .store import Ledger
 
@@ -30,7 +31,14 @@ ASSETS = {
     "/style.css": "style.css",
 }
 INTERNAL = {"/revision": "desk.html", "/desk.js": "desk.js"}
+SIGN_ASSETS = {"/senales": "sign.html", "/sign.js": "sign.js", "/sign.css": "sign.css"}
 APP = ROOT / "services/app/ui"
+REGIONAL = ROOT / "services/regional/ui"
+REGIONAL_ASSETS = {
+    "/municipios": "municipios.html",
+    "/municipios.js": "municipios.js",
+    "/municipios.css": "municipios.css",
+}
 PLANNER = {
     "/": "index.html",
     "/operaciones": "operations.html",
@@ -38,6 +46,10 @@ PLANNER = {
         "/" + name: name
         for name in (
             "app.js",
+            "choices.js",
+            "reminders.js",
+            "icon-192.png",
+            "icon-512.png",
             "map.js",
             "locations.js",
             "calculator.js",
@@ -51,6 +63,7 @@ PLANNER = {
     },
 }
 TYPES = {
+    ".png": "image/png",
     ".html": "text/html",
     ".css": "text/css",
     ".js": "text/javascript",
@@ -161,13 +174,32 @@ class Routes:
         )
         if not public and self.server.community_only:
             return self.reply(403, {"error": "Solo comunidad"})
+        if not posting and path in REGIONAL_ASSETS:
+            asset = REGIONAL / REGIONAL_ASSETS[path]
+            return self.reply(200, asset.read_bytes(), TYPES[asset.suffix])
+        if not posting and path == "/api/municipios":
+            from services.regional import snapshot
+
+            params = parse_qs(url.query, max_num_fields=40)
+            return self.reply(200, snapshot(live=params.get("live") == ["vigo"]))
+        local = not self.read_only and not getattr(self.server, "distributed", False)
+        if not local and (path in SIGN_ASSETS or path in ("/api/sign", "/api/sign-ocr")):
+            return self.reply(404, {"error": "Ruta desconocida"})
+        if posting and path == "/api/sign-ocr":
+            length = int(self.headers.get("Content-Length", "0"))
+            if (
+                not 4 < length <= signs.MAX_BYTES
+                or self.headers.get_content_type() != "application/octet-stream"
+            ):
+                raise ValueError("raster")
+            return self.reply(200, signs.scan(self.rfile.read(length)))
         cookie = (
             None
             if self.read_only
             else SimpleCookie(self.headers.get("Cookie", "")).get("participant")
         )
         identity = cookie.value if cookie and re.fullmatch("[a-f0-9]{64}", cookie.value) else None
-        assets = ASSETS | INTERNAL
+        assets = ASSETS | INTERNAL | SIGN_ASSETS
         if not posting and (path in assets or path in PLANNER):
             asset = APP / PLANNER[path] if path in PLANNER else WEB / assets[path]
             token = (
@@ -185,8 +217,11 @@ class Routes:
                     rb"<!-- internal -->.*?<!-- /internal -->", b"", content, flags=re.DOTALL
                 )
                 content = content.replace(b"<body ", b"<body data-public ")
-            elif self.server.simulation and asset.suffix == ".html":
-                content = content.replace(b"<body ", b"<body data-simulation ")
+            else:
+                if local and path in ("/", "/revision"):
+                    content = content.replace(b"<body ", b"<body data-signs ")
+                if self.server.simulation and asset.suffix == ".html":
+                    content = content.replace(b"<body ", b"<body data-simulation ")
             if (
                 path == "/"
                 and self.server.simulation
@@ -205,6 +240,7 @@ class Routes:
                 type(v)
                 is not {
                     "stationary": bool,
+                    "reviewed": bool,
                     "hours": list,
                     "generation": int,
                     "revision": int,
@@ -220,6 +256,12 @@ class Routes:
         if posting and path == "/api/calculator":
             return self.reply(200, manual_price(body, *period(body)))
         with closing(Ledger(self.server.database, read_only=self.read_only)) as ledger:
+            if path == "/api/sign":
+                if posting:
+                    return self.reply(
+                        200, signs.record(ledger, load_city(self.server, ledger), body)
+                    )
+                return self.reply(200, signs.place(ledger, query["tramo"][0]))
             if (not posting and path == "/api/city") or (
                 posting and path in ("/api/stay", "/api/preview", "/api/compare", "/api/option")
             ):
